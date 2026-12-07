@@ -10,6 +10,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - **If your site has `app/app/tiptap/y-session.ts`, take this fix by hand (#240).** Updating `@cwa/nuxt` doesn't bring it, and without it, editing can save a draft's text onto the live page. Copy that file and `app/app/components/TipTapHtmlEditor.vue` from this release, both together. If you've changed either, apply [a6fca12](https://github.com/components-web-app/components-web-app/commit/a6fca12c3e5e6476d2349e3076782aca16e0cace)'s changes to it instead. Then check: with a draft open, turn on *Edit published version*, and the editor should show the published text. It needs `@cwa/nuxt` 2.0.0-alpha.44, and no migration.
 
+### Added
+
+- A site that moves its login page with the module's `cwa.auth.loginPath` sets `LOGIN_PATH` (`CWA_API_LOGIN_PATH` on deploys) to the same path, instead of editing the Caddyfile in two places. The default is still `/login` (#243). [cde0889](https://github.com/components-web-app/components-web-app/commit/cde0889ad5f33282c879aa5d95b1e4706bc14720)
+
 ### Fixed
 
 - TipTap editor: with *Edit published version* on, it shows and saves the published text instead of the draft's, and a deleted draft is no longer saved back when its component is selected again straight away (#240, cwa-nuxt-module#549). [a6fca12](https://github.com/components-web-app/components-web-app/commit/a6fca12c3e5e6476d2349e3076782aca16e0cace)
