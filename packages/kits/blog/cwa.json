@@ -1,0 +1,19 @@
+{
+  "name": "blog",
+  "description": "Articles, an article page and a searchable list of cards",
+  "prefix": "Blog",
+  "names": ["BlogArticleData", "BlogArticlePage", "BlogArticles", "BlogCards", "BlogCardImage", "BlogTemplate", "BlogScaffoldPart"],
+  "requires": {
+    "kits": ["collection"],
+    "components": ["HtmlContent", "Image"]
+  },
+  "content": ["api/src/DataFixtures/Parts/BlogScaffoldPart.php"],
+  "add": {
+    "nuxt": {
+      "cwa.pageData.BlogArticleData": {
+        "name": "Blog articles",
+        "properties": { "image": "Picture", "htmlContent": "Article text" }
+      }
+    }
+  }
+}

@@ -4,7 +4,8 @@
   "description": "Create a new CWA (Components Web App) project",
   "type": "module",
   "bin": {
-    "create-cwa": "./bin/create-cwa.js"
+    "create-cwa": "./bin/create-cwa.js",
+    "cwa": "./bin/cwa.js"
   },
   "main": "./dist/index.js",
   "scripts": {
@@ -12,7 +13,13 @@
     "dev": "tsx src/index.ts",
     "prepublishOnly": "npm run build"
   },
-  "keywords": ["cwa", "nuxt", "api-platform", "symfony", "scaffolder"],
+  "keywords": [
+    "cwa",
+    "nuxt",
+    "api-platform",
+    "symfony",
+    "scaffolder"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -26,7 +33,8 @@
     "@clack/prompts": "^1.9.0",
     "fast-glob": "^3.3.3",
     "fs-extra": "^11.4.1",
-    "giget": "^3.3.1"
+    "giget": "^3.3.1",
+    "magicast": "^0.5.5"
   },
   "devDependencies": {
     "@types/fs-extra": "^11.0.4",

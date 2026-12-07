@@ -1,0 +1,6 @@
+{
+  "name": "collection",
+  "description": "The plain list that blog, shop and event kits build on",
+  "names": [],
+  "provides": ["Collection"]
+}
