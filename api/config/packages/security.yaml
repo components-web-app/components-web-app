@@ -39,6 +39,7 @@ security:
       switch_user: true
   access_control:
     - { path: ^/_api/token/refresh, roles: PUBLIC_ACCESS }
-    # The 2 options below prevents anonymous users from making changes to your API resources while allowing form submissions
+    # The rules below prevent anonymous users from making changes to your API resources while allowing form submissions and email requests
     - { path: ^/_api/component/forms/(.*)/submit, roles: PUBLIC_ACCESS, methods: [POST, PATCH] }
+    - { path: ^/_api/(password/reset/request|resend-verify-email|resend-verify-new-email)/, roles: PUBLIC_ACCESS, methods: [POST] }
     - { path: ^/, roles: IS_AUTHENTICATED_FULLY, methods: [POST, PUT, PATCH, DELETE] }
