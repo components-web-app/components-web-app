@@ -8,7 +8,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Upgrade notes
 
-- **Take the TipTap editor's fix by hand; updating `@cwa/nuxt` doesn't bring it (#240).** A site with the template's co-editing editor can save a draft's text onto the live page. Copy `app/app/tiptap/y-session.ts` and `app/app/components/TipTapHtmlEditor.vue` from this release. If the site changed `TipTapHtmlEditor.vue`, apply that commit's changes to its `<script>` instead. It needs `@cwa/nuxt` 2.0.0-alpha.44, and no package update or migration beyond that.
+- **If your site has `app/app/tiptap/y-session.ts`, take this fix by hand (#240).** Updating `@cwa/nuxt` doesn't bring it, and without it, editing can save a draft's text onto the live page. Copy that file and `app/app/components/TipTapHtmlEditor.vue` from this release, both together. If you've changed either, apply [a6fca12](https://github.com/components-web-app/components-web-app/commit/a6fca12c3e5e6476d2349e3076782aca16e0cace)'s changes to it instead. Then check: with a draft open, turn on *Edit published version*, and the editor should show the published text. It needs `@cwa/nuxt` 2.0.0-alpha.44, and no migration.
 
 ### Fixed
 
