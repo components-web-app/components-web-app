@@ -128,7 +128,7 @@ export function acquireYSession(tab: object, key: string, options: YSessionOptio
       held.claimed = true
       return held.start
     },
-    release() {
+    release(now = false) {
       if (released) {
         return
       }
@@ -143,7 +143,7 @@ export function acquireYSession(tab: object, key: string, options: YSessionOptio
         held.sync.stop()
         held.doc.destroy()
       }
-      held.started ? held.closing = setTimeout(close, LINGER_MS) : close()
+      held.started && !now ? held.closing = setTimeout(close, LINGER_MS) : close()
     },
   }
 }

@@ -180,7 +180,10 @@ let cursorChannel: Shared['channel'] | undefined
 let stopHearing: (() => void) | undefined
 let settleTimer: ReturnType<typeof setTimeout> | undefined
 
-const persisted = computed(() => props.iri !== NEW_RESOURCE_IRI)
+let draft: { iri: string, published: string, html: string | null | undefined } | undefined
+
+const besideDraft = computed(() => ($cwa.resources.findDraftComponentIri(props.iri).value ?? props.iri) !== props.iri)
+const alone = computed(() => props.iri === NEW_RESOURCE_IRI || besideDraft.value)
 const live = computed(() => peers.value.map(peer => peer.clientId))
 const inField = computed(() => focusedBy.value.flatMap(peer => peer.clientIds))
 const company = computed(() => heard.value >= 0 && !!session.value?.sync.peers().some(peer => live.value.includes(peer.clientId)))
@@ -214,8 +217,12 @@ function extensions(shared?: Shared) {
 
 const schema = getSchema(extensions())
 
-function storedHtml(): string | null | undefined {
-  return $cwa.resources.getResource(props.iri).value?.data?.[props.field]
+function storedHtml(iri = props.iri): string | null | undefined {
+  return $cwa.resources.getResource(iri).value?.data?.[props.field]
+}
+
+function draftDeleted() {
+  return !!draft && !$cwa.resources.getResource(draft.iri).value && (storedHtml(draft.published) ?? null) !== (draft.html ?? null)
 }
 
 function save(current: CoreEditor) {
@@ -274,7 +281,7 @@ function build(shared?: Shared, wantsFocus = false) {
   const focus = wantsFocus && !focusTaken()
   const caret = focus ? caretIn(previous) : undefined
   let rendered = !shared
-  const editable = !props.disabled && (!!shared || !persisted.value)
+  const editable = !props.disabled && (!!shared || alone.value)
   cursorChannel = shared?.channel
   editor.value = new Editor({
     ...(shared ? {} : { content: html.value }),
@@ -321,7 +328,12 @@ function endSession() {
   stopHearing?.()
   stopHearing = undefined
   clearTimeout(settleTimer)
-  session.value?.release()
+  const deleted = draftDeleted()
+  if (deleted) {
+    ready.value && saver.value && session.value?.state.save(draft!.html)
+    draft = undefined
+  }
+  session.value?.release(deleted)
   session.value = undefined
   ready.value = false
 }
@@ -372,13 +384,20 @@ useCwaInlineEditor(props.model, editorElement, {
 
 onMounted(() => {
   build()
-  props.disabled || !persisted.value || startSession(false)
+  props.disabled || alone.value || startSession(false)
 })
 
 onBeforeUnmount(() => {
   endSession()
   editor.value?.destroy()
 })
+
+watch([() => props.iri, () => storedHtml()], ([iri, html]) => {
+  const published = $cwa.resources.findPublishedComponentIri(iri).value
+  if (published && published !== iri && $cwa.resources.getResource(iri).value?.data) {
+    draft = { iri, published, html }
+  }
+}, { immediate: true, flush: 'sync' })
 
 watch(live, (now, before) => {
   before.filter(clientId => !now.includes(clientId)).forEach(clientId => session.value?.sync.forget(clientId))
@@ -407,7 +426,7 @@ watch(remoteChange, (change) => {
 
 watch([html, () => props.iri], ([value, iri], [, before]) => {
   const current = editor.value
-  if (!current || iri !== before || sameContent(current, value)) {
+  if (!current || (iri !== before && (!props.disabled || !!session.value)) || sameContent(current, value)) {
     return
   }
   if (!company.value || (ready.value && saver.value && isOutside(value))) {
@@ -415,17 +434,17 @@ watch([html, () => props.iri], ([value, iri], [, before]) => {
   }
 })
 
-watch(() => props.disabled, (disabled) => {
-  if (disabled) {
-    endSession()
-    build()
+watch([() => props.disabled, alone, () => props.iri], ([disabled, isAlone], [wasDisabled, wasAlone]) => {
+  if (disabled === wasDisabled && (disabled || (isAlone === wasAlone && !draftDeleted()))) {
     return
   }
-  persisted.value ? startSession(true) : build(undefined, true)
-})
-
-watch(persisted, (now) => {
-  now && !props.disabled && startSession(false)
+  endSession()
+  if (disabled || isAlone) {
+    build(undefined, wasDisabled)
+    return
+  }
+  wasDisabled || build()
+  startSession(wasDisabled)
 })
 
 const linkAt = ref<{ x: number, y: number }>()
