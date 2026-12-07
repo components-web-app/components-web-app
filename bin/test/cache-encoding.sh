@@ -1,5 +1,5 @@
 #!/bin/sh
-# Regression test (#145): the real Caddyfile caches pages compressed, one entry per normalised Accept-Encoding. No database needed.
+# Regression test (#145): the real Caddyfile caches pages compressed, one entry per normalised Accept-Encoding, and leaves out LOGIN_PATH (#243). No database needed.
 # Usage: bin/test/cache-encoding.sh [path-to-frankenphp] [Caddyfile]
 set -eu
 
@@ -16,6 +16,7 @@ trap 'kill "$PID" "$PHP_PID" 2>/dev/null || true; rm -rf "$DIR"' EXIT
 cat > "$DIR/upstream.php" <<'PHP'
 <?php
 file_put_contents(__DIR__ . '/calls', "x\n", FILE_APPEND);
+header('X-Query: ' . ($_SERVER['QUERY_STRING'] ?? ''));
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: public, s-maxage=3600');
 echo '<!doctype html><html><body>' . str_repeat('<div class="cwa">component</div>', 2000) . '</body></html>';
@@ -31,6 +32,7 @@ PHP_PID=$!
 env \
 	SERVER_NAME=":$PORT" \
 	BROWSER_SERVER_NAME=localhost \
+	LOGIN_PATH=/sign-in \
 	APP_UPSTREAM="127.0.0.1:$UPSTREAM" \
 	MERCURE_PUBLISHER_JWT_KEY='!ChangeThisMercureHubJWTSecretKey!-test-only' \
 	MERCURE_SUBSCRIBER_JWT_KEY='!ChangeThisMercureHubJWTSecretKey!-test-only' \
@@ -68,5 +70,12 @@ cmp -s "$DIR/body.3" "$DIR/body.4" || { echo "FAIL: the gzip hit's body differs 
 CALLS=$(wc -l <"$DIR/calls" | tr -d ' ')
 [ "$CALLS" -eq 3 ] || { echo "FAIL: upstream called $CALLS times, want 3 (one per encoding)"; FAILED=1; }
 
+# A moved login page keeps its query and isn't cached; /login is then an ordinary page.
+curl -s -o /dev/null -D "$DIR/sign-in" "http://localhost:$PORT/sign-in?redirect=/x"
+grep -qi '^x-query: redirect=/x' "$DIR/sign-in" || { echo "FAIL: /sign-in lost its query"; FAILED=1; }
+if grep -qi '^cache-status:' "$DIR/sign-in"; then echo "FAIL: /sign-in went through the cache"; FAILED=1; fi
+curl -s -o /dev/null -D "$DIR/login" "http://localhost:$PORT/login?redirect=/x"
+grep -qi '^cache-status:.*stored' "$DIR/login" || { echo "FAIL: /login wasn't cached with LOGIN_PATH=/sign-in"; FAILED=1; }
+
 if [ "$FAILED" -ne 0 ]; then exit 1; fi
-echo "OK: pages are cached compressed, one entry per encoding"
+echo "OK: pages are cached compressed, one entry per encoding, without the login page"

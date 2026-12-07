@@ -26,6 +26,7 @@ services:
       # Origin protection (#106): passed through only when set, so the Caddyfile defaults apply. Never `${VAR:-}`:
       # Caddy treats an empty value as set.
       CACHE_QUERY_ALLOWLIST:
+      LOGIN_PATH:
       RATE_LIMIT_ENABLED:
       RATE_LIMIT_EVENTS:
       RATE_LIMIT_WINDOW:

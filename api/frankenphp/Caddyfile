@@ -190,6 +190,7 @@ http://127.0.0.1:2080 {
 
 	# Pages keep only CACHE_QUERY_ALLOWLIST's parameters, so ?x=1, ?x=2 share one entry (#106). Never add cwa_force
 	# (cwa-nuxt-module#366). Keep the exclusions in sync with @use_cache's HTML branch; /_api keeps every parameter.
+	# LOGIN_PATH must match the module's cwa.auth.loginPath (#243).
 	@page_query expression `
 		{http.request.uri.query} != "" &&
 		{file.ext} == "" &&
@@ -201,7 +202,7 @@ http://127.0.0.1:2080 {
 		!{path}.startsWith("/bundles/") &&
 		!{path}.startsWith("/_cwa/") &&
 		!{path}.startsWith("/user-area") &&
-		!{path}.startsWith("/login") &&
+		!{path}.startsWith("{$LOGIN_PATH:/login}") &&
 		!{path}.startsWith("/forgot-password") &&
 		!{path}.startsWith("/reset-password") &&
 		!{path}.startsWith("/verify-email") &&
@@ -266,7 +267,7 @@ http://127.0.0.1:2080 {
                     !{path}.startsWith("/bundles/") &&
                     !{path}.startsWith("/_cwa/") &&
                     !{path}.startsWith("/user-area") &&
-                    !{path}.startsWith("/login") &&
+                    !{path}.startsWith("{$LOGIN_PATH:/login}") &&
                     !{path}.startsWith("/forgot-password") &&
                     !{path}.startsWith("/reset-password") &&
                     !{path}.startsWith("/verify-email") &&
