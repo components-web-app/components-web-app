@@ -141,7 +141,13 @@ function filesIn(dir, prefix = '') {
 
 function write(path, contents) {
   mkdirSync(dirname(at(path)), { recursive: true })
-  writeFileSync(at(path), contents)
+  try { writeFileSync(at(path), contents) }
+  catch (error) {
+    // On Linux the app container's own install, run as root, can own pnpm-lock.yaml. Your folder lets you replace it.
+    if (error.code !== 'EACCES') throw error
+    unlinkSync(at(path))
+    writeFileSync(at(path), contents)
+  }
 }
 
 function remove(path) {
