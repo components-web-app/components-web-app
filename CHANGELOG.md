@@ -18,6 +18,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - TipTap editor: with *Edit published version* on, it shows and saves the published text instead of the draft's, and a deleted draft is no longer saved back when its component is selected again straight away (#240, cwa-nuxt-module#549). [a6fca12](https://github.com/components-web-app/components-web-app/commit/a6fca12c3e5e6476d2349e3076782aca16e0cace)
 
+### Removed
+
+- preview.cwa.rocks is retired, with its daily demo reload job: [trycwa.com](https://trycwa.com) gives each visitor their own demo instead. Projects never had the job. [ae05cf3](https://github.com/components-web-app/components-web-app/commit/ae05cf305600918c139bec81e001887504565ab7)
+
 ## [2.0.0-alpha.61](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.61) - 2026-11-28
 
 ### Upgrade notes
