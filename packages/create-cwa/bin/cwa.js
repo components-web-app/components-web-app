@@ -33,6 +33,10 @@ Run it in the project's root, with the stack running (sh bin/up).
   -y, --yes          don't ask before changing files
   -h, --help         show this help`
 
+const DIFFERS = `The database already differed from your entities, so the theme's migration would include those changes too.
+"docker compose exec php bin/console doctrine:schema:update --dump-sql" lists them. A DROP deletes a table or column and everything in it:
+never run or deploy a migration with one unless you want that. Make the two match, then add the theme again.`
+
 const root = process.cwd()
 const at = path => join(root, path)
 const sha = contents => createHash('sha256').update(contents).digest('hex')
@@ -272,12 +276,9 @@ async function add(target, opts) {
   const files = plan(themes, withPages)
   const existing = [...files.map(({ path }) => path), THEMES_JSON].filter(path => existsSync(at(path)))
   if (existing.length) throw new Error(`These files already exist, and a theme never replaces one:\n${list(existing)}`)
-  if (opts.database) {
-    checkDatabase(opts['reset-database'])
-    if (!opts['reset-database'] && !/Nothing to update/.test(symfony('Couldn\'t check the database.', 'doctrine:schema:update', '--dump-sql'))) {
-      throw new Error('The database doesn\'t match your entities, so the theme\'s migration would include other changes. Run a migration for them first, or pass --reset-database.')
-    }
-  }
+  if (opts.database) checkDatabase(opts['reset-database'])
+  // Tables left by an earlier "cwa remove" differ now, and match again once the theme's classes are back.
+  const differed = opts.database && !opts['reset-database'] && !/Nothing to update/.test(symfony('Couldn\'t check the database.', 'doctrine:schema:update', '--dump-sql'))
   const hidden = isTemplateRepository()
   const packages = neededPackages(themes, hidden)
   const names = Object.keys(packages)
@@ -326,6 +327,7 @@ async function add(target, opts) {
     if (opts.database) {
       if (opts['reset-database']) emptyDatabase()
       if (!/Nothing to update/.test(symfony('Symfony couldn\'t load the theme.', 'doctrine:schema:update', '--dump-sql'))) {
+        if (differed) throw new Error(DIFFERS)
         const migrations = readdirSync(at('api/migrations'))
         symfony('The migration couldn\'t be created.', 'doctrine:migrations:diff')
         const created = readdirSync(at('api/migrations')).find(file => !migrations.includes(file))
@@ -375,6 +377,7 @@ async function removeTheme(name, opts) {
   if (bundles.length && !opts.database && !php('true').ok) throw new Error('The stack isn\'t running, and removing the theme\'s Composer packages needs it. Start it with "sh bin/up".')
   if (bundles.length) console.log(`Composer packages to remove: ${bundles.join(', ')}`)
   if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
+  else console.log('The theme\'s tables and content stay in the database, and the API fails on content whose class is gone.\nTo keep the rest of the site working, delete the theme\'s content in the admin first.')
   if (!await confirmed(`Remove ${name} (${paths.length + added.length} files)?`, opts.yes)) return console.log('Nothing was changed.')
 
   const dependencies = JSON.parse(readFileSync(at(PACKAGE_JSON), 'utf8')).dependencies ?? {}
@@ -410,8 +413,8 @@ async function removeTheme(name, opts) {
     }
     restartApp()
   }
-  if (!opts['reset-database']) console.warn('The database still has the theme\'s tables and content, and the API fails on content whose class is gone.\nAdd the theme again to delete that content in the admin, or empty a local database.')
-  if (!hidden && lock.migration) console.log(`${lock.migration} was kept, because you may have deployed it. "doctrine:migrations:diff" writes the one that drops its tables and everything in them.`)
+  if (!opts['reset-database']) console.warn('The database still has the theme\'s tables and any content you left in them. Adding the theme again brings that content back.')
+  if (!hidden && lock.migration) console.log(`${lock.migration} was kept, because you may have deployed it. "doctrine:migrations:diff" now writes one that drops its tables and everything in them: don't deploy that unless you want it.`)
   console.log(`${name} removed.`)
 }
 

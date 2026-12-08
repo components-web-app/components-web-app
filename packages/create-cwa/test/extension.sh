@@ -71,5 +71,18 @@ node "$CWA" remove acme --yes
 [ "$(state)" = "$before" ] || { git status --short >&2; fail "remove left changes"; }
 [ ! -e app/themes ] && [ ! -e cwa.lock.json ] || fail "remove left files"
 php bin/console dbal:run-sql 'SELECT id FROM acme_order' | grep -q 1 || fail "remove dropped the bundle's data"
+
+echo "==> Add it again: its content is still there, and no migration drops it"
+migrations=$(ls api/migrations)
+php bin/console dbal:run-sql 'CREATE TABLE stray (id INT NOT NULL)' > /dev/null
+if node "$CWA" add "$THEMES/acme" --yes > "$THEMES/log" 2>&1; then fail "a theme was added over other database changes"; fi
+grep -q 'A DROP deletes' "$THEMES/log" || { cat "$THEMES/log" >&2; fail "the add failed for another reason"; }
+[ "$(state)" = "$before" ] && [ ! -e cwa.lock.json ] || fail "the refused add left changes"
+php bin/console dbal:run-sql 'DROP TABLE stray' > /dev/null
+node "$CWA" add "$THEMES/acme" --yes
+[ "$(ls api/migrations)" = "$migrations" ] || fail "adding it again made a migration"
+php bin/console dbal:run-sql 'SELECT id FROM acme_order' | grep -q 1 || fail "adding it again lost the bundle's data"
+node "$CWA" remove acme --yes
+[ "$(state)" = "$before" ] || { git status --short >&2; fail "the second remove left changes"; }
 rm -rf "$THEMES"
 echo "extension test passed"
