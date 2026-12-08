@@ -20,6 +20,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - A new project no longer shows "Timeout waiting for rpc to be trusted" over a dev page, which also took the keyboard while you typed. [0f891d5](https://github.com/components-web-app/components-web-app/commit/0f891d58a69af9bcb39c3bd88a4056a7cfc4c206)
 - A signed-in link to `/login` that sends you back to the same page no longer blanks it, and a heading keeps its look while you edit it. [8970f50](https://github.com/components-web-app/components-web-app/commit/8970f50fb1f40147e84eb2faa591baac7ec21475)
+- On Linux, a `cwa add` or `cwa remove` that fails while the app container is still restarting can put `pnpm-lock.yaml` back. [6fb4144](https://github.com/components-web-app/components-web-app/commit/6fb414428a76b09a050337cd290d8cf0bc0ef431)
 - `cwa add` says what to do when the database still has the tables of a theme you removed. [f52dcd5](https://github.com/components-web-app/components-web-app/commit/f52dcd52efc910a4ff708ef08f92e06cc59581f3)
 
 ## [2.0.0-alpha.63](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.63) - 2026-12-08
