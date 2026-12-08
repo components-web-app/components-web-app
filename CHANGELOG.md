@@ -6,6 +6,12 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.63](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.63) - 2026-12-08
+
+### Upgrade notes
+
+- A site on 2.0.0-alpha.62 has nothing to change by hand. `create-cwa` 2.0.0-alpha.62 was never published to npm: 2.0.0-alpha.63 is the first with `cwa add`.
+
 ### Fixed
 
 - `cwa add` works again for a theme you removed earlier and keeps its content. It used to refuse, and its error suggested a migration that would have deleted that content. `cwa remove` now says what stays in the database before it asks. [7e79fa6](https://github.com/components-web-app/components-web-app/commit/7e79fa65e1016762472b5b8e74164206784a8430)
@@ -23,6 +29,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
   - Component lists (`GET /component/<type>`) need `ROLE_CMS_ADMIN`. If a Collection lists components, not page data, set `extraProperties: ['publishable_permission' => false]` on that class's `GetCollection`, or visitors get a 401.
   - Pages restricted with `route_security` are no longer in public page and page data lists, and components inside pages that aren't live can't be read by visitors.
   - A new or changed route path can't contain `%`. A username can't be another user's email address, or the reverse. The API won't delete, disable or demote the last super admin.
+  - A `MessageEvent` listener of your own that changes an email's From must have a priority below -10, such as -20, to run after the bundle's. The bundle now keeps a From your code sets instead of replacing it with `MAILER_EMAIL`, so put a visitor's address in Reply-To, never in From.
   - Only if your app implements `UserRepositoryInterface` from scratch: add `findEnabledAccountStates()`, `lockAccountStates()`, `isUsernameOfAnotherUser()` and `isEmailAddressOfAnotherUser()`.
 - **Before deploying `@cwa/nuxt` 2.0.0-alpha.45, check that "Allow your website to be indexed" is on** in each live site's settings, under SEO. It did nothing since July 2025 and works again now, so a site with it off is hidden from search engines (cwa-nuxt-module#584).
 - **`@cwa/nuxt` 2.0.0-alpha.45 needs these edits to your own code**, where you use them:
