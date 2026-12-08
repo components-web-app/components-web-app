@@ -21,6 +21,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 ### Removed
 
 - The template's public preview site is retired, with its daily reload job: [trycwa.com](https://trycwa.com) gives each visitor their own demo instead. Projects never had the job. [ae05cf3](https://github.com/components-web-app/components-web-app/commit/ae05cf305600918c139bec81e001887504565ab7)
+- The preview site's own `/login` page, which told visitors the password was "admin". The template now uses `@cwa/nuxt`'s, as projects already do. [d98057a](https://github.com/components-web-app/components-web-app/commit/d98057a07610fc31b01c91b8f51ead4505c9b2f5)
 
 ## [2.0.0-alpha.61](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.61) - 2026-11-28
 
