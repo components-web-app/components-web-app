@@ -1946,8 +1946,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     table_prefix?: scalar|Param|null, // Default: "_acb_"
  *     metadata_key?: scalar|Param|null, // Default: "_metadata"
  *     emails?: array{
+ *         from?: scalar|Param|null, // The sender, bare or `Name <address>`, of every email sent with no From of its own, the application's included. Null sets none. // Default: "%env(default::MAILER_EMAIL)%"
  *         logo?: scalar|Param|null, // The Twig path of the logo at the top of every email the bundle sends. // Default: "@SilverbackApiComponents/assets/images/email_logo.png"
- *         logo_width?: int|Param, // The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width. // Default: null
+ *         logo_width?: scalar|Param|null, // The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width. // Default: null
  *     },
  *     mercure?: array{
  *         hub_name?: scalar|Param|null, // Default: null
@@ -1969,7 +1970,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         handler_id?: scalar|Param|null,
  *         options?: array<string, mixed>,
  *         cookie_name?: scalar|Param|null,
- *         ttl?: scalar|Param|null,
+ *         ttl?: int|Param, // Seconds a refresh token and the Mercure subscriber cookie last.
  *         database_user_provider?: scalar|Param|null,
  *     },
  *     publishable?: array{
@@ -2024,6 +2025,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             user_enabled?: bool|array{
  *                 enabled?: bool|Param, // Default: true
  *                 subject?: scalar|Param|null, // Default: "Your account has been enabled"
+ *                 default_redirect_path?: scalar|Param|null, // Default: "/login"
  *             },
  *             username_changed?: bool|array{
  *                 enabled?: bool|Param, // Default: true
@@ -2049,8 +2051,8 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             max_time?: float|Param, // Seconds after which each warm stops starting requests; requests in flight still finish, so a warm can run up to max_time + timeout. // Default: 60.0
  *             concurrency?: int|Param, // The most warm requests in flight at once. // Default: 2
  *             timeout?: float|Param, // The most seconds one warm request may take. // Default: 30.0
- *             limit?: int|Param, // Warm at most this many routes, shortest paths first; null warms every public route until the maximum time. // Default: null
- *             requests_per_connection?: int|Param, // Send `Connection: close` on every Nth warm request, as `warm-http-cache --requests-per-connection`, so a Kubernetes Service, which balances per connection, spreads the warm across its pods; 1 opens a new connection for every request; null keeps connections alive. // Default: null
+ *             limit?: scalar|Param|null, // Warm at most this many routes, shortest paths first; null warms every public route until the maximum time. // Default: null
+ *             requests_per_connection?: scalar|Param|null, // Send `Connection: close` on every Nth warm request, as `warm-http-cache --requests-per-connection`, so a Kubernetes Service, which balances per connection, spreads the warm across its pods; 1 opens a new connection for every request; null keeps connections alive. // Default: null
  *         },
  *     },
  *     orphaned_resources?: array{
