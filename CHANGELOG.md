@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Fixed
+
+- The READMEs, a new project's included, give the full command for adding a theme, `npx -p create-cwa cwa add <theme>`: `npx cwa` on its own runs another package. [7a7488a](https://github.com/components-web-app/components-web-app/commit/7a7488a34f0b38f3b3f904ca46ac46432ef5cd3e)
+
 ## [2.0.0-alpha.62](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.62) - 2026-12-08
 
 ### Upgrade notes
@@ -29,6 +33,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
   - `allowedComponents` takes names only (`CwaComponentNames.Image`, `CwaComponentUis.Image.Hero`), and descriptions are Markdown, not HTML.
   - In the browser, `await $cwa.siteConfig.loadConfig()` before reading any site setting except `siteName`, `fallbackTitle` and `concatTitle`. Use `useSiteConfig().url` for canonical URLs. On first load, `await $cwa.auth.init()` before reading `$cwa.auth.user`, `isAdmin`, `hasRole` or `signedIn`, or react to them.
   - If `modules` lists `@nuxtjs/seo`, add it to `app/package.json`: the module no longer brings it.
+- **Keep one copy of Vue.** `@cwa/nuxt` 2.0.0-alpha.45 needs Vue 3.5.47. After updating, check that `pnpm why vue` in `app/` shows one version; if not, run `pnpm dedupe`. Two copies fail the type check.
 - **If your site has `e2e/`, copy `e2e/tests/admin.spec.ts`:** "Sign out" is now a button. [c2965a6](https://github.com/components-web-app/components-web-app/commit/c2965a6791e68faa17c8c4f98c4a1a429d0c2fab)
 - **Run `pnpm audit` in `app/` after updating.** To fix the new advisories, copy the `ws`, `node-forge`, `minimatch` and `tar` overrides from `app/pnpm-workspace.yaml`, then run `pnpm update --lockfile-only --depth Infinity cross-spawn terser`. [c2965a6](https://github.com/components-web-app/components-web-app/commit/c2965a6791e68faa17c8c4f98c4a1a429d0c2fab)
 - **The template is now plain (#241): existing sites keep their own components, entities and fixtures.** Don't take this release's `app/app/`, `api/src/Entity/`, `api/src/Form/`, `api/src/DataFixtures/`, `api/tests/Functional/ContentWritePermissionTest.php`, `app/nuxt.config.ts`, `app/app/assets/css/tailwind.css`, `app/package.json` or `app/pnpm-lock.yaml` as whole files, and don't replace `api/migrations/Version20260620002745.php`: it no longer creates the `html_content`, `title`, `image`, `navigation_link`, `blog_article_data` and `nested_page_data` tables, so a review app or test database built from it would lack them. [c78f05a](https://github.com/components-web-app/components-web-app/commit/c78f05a0fd4e508c7cbca6ba50ba7573b57736fe)
