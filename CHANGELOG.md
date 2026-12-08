@@ -6,6 +6,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.62](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.62) - 2026-12-08
+
 ### Upgrade notes
 
 - **Take bundle 2.0.0-alpha.51 and `@cwa/nuxt` 2.0.0-alpha.45 together, in one deploy.** [c2965a6](https://github.com/components-web-app/components-web-app/commit/c2965a6791e68faa17c8c4f98c4a1a429d0c2fab)
