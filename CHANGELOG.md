@@ -6,6 +6,22 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- Take `@cwa/nuxt` 2.0.0-alpha.46 if you're on 2.0.0-alpha.45, which can blank a page (see *Fixed*). It needs no changes in your app. [8970f50](https://github.com/components-web-app/components-web-app/commit/8970f50fb1f40147e84eb2faa591baac7ec21475)
+- If your `app/nuxt.config.ts` has `devtools: { enabled: true }`, set it to `false`, or dev pages show an error box about a minute after they open. Live sites aren't affected. [0f891d5](https://github.com/components-web-app/components-web-app/commit/0f891d58a69af9bcb39c3bd88a4056a7cfc4c206)
+
+### Changed
+
+- Nuxt DevTools are off by default. Set `devtools.enabled` to `true` in `app/nuxt.config.ts` to use them. [0f891d5](https://github.com/components-web-app/components-web-app/commit/0f891d58a69af9bcb39c3bd88a4056a7cfc4c206)
+- `@cwa/nuxt` 2.0.0-alpha.46 and bundle 2.0.0-alpha.52. Dragging a component or an admin list row now shows a full-size copy of it. [8970f50](https://github.com/components-web-app/components-web-app/commit/8970f50fb1f40147e84eb2faa591baac7ec21475)
+
+### Fixed
+
+- A new project no longer shows "Timeout waiting for rpc to be trusted" over a dev page, which also took the keyboard while you typed. [0f891d5](https://github.com/components-web-app/components-web-app/commit/0f891d58a69af9bcb39c3bd88a4056a7cfc4c206)
+- A signed-in link to `/login` that sends you back to the same page no longer blanks it, and a heading keeps its look while you edit it. [8970f50](https://github.com/components-web-app/components-web-app/commit/8970f50fb1f40147e84eb2faa591baac7ec21475)
+- `cwa add` says what to do when the database still has the tables of a theme you removed. [f52dcd5](https://github.com/components-web-app/components-web-app/commit/f52dcd52efc910a4ff708ef08f92e06cc59581f3)
+
 ## [2.0.0-alpha.63](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.63) - 2026-12-08
 
 ### Upgrade notes
