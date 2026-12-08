@@ -3,7 +3,6 @@ import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants as zlib, gzip } from 'node:zlib'
-import { addTemplate, getLayerDirectories } from '@nuxt/kit'
 
 // The layers `cwa add <theme>` put in themes/, highest first. The site's own files in app/ win over them.
 const themesFile = new URL('./themes/themes.json', import.meta.url)
@@ -105,14 +104,6 @@ export default defineNuxtConfig({
   modules: [
     '@nuxt/ui',
     '@vite-pwa/nuxt',
-    // `@import "#build/cwa-theme.css"` in tailwind.css brings in each theme's theme.css; without a theme it's empty.
-    (_options, nuxt) => {
-      addTemplate({
-        filename: 'cwa-theme.css',
-        write: true,
-        getContents: () => getLayerDirectories(nuxt).map(layer => join(layer.root, 'theme.css')).filter(file => existsSync(file)).reverse().map(file => `@import ${JSON.stringify(file)};\n`).join('')
-      })
-    },
     (_options, nuxt) => {
       nuxt.hook('build:manifest', collectAdminOnlyFiles)
     },
