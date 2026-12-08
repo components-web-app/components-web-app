@@ -8,6 +8,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Fixed
 
+- `cwa add` works again for a theme you removed earlier and keeps its content. It used to refuse, and its error suggested a migration that would have deleted that content. `cwa remove` now says what stays in the database before it asks. [7e79fa6](https://github.com/components-web-app/components-web-app/commit/7e79fa65e1016762472b5b8e74164206784a8430)
 - The READMEs, a new project's included, give the full command for adding a theme, `npx -p create-cwa cwa add <theme>`: `npx cwa` on its own runs another package. [7a7488a](https://github.com/components-web-app/components-web-app/commit/7a7488a34f0b38f3b3f904ca46ac46432ef5cd3e)
 
 ## [2.0.0-alpha.62](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.62) - 2026-12-08
