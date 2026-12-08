@@ -8,6 +8,27 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Upgrade notes
 
+- **Take bundle 2.0.0-alpha.51 and `@cwa/nuxt` 2.0.0-alpha.45 together, in one deploy.** [c2965a6](https://github.com/components-web-app/components-web-app/commit/c2965a6791e68faa17c8c4f98c4a1a429d0c2fab)
+  - `composer require nelmio/cors-bundle:^2.6`, which the template now lists itself. [d97e486](https://github.com/components-web-app/components-web-app/commit/d97e4862dbabac0338b1d0284fa88a12176e2d6f)
+  - In `api/config/packages/security.yaml`, add this before the `^/` rule, or signed-out visitors get a 401 when they ask for a password reset: `- { path: ^/_api/(password/reset/request|resend-verify-email|resend-verify-new-email)/, roles: PUBLIC_ACCESS, methods: [POST] }`. [9763a5b](https://github.com/components-web-app/components-web-app/commit/9763a5be850bd5da57a1b7171efdba434f427b7a)
+  - Generate a migration. It adds a nullable `session_id` with a unique index to `refresh_token`, and nothing else. It must run before the new code serves. [6bb7e31](https://github.com/components-web-app/components-web-app/commit/6bb7e31755ac86454d36b92704511478550f5c4b)
+  - Everyone signs in again once. After that, signing out is per device, and changing a password or disabling a user signs out all of their devices. Custom refresh token storage, or a `JWT_CREATED` listener that replaces the payload, must keep the `sid` claim.
+  - Component lists (`GET /component/<type>`) need `ROLE_CMS_ADMIN`. If a Collection lists components, not page data, set `extraProperties: ['publishable_permission' => false]` on that class's `GetCollection`, or visitors get a 401.
+  - Pages restricted with `route_security` are no longer in public page and page data lists, and components inside pages that aren't live can't be read by visitors.
+  - A new or changed route path can't contain `%`. A username can't be another user's email address, or the reverse. The API won't delete, disable or demote the last super admin.
+  - Only if your app implements `UserRepositoryInterface` from scratch: add `findEnabledAccountStates()`, `lockAccountStates()`, `isUsernameOfAnotherUser()` and `isEmailAddressOfAnotherUser()`.
+- **Before deploying `@cwa/nuxt` 2.0.0-alpha.45, check that "Allow your website to be indexed" is on** in each live site's settings, under SEO. It did nothing since July 2025 and works again now, so a site with it off is hidden from search engines (cwa-nuxt-module#584).
+- **`@cwa/nuxt` 2.0.0-alpha.45 needs these edits to your own code**, where you use them:
+  - Your own Nuxt pages: delete `cwa: { disabled: true }`. Keep `cwa: { layout }`. For your own page that shows the CWA page at its path, use `cwa: { fetch: true }`. `layout` in page meta and `appLayout` route rules now apply to your own pages, so remove them where you want the CWA root layout.
+  - Rename `useLogin`, `useForgotPassword`, `useResetPassword`, `useVerifyEmail`, `useResendVerifyEmail`, `useHtmlContent` and `useQueryBoundModel` to `useCwa…`, and `UseLoginOps` to `UseCwaLoginOps`, in `#cwa/composables` imports too.
+  - No longer auto-imported: `useProcess`, `useTransitions`, `useCwaSelect`, `useCwaResourceManageable`, `useCwaFile` (use `useCwaFileField` or `withFile`), `typedMatches`, `typedCanStillMatch`, `defaultSiteConfig`, the style-key helpers, and the types `FileOpsType`, `CwaResourceUiClassNames`, `ClearedFields`, `ModelValue` and `SelectOption`.
+  - `useCwaResourceModel`: `states` is `state`, `pendingSubmit` is `state.value.waiting`, `isLongWait` is `state.value.slow`, `resetValue()` is `reset()`, and `longWaitThreshold` is gone. In a site's own `TipTapHtmlEditor.vue`, use `state`, and watch `() => state.value.status === 'saving'`.
+  - `cwa.pageData` in `nuxt.config.ts` is gone. Each class has `app/app/cwa/page-data/<Class>/<Class>.ts` with `export default defineCwaPageData({ name, properties, tabs })`: `metaFields` is now `tabs`, and a field's `type` is now `kind`. `$cwa.pageDataConfig` is now `import { pageDataConfig } from '#build/cwa-page-data'`, for admin tabs only.
+  - `allowedComponents` takes names only (`CwaComponentNames.Image`, `CwaComponentUis.Image.Hero`), and descriptions are Markdown, not HTML.
+  - In the browser, `await $cwa.siteConfig.loadConfig()` before reading any site setting except `siteName`, `fallbackTitle` and `concatTitle`. Use `useSiteConfig().url` for canonical URLs. On first load, `await $cwa.auth.init()` before reading `$cwa.auth.user`, `isAdmin`, `hasRole` or `signedIn`, or react to them.
+  - If `modules` lists `@nuxtjs/seo`, add it to `app/package.json`: the module no longer brings it.
+- **If your site has `e2e/`, copy `e2e/tests/admin.spec.ts`:** "Sign out" is now a button. [c2965a6](https://github.com/components-web-app/components-web-app/commit/c2965a6791e68faa17c8c4f98c4a1a429d0c2fab)
+- **Run `pnpm audit` in `app/` after updating.** To fix the new advisories, copy the `ws`, `node-forge`, `minimatch` and `tar` overrides from `app/pnpm-workspace.yaml`, then run `pnpm update --lockfile-only --depth Infinity cross-spawn terser`. [c2965a6](https://github.com/components-web-app/components-web-app/commit/c2965a6791e68faa17c8c4f98c4a1a429d0c2fab)
 - **The template is now plain (#241): existing sites keep their own components, entities and fixtures.** Don't take this release's `app/app/`, `api/src/Entity/`, `api/src/Form/`, `api/src/DataFixtures/`, `api/tests/Functional/ContentWritePermissionTest.php`, `app/nuxt.config.ts`, `app/app/assets/css/tailwind.css`, `app/package.json` or `app/pnpm-lock.yaml` as whole files, and don't replace `api/migrations/Version20260620002745.php`: it no longer creates the `html_content`, `title`, `image`, `navigation_link`, `blog_article_data` and `nested_page_data` tables, so a review app or test database built from it would lack them. [c78f05a](https://github.com/components-web-app/components-web-app/commit/c78f05a0fd4e508c7cbca6ba50ba7573b57736fe)
 - **Existing sites keep their own text editor (#241).** `TipTapHtmlEditor.vue`, `app/app/tiptap/` and their `@tiptap/*`, `yjs` and `@tailwindcss/typography` packages are no longer in the template, so don't remove them from your site or from its `app/package.json`. Later editor fixes will come from the [themes repository](https://github.com/components-web-app/themes), in `base/app/app/components/` and `base/app/app/tiptap/`: copy them over your site's `app/app/components/` and `app/app/tiptap/`. [c78f05a](https://github.com/components-web-app/components-web-app/commit/c78f05a0fd4e508c7cbca6ba50ba7573b57736fe)
 - **If your site has `app/app/tiptap/y-session.ts`, take this fix by hand (#240).** Updating `@cwa/nuxt` doesn't bring it, and without it, editing can save a draft's text onto the live page. Copy that file and `app/app/components/TipTapHtmlEditor.vue` from commit [a6fca12](https://github.com/components-web-app/components-web-app/tree/a6fca12c3e5e6476d2349e3076782aca16e0cace/app/app), both together: this release no longer has them. If you've changed either, apply [a6fca12](https://github.com/components-web-app/components-web-app/commit/a6fca12c3e5e6476d2349e3076782aca16e0cace)'s changes to it instead. Then check: with a draft open, turn on *Edit published version*, and the editor should show the published text. It needs `@cwa/nuxt` 2.0.0-alpha.44, and no migration.
@@ -15,16 +36,23 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 ### Added
 
 - `cwa add` installs the Composer packages and settings a theme needs, so a theme can use an extension, and a failed add or remove puts the project back ([0f9f264](https://github.com/components-web-app/components-web-app/commit/0f9f264545589644c50e5dc17b8ed3fa7c03cb53)).
-- `cwa add <theme>` and `cwa remove <theme>`, installed with `create-cwa`, add a theme with its components, npm packages and example pages and take it out again. Themes need the next `@cwa/nuxt` (#241). [c78f05a](https://github.com/components-web-app/components-web-app/commit/c78f05a0fd4e508c7cbca6ba50ba7573b57736fe)
+- `cwa add <theme>` and `cwa remove <theme>`, installed with `create-cwa`, add a theme with its components, npm packages and example pages and take it out again. Themes need `@cwa/nuxt` 2.0.0-alpha.45 (#241). [c78f05a](https://github.com/components-web-app/components-web-app/commit/c78f05a0fd4e508c7cbca6ba50ba7573b57736fe)
 - A site that moves its login page with the module's `cwa.auth.loginPath` sets `LOGIN_PATH` (`CWA_API_LOGIN_PATH` on deploys) to the same path, instead of editing the Caddyfile in two places. The default is still `/login` (#243). [cde0889](https://github.com/components-web-app/components-web-app/commit/cde0889ad5f33282c879aa5d95b1e4706bc14720)
 
 ### Changed
 
+- Update `@cwa/nuxt` to 2.0.0-alpha.45. [c2965a6](https://github.com/components-web-app/components-web-app/commit/c2965a6791e68faa17c8c4f98c4a1a429d0c2fab)
+- Update the API bundle to 2.0.0-alpha.51. [5debd2b](https://github.com/components-web-app/components-web-app/commit/5debd2b50d6f75a1beb21678c8593813f905a8a6)
 - A new project starts plain: one layout, one page template, a home page and no components. The components, the text editor, entities, forms and example pages move to a themes repository, and `create-cwa` no longer asks which components to include (`--features` and `--content demo` are gone) (#241). [c78f05a](https://github.com/components-web-app/components-web-app/commit/c78f05a0fd4e508c7cbca6ba50ba7573b57736fe)
 
 ### Fixed
 
 - TipTap editor: with *Edit published version* on, it shows and saves the published text instead of the draft's, and a deleted draft is no longer saved back when its component is selected again straight away (#240, cwa-nuxt-module#549). [a6fca12](https://github.com/components-web-app/components-web-app/commit/a6fca12c3e5e6476d2349e3076782aca16e0cace)
+
+### Security
+
+- Patched `cross-spawn`, `tar`, `ws`, `node-forge`, `terser` and `minimatch`, in the app and the browser tests. The advisories are in build and development tools. [c2965a6](https://github.com/components-web-app/components-web-app/commit/c2965a6791e68faa17c8c4f98c4a1a429d0c2fab)
+- Still accepted: GHSA-gcqx-w48m-w2h4 (`deepmerge`, build only, no fixed release yet).
 
 ### Removed
 
