@@ -35,7 +35,8 @@ Run it in the project's root, with the stack running (sh bin/up).
 
 const DIFFERS = `The database already differed from your entities, so the theme's migration would include those changes too.
 "docker compose exec php bin/console doctrine:schema:update --dump-sql" lists them. A DROP deletes a table or column and everything in it:
-never run or deploy a migration with one unless you want that. Make the two match, then add the theme again.`
+never run or deploy a migration with one unless you want that. Make the two match, then add the theme again.
+If they're from a theme you removed, add that theme back, or use --reset-database on a local database you don't need.`
 
 const root = process.cwd()
 const at = path => join(root, path)
