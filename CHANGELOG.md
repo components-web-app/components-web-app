@@ -14,6 +14,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Added
 
+- `cwa add` installs the Composer packages and settings a theme needs, so a theme can use an extension, and a failed add or remove puts the project back ([0f9f264](https://github.com/components-web-app/components-web-app/commit/0f9f264545589644c50e5dc17b8ed3fa7c03cb53)).
 - `cwa add <theme>` and `cwa remove <theme>`, installed with `create-cwa`, add a theme with its components, npm packages and example pages and take it out again. Themes need the next `@cwa/nuxt` (#241). [c78f05a](https://github.com/components-web-app/components-web-app/commit/c78f05a0fd4e508c7cbca6ba50ba7573b57736fe)
 - A site that moves its login page with the module's `cwa.auth.loginPath` sets `LOGIN_PATH` (`CWA_API_LOGIN_PATH` on deploys) to the same path, instead of editing the Caddyfile in two places. The default is still `/login` (#243). [cde0889](https://github.com/components-web-app/components-web-app/commit/cde0889ad5f33282c879aa5d95b1e4706bc14720)
 
