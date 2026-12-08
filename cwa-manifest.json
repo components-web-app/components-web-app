@@ -19,7 +19,6 @@
     ".github/workflows/create-cwa-smoke.yml",
     ".github/php-base/",
     ".gitlab/ci/template-only.yml",
-    "app/app/pages/login.vue",
     "bin/test/manifest-features.php"
   ],
   "questions": [
