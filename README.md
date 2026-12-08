@@ -82,7 +82,7 @@ See [cwa.rocks › Deployment](https://cwa.rocks/deployment).
 
 ## Themes
 
-A new project is plain: one layout, one page template, a home page and no components. `cwa add` adds a theme with its components and example pages, and `cwa remove` takes it out again: see [create-cwa's README](packages/create-cwa/README.md#themes).
+A new project is plain: one layout, one page template, a home page and no components. `npx -p create-cwa cwa add playground` adds a theme with its components and example pages, and `cwa remove` takes it out again the same way: see [create-cwa's README](packages/create-cwa/README.md#themes).
 
 Working on this repository with a theme: [CONTRIBUTING.md](CONTRIBUTING.md#running-the-template-with-a-theme).
 

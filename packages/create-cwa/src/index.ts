@@ -474,7 +474,7 @@ A [CWA](https://github.com/components-web-app/components-web-app) project.
 
 A plain site: one layout (\`app/app/cwa/layouts/Simple.vue\`), one page template (\`app/app/cwa/pages/SimplePage.vue\`) and
 no components yet. Your own need an entity in \`api/src/Entity/\` and a Vue file in \`app/app/cwa/components/\`, or
-\`cwa add\` a theme. Colours go in
+add a theme with \`npx -p create-cwa cwa add playground\`. Colours go in
 \`app/app/app.config.ts\`, fonts and CSS in \`app/app/assets/css/tailwind.css\`.
 
 ## Getting started

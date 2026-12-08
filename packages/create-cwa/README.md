@@ -56,10 +56,10 @@ MIT
 
 ## Themes
 
-A new project is plain. `cwa`, installed with `create-cwa`, adds a theme with its components and example pages, and removes it again. Run it in the project's root with the stack running, with the [themes repository](https://github.com/components-web-app/themes) cloned beside the project:
+A new project is plain. `cwa`, installed with `create-cwa`, adds a theme with its components and example pages, and removes it again. Run it in the project's root with the stack running. It downloads the theme from the [themes repository](https://github.com/components-web-app/themes); a folder path (`../themes/playground`) uses your own copy:
 
 ```sh
-npx -p create-cwa cwa add ../themes/playground
+npx -p create-cwa cwa add playground
 npx -p create-cwa cwa remove playground
 ```
 
