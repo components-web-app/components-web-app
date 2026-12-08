@@ -8,7 +8,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 LIST=bin/template/plain-files.txt
 # Where a theme, a component or its content would go.
-set_paths='app api/src/Entity api/src/Form api/src/Validator api/src/DataFixtures api/config/serializer api/migrations api/templates cwa.lock.json'
+set_paths='app api/src/Entity api/src/Form api/src/Validator api/src/DataFixtures api/config/serializer api/config/packages api/config/routes api/migrations api/templates cwa.lock.json'
 
 # The names package.json (stdin) lists as dependencies.
 packages() { sed -n '/ependencies"/,/}/s/^    "\([^"]*\)": .*/npm package: \1/p'; }

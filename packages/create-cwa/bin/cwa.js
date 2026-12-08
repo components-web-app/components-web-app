@@ -12,6 +12,10 @@ const THEMES_REPO = 'https://github.com/components-web-app/themes.git'
 const LOCK = 'cwa.lock.json'
 const THEMES_JSON = 'app/themes/themes.json'
 const PACKAGE_JSON = 'app/package.json'
+const COMPOSER_JSON = 'api/composer.json'
+const FLEX_FILES = [COMPOSER_JSON, 'api/composer.lock', 'api/symfony.lock', 'api/.env', 'api/.env.dev', 'api/.env.test', 'api/.gitignore']
+// A theme's PHP, and settings for the bundles it installs.
+const API_FILES = /^(?:(?:src|templates|config\/serializer|tests)\/|config\/(?:packages|routes)\/(?:(?:dev|prod|test)\/)?[^/]+\.yaml$)/
 // In the template repository only. Peers such as vue come from app/node_modules, so there's never a second copy.
 const THEME_WORKSPACE = 'packages: []\nautoInstallPeers: false\nnodeLinker: hoisted\nlockfile: false\n'
 const USAGE = `Usage: cwa add <theme> [options]
@@ -64,6 +68,55 @@ function changePackages(change) {
     writeFileSync(at(PACKAGE_JSON), before)
     throw error
   }
+}
+
+/** Runs composer in the php container, where Symfony Flex also switches a package's bundle on or off. */
+function composer(failure, before, ...args) {
+  const { ok, out } = php('composer', ...args, '--no-interaction', '--no-ansi', '--no-progress')
+  const written = [...changedSince(before).keys()].filter(path => path.startsWith('api/') && existsSync(at(path))).map(path => path.slice(4))
+  if (process.getuid && written.length) php('chown', `${process.getuid()}:${process.getgid()}`, ...new Set([...written, ...written.map(dirname).filter(dir => dir !== '.')]))
+  if (!ok) throw new Error(`${failure}\n\n${out}`)
+}
+
+/** The theme's files, and those Composer, Symfony Flex and pnpm change. Nothing else, so undoing a failure never undoes your own edits. */
+function snapshot(paths) {
+  const files = Object.assign(new Map(), { paths })
+  const read = (path) => {
+    // A key file that only root can read is never a theme's.
+    try { files.set(path, readFileSync(at(path))) }
+    catch (error) { if (!['EACCES', 'ENOENT'].includes(error.code)) throw error }
+  }
+  const walk = (dir) => {
+    if (!existsSync(at(dir))) return
+    for (const entry of readdirSync(at(dir), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`
+      if (entry.isFile()) read(path)
+      else if (entry.isDirectory() && entry.name !== 'node_modules' && path !== 'api/config/jwt') walk(path)
+    }
+  }
+  for (const path of [LOCK, PACKAGE_JSON, 'app/pnpm-lock.yaml', ...FLEX_FILES, ...paths]) read(path)
+  for (const dir of ['api/config', 'api/migrations', 'app/themes']) walk(dir)
+  return files
+}
+
+/** Each path that differs from the snapshot, with the contents it had. */
+function changedSince(before) {
+  const now = snapshot(before.paths)
+  return new Map([...new Set([...before.keys(), ...now.keys()])]
+    .filter(path => !(before.has(path) && now.has(path) && before.get(path).equals(now.get(path))))
+    .map(path => [path, before.get(path)]))
+}
+
+/** Puts the project's files back as they were, and the installed Composer packages if those changed. */
+function restore(before, withComposer) {
+  const files = () => {
+    for (const [path, contents] of changedSince(before)) contents ? write(path, contents) : remove(path)
+  }
+  files()
+  if (!withComposer) return
+  const { ok, out } = php('composer', 'install', '--no-interaction', '--no-ansi', '--no-progress')
+  files()
+  if (!ok) console.warn(`api/vendor couldn't be put back. Run "docker compose exec php composer install".\n${out}`)
 }
 
 /** The template repository itself (or a fork), where a theme must stay out of git. Projects made from it aren't. */
@@ -165,11 +218,22 @@ function neededPackages(themes, hidden) {
   return Object.fromEntries(Object.entries(needed).filter(([name]) => !dependencies?.[name] && !devDependencies?.[name] && !(hidden && isInstalled(name, needed[name]))))
 }
 
+/** The Composer packages the themes need and the project doesn't list. */
+function neededComposer(themes) {
+  const json = JSON.parse(readFileSync(at(COMPOSER_JSON), 'utf8'))
+  const needed = Object.assign({}, ...themes.map(theme => theme.composer ?? {}).reverse())
+  for (const [name, constraint] of Object.entries(needed)) {
+    if (!/^[a-z0-9][a-z0-9_.-]*\/[a-z0-9][a-z0-9_.-]*$/.test(name) || typeof constraint !== 'string' || !/^[\w.*^~<>=!|@, -]+$/.test(constraint)) throw new Error(`theme.json has an invalid Composer package: ${name} ${constraint}`)
+    if (json['require-dev']?.[name]) throw new Error(`The theme needs ${name} in production, but ${COMPOSER_JSON} has it in require-dev. Move it to require first.`)
+  }
+  return Object.fromEntries(Object.entries(needed).filter(([name]) => !json.require?.[name]))
+}
+
 function plan(themes, withPages) {
   return themes.flatMap(({ name, dir }) => [
     ...filesIn(join(dir, 'app')).map(file => ({ path: `app/themes/${name}/${file}`, from: join(dir, 'app', file) })),
     ...filesIn(join(dir, 'api')).map((file) => {
-      if (!/^(?:src|templates|config\/serializer|tests)\//.test(file)) throw new Error(`${name}: a theme can't add api/${file}`)
+      if (!API_FILES.test(file)) throw new Error(`${name}: a theme can't add api/${file}`)
       return { path: `api/${file}`, from: join(dir, 'api', file) }
     }),
   ]).filter(({ path }) => withPages || !path.startsWith('api/src/DataFixtures/'))
@@ -217,8 +281,15 @@ async function add(target, opts) {
   const hidden = isTemplateRepository()
   const packages = neededPackages(themes, hidden)
   const names = Object.keys(packages)
+  const bundles = neededComposer(themes)
+  const bundleNames = Object.keys(bundles)
+  if (bundleNames.length && hidden) {
+    throw new Error(`${theme.name} installs Composer packages (${bundleNames.join(', ')}), which would change files the template repository tracks. Make a project to use it in: node packages/create-cwa/bin/create-cwa.js my-site --template-dir .`)
+  }
+  if (bundleNames.length && !opts.database && !php('true').ok) throw new Error('The stack isn\'t running, and the theme\'s Composer packages need it. Start it with "sh bin/up".')
   console.log(`${theme.name}: ${theme.description}\nFrom ${theme.dir}\n${files.length} files, in app/themes/ and api/${hidden ? ', hidden from git in this clone' : ''}.`)
   if (names.length) console.log(`npm packages, in ${hidden ? 'app/themes/node_modules' : PACKAGE_JSON}: ${names.join(', ')}`)
+  if (bundleNames.length) console.log(`Composer packages, in ${COMPOSER_JSON}: ${bundleNames.map(name => `${name} ${bundles[name]}`).join(', ')}`)
   if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
   if (!await confirmed(`Add ${theme.name}?`, opts.yes)) return console.log('Nothing was changed.')
 
@@ -230,42 +301,60 @@ async function add(target, opts) {
     contents.push({ path: 'app/themes/pnpm-workspace.yaml', contents: THEME_WORKSPACE })
   }
   else if (names.length) lock.packages = names
+  if (bundleNames.length) lock.composer = bundleNames
   for (const file of contents) lock.files[file.path] = sha(file.contents)
   const save = () => {
     if (hidden) hideFromGit([LOCK, 'app/themes/', ...[...Object.keys(lock.files), lock.migration].filter(path => path?.startsWith('api/'))])
     write(LOCK, `${JSON.stringify(lock, null, 2)}\n`)
   }
   if (hidden) console.log(run('sh', ['bin/template/check-plain.sh', '--install-hook']).out)
-  // The lock first, so "cwa remove" can clear an add that stopped half way.
-  save()
-  for (const file of contents) write(file.path, file.contents)
-  if (names.length) {
-    console.log('Adding the npm packages...')
-    if (hidden) inApp('The theme\'s npm packages couldn\'t be installed.', 'cd themes && pnpm install --ignore-scripts')
-    else changePackages(dependencies => ({ ...dependencies, ...packages }))
+  const before = snapshot(Object.keys(lock.files))
+  try {
+    // The lock first, so "cwa remove" can clear an add that stopped half way.
+    save()
+    for (const file of contents) write(file.path, file.contents)
+    if (bundleNames.length) {
+      console.log('Adding the Composer packages...')
+      composer('The theme\'s Composer packages couldn\'t be installed.', before, 'require', ...bundleNames.map(name => `${name}:${bundles[name]}`))
+    }
+    if (names.length) {
+      console.log('Adding the npm packages...')
+      if (hidden) inApp('The theme\'s npm packages couldn\'t be installed.', 'cd themes && pnpm install --ignore-scripts')
+      else changePackages(dependencies => ({ ...dependencies, ...packages }))
+    }
+
+    if (opts.database) {
+      if (opts['reset-database']) emptyDatabase()
+      if (!/Nothing to update/.test(symfony('Symfony couldn\'t load the theme.', 'doctrine:schema:update', '--dump-sql'))) {
+        const migrations = readdirSync(at('api/migrations'))
+        symfony('The migration couldn\'t be created.', 'doctrine:migrations:diff')
+        const created = readdirSync(at('api/migrations')).find(file => !migrations.includes(file))
+        if (!created) throw new Error('The new migration isn\'t in api/migrations.')
+        lock.migration = `api/migrations/${created}`
+        if (process.getuid) php('chown', `${process.getuid()}:${process.getgid()}`, lock.migration.replace('api/', ''))
+        write(lock.migration, withoutDown(readFileSync(at(lock.migration), 'utf8')))
+        save()
+        symfony('The migration failed.', 'app:database:migrate')
+        console.log(`Created and ran ${lock.migration}.`)
+      }
+    }
+  }
+  catch (error) {
+    console.log('That failed, so the project is being put back as it was...')
+    if (existsSync(at('app/themes/node_modules'))) run('docker', ['compose', 'run', '--rm', '--no-deps', '-T', 'app', 'rm', '-rf', 'themes/node_modules'])
+    restore(before, bundleNames.length)
+    if (hidden) hideFromGit([])
+    throw error
   }
 
   if (opts.database) {
-    if (opts['reset-database']) emptyDatabase()
-    if (!/Nothing to update/.test(symfony('Symfony couldn\'t load the theme.', 'doctrine:schema:update', '--dump-sql'))) {
-      const before = readdirSync(at('api/migrations'))
-      symfony('The migration couldn\'t be created.', 'doctrine:migrations:diff')
-      const created = readdirSync(at('api/migrations')).find(file => !before.includes(file))
-      if (!created) throw new Error('The new migration isn\'t in api/migrations.')
-      lock.migration = `api/migrations/${created}`
-      if (process.getuid) php('chown', `${process.getuid()}:${process.getgid()}`, lock.migration.replace('api/', ''))
-      write(lock.migration, withoutDown(readFileSync(at(lock.migration), 'utf8')))
-      save()
-      symfony('The migration failed.', 'app:database:migrate')
-      console.log(`Created and ran ${lock.migration}.`)
-    }
     if (withPages) {
       loadFixtures()
       console.log(opts['reset-database'] ? 'Loaded the example pages.' : 'Loaded the example pages that were missing. Pages you already had, Home included, are unchanged.')
     }
     restartApp()
   }
-  console.log(`${theme.name} added.${hidden ? ' Git ignores its files here.' : ` Commit its files with ${LOCK}${names.length ? `, ${PACKAGE_JSON} and app/pnpm-lock.yaml` : ''}.`}`)
+  console.log(`${theme.name} added.${hidden ? ' Git ignores its files here.' : ` Commit its files with ${LOCK}${names.length ? `, ${PACKAGE_JSON}, app/pnpm-lock.yaml` : ''}${bundleNames.length ? `, ${COMPOSER_JSON}, api/composer.lock, api/symfony.lock, api/config` : ''}.`}`)
 }
 
 async function removeTheme(name, opts) {
@@ -281,20 +370,37 @@ async function removeTheme(name, opts) {
   }
   const hidden = isTemplateRepository()
   if (opts.database) checkDatabase(opts['reset-database'])
+  const required = JSON.parse(readFileSync(at(COMPOSER_JSON), 'utf8')).require
+  const bundles = (lock.composer ?? []).filter(name => name in required)
+  if (bundles.length && !opts.database && !php('true').ok) throw new Error('The stack isn\'t running, and removing the theme\'s Composer packages needs it. Start it with "sh bin/up".')
+  if (bundles.length) console.log(`Composer packages to remove: ${bundles.join(', ')}`)
   if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
   if (!await confirmed(`Remove ${name} (${paths.length + added.length} files)?`, opts.yes)) return console.log('Nothing was changed.')
 
   const dependencies = JSON.parse(readFileSync(at(PACKAGE_JSON), 'utf8')).dependencies ?? {}
   const packages = (lock.packages ?? []).filter(name => name in dependencies)
-  if (packages.length) {
-    console.log(`Removing the npm packages the theme added: ${packages.join(', ')}`)
-    changePackages(all => Object.fromEntries(Object.entries(all).filter(([name]) => !packages.includes(name))))
+  const before = snapshot(paths)
+  try {
+    if (packages.length) {
+      console.log(`Removing the npm packages the theme added: ${packages.join(', ')}`)
+      changePackages(all => Object.fromEntries(Object.entries(all).filter(([name]) => !packages.includes(name))))
+    }
+    if (existsSync(at('app/themes/node_modules'))) inApp('app/themes/node_modules couldn\'t be deleted.', 'rm -rf themes/node_modules')
+    // Before the bundles go, as Symfony can't load settings or classes for one that's missing.
+    for (const path of [...paths, ...added]) remove(path)
+    if (bundles.length) {
+      console.log('Removing the Composer packages the theme added...')
+      composer('The theme\'s Composer packages couldn\'t be removed. Your own code may use them.', before, 'remove', ...bundles)
+    }
+    // A project may have deployed the migration, so it stays there.
+    if (hidden && lock.migration) remove(lock.migration)
+    remove(LOCK)
   }
-  if (existsSync(at('app/themes/node_modules'))) inApp('app/themes/node_modules couldn\'t be deleted.', 'rm -rf themes/node_modules')
-  for (const path of [...paths, ...added]) remove(path)
-  // A project may have deployed the migration, so it stays there.
-  if (hidden && lock.migration) remove(lock.migration)
-  remove(LOCK)
+  catch (error) {
+    console.log('That failed, so the project is being put back as it was...')
+    restore(before, bundles.length)
+    throw error
+  }
   if (hidden) hideFromGit([])
   if (opts.database) {
     if (opts['reset-database']) {
@@ -305,7 +411,7 @@ async function removeTheme(name, opts) {
     restartApp()
   }
   if (!opts['reset-database']) console.warn('The database still has the theme\'s tables and content, and the API fails on content whose class is gone.\nAdd the theme again to delete that content in the admin, or empty a local database.')
-  if (!hidden && lock.migration) console.log(`${lock.migration} was kept, because you may have deployed it. "doctrine:migrations:diff" writes the one that drops its tables.`)
+  if (!hidden && lock.migration) console.log(`${lock.migration} was kept, because you may have deployed it. "doctrine:migrations:diff" writes the one that drops its tables and everything in them.`)
   console.log(`${name} removed.`)
 }
 

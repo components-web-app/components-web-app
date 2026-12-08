@@ -64,6 +64,8 @@ npx -p create-cwa cwa remove playground
 ```
 
 - `add` copies the theme to `app/themes/` and its PHP classes to `api/`, then creates and runs a migration for them. It never replaces a file. The npm packages the theme needs and you don't have go in `app/package.json` and `app/pnpm-lock.yaml`. Commit it all with `cwa.lock.json`.
+- A theme can also install an extension: its Composer packages go in `api/composer.json`, Symfony Flex switches their bundles on, and the theme's own settings go in new files in `api/config/packages/` and `api/config/routes/`. A package from a private source needs its repository in your `composer.json` first.
+- If a step fails before the migration has run, the project's files and packages are put back as they were. A database you asked to empty stays empty.
 - The example pages only fill in what's missing, so your home page stays. `--reset-database` empties the local database first, for a project with nothing in it yet.
-- `remove` deletes what `add` put in, and stops if you changed or added theme files unless you pass `--force`. Packages that were already in `app/package.json` stay. It keeps the migration, because you may have deployed it.
+- `remove` deletes what `add` put in, and stops if you changed or added theme files unless you pass `--force`. Packages that were already in `app/package.json` or `api/composer.json` stay. It never drops a table. It keeps the migration, because you may have deployed it.
 - Delete the theme's content in the admin before removing a theme from a site you want to keep: the API fails on content whose class is gone.

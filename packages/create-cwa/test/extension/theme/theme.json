@@ -1,0 +1,6 @@
+{
+  "name": "acme",
+  "description": "Uses the test extension",
+  "packages": { "acme-shop": "file:./acme-shop" },
+  "composer": { "acme/shop-bundle": "^1.0" }
+}

@@ -1,0 +1,4 @@
+acme_shop_currency:
+    path: /_api/acme/currency
+    controller: Acme\ShopBundle\CurrencyController
+    defaults: { currency: '%acme_shop.currency%' }

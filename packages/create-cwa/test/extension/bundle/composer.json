@@ -1,0 +1,9 @@
+{
+    "name": "acme/shop-bundle",
+    "description": "A tiny extension for test/extension.sh",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "version": "1.0.0",
+    "require": { "doctrine/orm": "*", "symfony/framework-bundle": "*" },
+    "autoload": { "psr-4": { "Acme\\ShopBundle\\": "src/" } }
+}
