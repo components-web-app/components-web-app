@@ -13,7 +13,7 @@ This repository is the CWA template: the project that `create-cwa` generates. It
 
 ## Try it live
 
-**[preview.cwa.rocks](https://preview.cwa.rocks)** is a public demo of this template. Sign in at [/login](https://preview.cwa.rocks/login) as `admin` / `admin` and press **Edit**. It's a throwaway site: anyone can change it, and it's reset to the sample content every day at 05:30 (London time).
+**[trycwa.com](https://trycwa.com/start)** gives you your own CWA site to edit, signed in as its admin. It's private to your browser, and it's deleted after 15 minutes without use.
 
 ## Status
 
