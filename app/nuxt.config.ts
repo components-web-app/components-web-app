@@ -79,8 +79,9 @@ export default defineNuxtConfig({
       siteName: 'CWA Preview Web App',
     }
   },
+  // On, Nuxt DevTools 4 shows an error box over every dev page after a minute.
   devtools: {
-    enabled: true
+    enabled: false
   },
   // Dev-only workaround for #95: @unhead/bundler registers its DevTools plugin twice and the app never hydrates.
   // Remove once an unhead release de-duplicates the registration.
