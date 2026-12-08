@@ -1,12 +1,13 @@
 overrides:
   tar-fs: '>=3.0.7'
-  ws: '>=8.21.0'
+  ws: '>=8.23.0'
   'fflate@^0.7.3': '^0.7.5'
   'esbuild@>=0.27.3 <0.28.1': '^0.28.1'
   'postcss-selector-parser@<6.1.5': '^6.1.5'
-  'node-forge@<1.4.3': '^1.4.3'
+  'node-forge@<1.4.4': '^1.4.4'
   'glob@>=9 <14.0.2': '^14.0.2'
-  'minimatch@>=5 <11.0.1': '^11.0.1'
+  'minimatch@>=5 <11.0.10': '^11.0.10'
+  'tar@<8.0.2': '^8.0.2'
 # Accepted advisories (#220): why each is unreachable and the upstream fix it waits on. Review every release.
 auditConfig:
   ignoreCves: []
