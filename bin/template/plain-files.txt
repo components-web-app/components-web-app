@@ -1,0 +1,72 @@
+api/config/serializer/Route.yaml
+api/migrations/Version20260620002745.php
+api/migrations/Version20260921141436.php
+api/migrations/Version20260926075921.php
+api/migrations/Version20261004150234.php
+api/migrations/Version20261008121224.php
+api/migrations/Version20261010125853.php
+api/migrations/Version20261010134316.php
+api/migrations/Version20261012160000.php
+api/migrations/Version20261013020000.php
+api/migrations/Version20261013121254.php
+api/migrations/Version20261016233432.php
+api/migrations/Version20261020162222.php
+api/migrations/Version20261020171138.php
+api/migrations/Version20261020172842.php
+api/migrations/Version20261022184324.php
+api/migrations/Version20261022192418.php
+api/migrations/Version20261125110101.php
+api/migrations/Version20261127221141.php
+api/src/DataFixtures/AppScaffold.php
+api/src/DataFixtures/ScaffoldInterface.php
+api/src/DataFixtures/UsersFixture.php
+api/src/Entity/RedisWatchState.php
+api/src/Entity/RefreshToken.php
+api/src/Entity/User.php
+api/templates/base.html.twig
+api/templates/test/index.html.twig
+app/.dockerignore
+app/.editorconfig
+app/.gitignore
+app/.vercelignore
+app/Dockerfile
+app/README.md
+app/app/app.config.ts
+app/app/app.vue
+app/app/assets/css/tailwind.css
+app/app/cwa/layouts/Simple.vue
+app/app/cwa/pages/SimplePage.vue
+app/app/layouts/.gitignore
+app/app/pages/.gitignore
+app/app/plugins/pwa-update.client.ts
+app/app/tsconfig.json
+app/nuxt.config.ts
+app/package.json
+app/pnpm-lock.yaml
+app/pnpm-workspace.yaml
+app/public/_robots.txt
+app/public/favicon.ico
+app/public/icon.png
+app/public/pwa-192x192.png
+app/public/pwa-512x512.png
+app/server/tsconfig.json
+app/shared/tsconfig.json
+app/tsconfig.json
+npm package: @cwa/nuxt
+npm package: @nuxt/devtools
+npm package: @nuxt/ui
+npm package: @nuxtjs/sitemap
+npm package: @resvg/resvg-js
+npm package: @tailwindcss/vite
+npm package: @types/lodash-es
+npm package: @types/node
+npm package: @vite-pwa/assets-generator
+npm package: @vite-pwa/nuxt
+npm package: escape-string-regexp
+npm package: nuxt
+npm package: satori
+npm package: tailwindcss
+npm package: typescript
+npm package: vue-tsc
+npm package: workbox-build
+npm package: workbox-window

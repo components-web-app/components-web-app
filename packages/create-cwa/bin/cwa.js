@@ -1,0 +1,336 @@
+#!/usr/bin/env node
+// cwa add <theme> / cwa remove <theme>. No dependencies, so it runs from a checkout without a build.
+import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { createInterface } from 'node:readline/promises'
+import { parseArgs } from 'node:util'
+
+const THEMES_REPO = 'https://github.com/components-web-app/themes.git'
+const LOCK = 'cwa.lock.json'
+const THEMES_JSON = 'app/themes/themes.json'
+const PACKAGE_JSON = 'app/package.json'
+// In the template repository only. Peers such as vue come from app/node_modules, so there's never a second copy.
+const THEME_WORKSPACE = 'packages: []\nautoInstallPeers: false\nnodeLinker: hoisted\nlockfile: false\n'
+const USAGE = `Usage: cwa add <theme> [options]
+       cwa remove <theme> [options]
+
+<theme> is a name from ${THEMES_REPO} (playground), or a folder (../themes/playground).
+Run it in the project's root, with the stack running (sh bin/up).
+
+  --reset-database   delete everything in the local database, then load the fixtures:
+                     the theme's example pages after add, the starter home page after remove
+  --no-pages         add: leave out the example pages
+  --no-database      only change files
+  --ref <ref>        add: the branch or tag of the themes repository (default main)
+  --force            remove: also delete theme files you changed or added
+  -y, --yes          don't ask before changing files
+  -h, --help         show this help`
+
+const root = process.cwd()
+const at = path => join(root, path)
+const sha = contents => createHash('sha256').update(contents).digest('hex')
+const list = paths => paths.map(path => `  ${path}`).join('\n')
+const run = (command, args) => {
+  const { status, stdout, stderr } = spawnSync(command, args, { cwd: root, encoding: 'utf8' })
+  return { ok: status === 0, stdout: (stdout ?? '').trim(), out: `${stdout ?? ''}${stderr ?? ''}`.trim() }
+}
+const php = (...args) => run('docker', ['compose', 'exec', '-T', 'php', ...args])
+const symfony = (failure, ...args) => {
+  const { ok, out } = php('bin/console', '--no-interaction', '--no-ansi', ...args)
+  if (!ok) throw new Error(`${failure}\n\n${out}`)
+  return out
+}
+
+/** Runs a command in the app's image, whether or not the stack is running, then gives the files it wrote back to you. */
+function inApp(failure, command, ...written) {
+  const owner = process.getuid ? ` && chown ${process.getuid()}:${process.getgid()} ${written.join(' ')}` : ''
+  const { ok, out } = run('docker', ['compose', 'run', '--rm', '--no-deps', '-T', 'app', 'sh', '-c', `${command}${written.length ? owner : ''}`])
+  if (!ok) throw new Error(`${failure}\n\n${out}`)
+}
+
+/** Changes app/package.json's dependencies and the lockfile to match, or neither. */
+function changePackages(change) {
+  const before = readFileSync(at(PACKAGE_JSON), 'utf8')
+  const json = JSON.parse(before)
+  json.dependencies = Object.fromEntries(Object.entries(change({ ...json.dependencies })).sort(([a], [b]) => a < b ? -1 : 1))
+  writeFileSync(at(PACKAGE_JSON), `${JSON.stringify(json, null, 2)}\n`)
+  try {
+    inApp('app/pnpm-lock.yaml couldn\'t be updated.', 'pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts', 'pnpm-lock.yaml')
+  }
+  catch (error) {
+    writeFileSync(at(PACKAGE_JSON), before)
+    throw error
+  }
+}
+
+/** The template repository itself (or a fork), where a theme must stay out of git. Projects made from it aren't. */
+const isTemplateRepository = () => existsSync(at('cwa-manifest.json')) && existsSync(at('bin/template/check-plain.sh'))
+  && /[/:]components-web-app(?:\.git)?\/?$/m.test(run('git', ['config', '--get-regexp', '^remote\\..*\\.url$']).stdout)
+
+function filesIn(dir, prefix = '') {
+  if (!existsSync(join(dir, prefix))) return []
+  return readdirSync(join(dir, prefix), { withFileTypes: true }).flatMap((entry) => {
+    const path = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (entry.name === '.DS_Store' || entry.name === 'node_modules') return []
+    if (entry.isDirectory()) return filesIn(dir, path)
+    if (!entry.isFile()) throw new Error(`${join(dir, path)} isn't a plain file, so it can't be in a theme`)
+    return [path]
+  }).sort()
+}
+
+function write(path, contents) {
+  mkdirSync(dirname(at(path)), { recursive: true })
+  writeFileSync(at(path), contents)
+}
+
+function remove(path) {
+  if (existsSync(at(path))) unlinkSync(at(path))
+  for (let dir = dirname(path); dir !== '.' && existsSync(at(dir)) && !readdirSync(at(dir)).length; dir = dirname(dir)) rmdirSync(at(dir))
+}
+
+/** Hides these paths from git in this clone only; none clears them. */
+function hideFromGit(paths) {
+  const file = resolve(root, run('git', ['rev-parse', '--git-path', 'info/exclude']).stdout)
+  const [start, end] = [`# cwa theme in ${root}: start\n`, `# cwa theme in ${root}: end\n`]
+  let text = existsSync(file) ? readFileSync(file, 'utf8') : ''
+  const from = text.indexOf(start)
+  const to = text.indexOf(end)
+  if (from !== -1 && to > from) text = text.slice(0, from) + text.slice(to + end.length)
+  if (paths.length) text = `${text}${text && !text.endsWith('\n') ? '\n' : ''}${start}${paths.map(path => `/${path}\n`).join('')}${end}`
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, text)
+}
+
+async function confirmed(question, yes) {
+  if (yes) return true
+  if (!process.stdin.isTTY) throw new Error(`${question} Run it in a terminal, or pass --yes.`)
+  const prompt = createInterface({ input: process.stdin, output: process.stdout })
+  const answer = await prompt.question(`${question} (y/N) `)
+  prompt.close()
+  return /^y(?:es)?$/i.test(answer.trim())
+}
+
+function findTheme(theme, ref) {
+  if (/[/\\.]/.test(theme)) return realpathSync(resolve(theme))
+  if (!/^[a-z][a-z0-9-]*$/.test(theme)) throw new Error(`"${theme}" isn't a theme's name or folder`)
+  const dir = mkdtempSync(join(tmpdir(), 'cwa-themes-'))
+  const { ok, out } = run('git', ['clone', '--quiet', '--depth', '1', `--branch=${ref}`, THEMES_REPO, dir])
+  if (!ok) throw new Error(`Couldn't download the themes. Pass a theme's folder instead.\n\n${out}`)
+  return join(dir, theme)
+}
+
+/** The theme, then the themes it needs: the order of the Nuxt layers. */
+function readThemes(dir, found = []) {
+  if (!existsSync(join(dir, 'theme.json'))) throw new Error(`No theme.json in ${dir}`)
+  const theme = JSON.parse(readFileSync(join(dir, 'theme.json'), 'utf8'))
+  for (const name of [theme.name, ...theme.needs ?? []]) {
+    if (!/^[a-z][a-z0-9-]*$/.test(name ?? '')) throw new Error(`${dir}/theme.json has an invalid name: ${name}`)
+  }
+  if (!found.some(({ name }) => name === theme.name)) {
+    found.push({ ...theme, dir })
+    for (const name of theme.needs ?? []) readThemes(join(dirname(dir), name), found)
+  }
+  return found
+}
+
+function isOlder(version, than) {
+  const [have, need] = [version, than].map(text => (text.match(/\d+/g) ?? []).map(Number))
+  const differs = need.findIndex((part, i) => part !== (have[i] ?? Infinity))
+  return differs !== -1 && (have[differs] ?? Infinity) < need[differs]
+}
+
+function checkModule(themes) {
+  const installed = JSON.parse(readFileSync(at('app/package.json'), 'utf8')).dependencies?.['@cwa/nuxt'] ?? ''
+  for (const { name, module } of themes) {
+    if (module && !installed.includes('edge') && isOlder(installed, module)) throw new Error(`The ${name} theme needs @cwa/nuxt ${module} or later. This project has ${installed}.`)
+  }
+}
+
+/** Whether app/node_modules has a package, as @nuxt/ui's TipTap is: a second copy of ProseMirror or Yjs breaks the editor. */
+function isInstalled(name, range) {
+  const file = at(`app/node_modules/${name}/package.json`)
+  if (!existsSync(file)) return false
+  const { version } = JSON.parse(readFileSync(file, 'utf8'))
+  return version.split('.')[0] === range.match(/\d+/)?.[0] && !isOlder(version, range)
+}
+
+/** The npm packages the themes need and the project doesn't list, or in the template repository doesn't have installed. */
+function neededPackages(themes, hidden) {
+  if (hidden && !existsSync(at('app/node_modules/nuxt/package.json'))) throw new Error('app/node_modules is empty. Start the stack first with "sh bin/up".')
+  const { dependencies, devDependencies } = JSON.parse(readFileSync(at(PACKAGE_JSON), 'utf8'))
+  const needed = Object.assign({}, ...themes.map(theme => theme.packages ?? {}).reverse())
+  return Object.fromEntries(Object.entries(needed).filter(([name]) => !dependencies?.[name] && !devDependencies?.[name] && !(hidden && isInstalled(name, needed[name]))))
+}
+
+function plan(themes, withPages) {
+  return themes.flatMap(({ name, dir }) => [
+    ...filesIn(join(dir, 'app')).map(file => ({ path: `app/themes/${name}/${file}`, from: join(dir, 'app', file) })),
+    ...filesIn(join(dir, 'api')).map((file) => {
+      if (!/^(?:src|templates|config\/serializer|tests)\//.test(file)) throw new Error(`${name}: a theme can't add api/${file}`)
+      return { path: `api/${file}`, from: join(dir, 'api', file) }
+    }),
+  ]).filter(({ path }) => withPages || !path.startsWith('api/src/DataFixtures/'))
+}
+
+function checkDatabase(reset) {
+  if (!php('true').ok) throw new Error('The stack isn\'t running. Start it with "sh bin/up", or pass --no-database.')
+  if (!reset) return
+  // Only ever empties the dev stack's own database, whatever DATABASE_URL says.
+  const [env, host] = php('php', '-r', 'require "vendor/autoload.php"; (new Symfony\\Component\\Dotenv\\Dotenv())->bootEnv(".env"); echo $_SERVER["APP_ENV"], " ", parse_url($_SERVER["DATABASE_URL"], PHP_URL_HOST);').stdout.split(' ')
+  if (env !== 'dev' || host !== 'database') throw new Error(`--reset-database only empties the dev stack's own database. This is ${env || 'unknown'}, on ${host || 'an unknown host'}.`)
+}
+
+/** Migrations here only go up, so the generated down() goes. */
+const withoutDown = code => code.replace(/\n\s*public function down\(Schema \$schema\): void\n {4}\{[\s\S]*?\n {4}\}\n/, '\n').replace(/\n+\}\n*$/, '\n}\n')
+
+function emptyDatabase() {
+  symfony('The database couldn\'t be emptied.', 'doctrine:schema:drop', '--full-database', '--force')
+  symfony('The migrations failed.', 'app:database:migrate')
+}
+
+const loadFixtures = () => symfony('The fixtures couldn\'t be loaded.', 'doctrine:fixtures:load', '--append')
+
+function restartApp() {
+  console.log('Restarting the app container...')
+  const { ok, out } = run('docker', ['compose', 'restart', 'app'])
+  if (!ok) console.warn(`Restart it yourself: docker compose restart app\n${out}`)
+}
+
+async function add(target, opts) {
+  if (existsSync(at(LOCK))) throw new Error(`This project already has the ${JSON.parse(readFileSync(at(LOCK), 'utf8')).theme} theme. Remove it first.`)
+  const themes = readThemes(findTheme(target, opts.ref))
+  const [theme] = themes
+  checkModule(themes)
+  const withPages = opts.pages && existsSync(at('api/src/DataFixtures/AppScaffold.php'))
+  const files = plan(themes, withPages)
+  const existing = [...files.map(({ path }) => path), THEMES_JSON].filter(path => existsSync(at(path)))
+  if (existing.length) throw new Error(`These files already exist, and a theme never replaces one:\n${list(existing)}`)
+  if (opts.database) {
+    checkDatabase(opts['reset-database'])
+    if (!opts['reset-database'] && !/Nothing to update/.test(symfony('Couldn\'t check the database.', 'doctrine:schema:update', '--dump-sql'))) {
+      throw new Error('The database doesn\'t match your entities, so the theme\'s migration would include other changes. Run a migration for them first, or pass --reset-database.')
+    }
+  }
+  const hidden = isTemplateRepository()
+  const packages = neededPackages(themes, hidden)
+  const names = Object.keys(packages)
+  console.log(`${theme.name}: ${theme.description}\nFrom ${theme.dir}\n${files.length} files, in app/themes/ and api/${hidden ? ', hidden from git in this clone' : ''}.`)
+  if (names.length) console.log(`npm packages, in ${hidden ? 'app/themes/node_modules' : PACKAGE_JSON}: ${names.join(', ')}`)
+  if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
+  if (!await confirmed(`Add ${theme.name}?`, opts.yes)) return console.log('Nothing was changed.')
+
+  const lock = { version: 1, theme: theme.name, files: {} }
+  const contents = files.map(({ path, from }) => ({ path, contents: readFileSync(from) }))
+  contents.push({ path: THEMES_JSON, contents: `${JSON.stringify(themes.map(({ name }) => name))}\n` })
+  if (names.length && hidden) {
+    contents.push({ path: 'app/themes/package.json', contents: `${JSON.stringify({ private: true, dependencies: packages }, null, 2)}\n` })
+    contents.push({ path: 'app/themes/pnpm-workspace.yaml', contents: THEME_WORKSPACE })
+  }
+  else if (names.length) lock.packages = names
+  for (const file of contents) lock.files[file.path] = sha(file.contents)
+  const save = () => {
+    if (hidden) hideFromGit([LOCK, 'app/themes/', ...[...Object.keys(lock.files), lock.migration].filter(path => path?.startsWith('api/'))])
+    write(LOCK, `${JSON.stringify(lock, null, 2)}\n`)
+  }
+  if (hidden) console.log(run('sh', ['bin/template/check-plain.sh', '--install-hook']).out)
+  // The lock first, so "cwa remove" can clear an add that stopped half way.
+  save()
+  for (const file of contents) write(file.path, file.contents)
+  if (names.length) {
+    console.log('Adding the npm packages...')
+    if (hidden) inApp('The theme\'s npm packages couldn\'t be installed.', 'cd themes && pnpm install --ignore-scripts')
+    else changePackages(dependencies => ({ ...dependencies, ...packages }))
+  }
+
+  if (opts.database) {
+    if (opts['reset-database']) emptyDatabase()
+    if (!/Nothing to update/.test(symfony('Symfony couldn\'t load the theme.', 'doctrine:schema:update', '--dump-sql'))) {
+      const before = readdirSync(at('api/migrations'))
+      symfony('The migration couldn\'t be created.', 'doctrine:migrations:diff')
+      const created = readdirSync(at('api/migrations')).find(file => !before.includes(file))
+      if (!created) throw new Error('The new migration isn\'t in api/migrations.')
+      lock.migration = `api/migrations/${created}`
+      if (process.getuid) php('chown', `${process.getuid()}:${process.getgid()}`, lock.migration.replace('api/', ''))
+      write(lock.migration, withoutDown(readFileSync(at(lock.migration), 'utf8')))
+      save()
+      symfony('The migration failed.', 'app:database:migrate')
+      console.log(`Created and ran ${lock.migration}.`)
+    }
+    if (withPages) {
+      loadFixtures()
+      console.log(opts['reset-database'] ? 'Loaded the example pages.' : 'Loaded the example pages that were missing. Pages you already had, Home included, are unchanged.')
+    }
+    restartApp()
+  }
+  console.log(`${theme.name} added.${hidden ? ' Git ignores its files here.' : ` Commit its files with ${LOCK}${names.length ? `, ${PACKAGE_JSON} and app/pnpm-lock.yaml` : ''}.`}`)
+}
+
+async function removeTheme(name, opts) {
+  const lock = existsSync(at(LOCK)) ? JSON.parse(readFileSync(at(LOCK), 'utf8')) : undefined
+  if (lock?.theme !== name) throw new Error(lock ? `This project has the ${lock.theme} theme, not ${name}.` : 'This project has no theme.')
+  const paths = Object.keys(lock.files)
+  const outside = [...paths, lock.migration ?? 'api/migrations/x'].filter(path => !/^(?:app\/themes|api)\//.test(path) || path.split('/').includes('..'))
+  if (outside.length) throw new Error(`${LOCK} lists files a theme can't have:\n${list(outside)}`)
+  const changed = paths.filter(path => existsSync(at(path)) && sha(readFileSync(at(path))) !== lock.files[path])
+  const added = filesIn(at('app/themes')).map(file => `app/themes/${file}`).filter(path => !(path in lock.files))
+  if ((changed.length || added.length) && !opts.force) {
+    throw new Error(`Nothing was removed, because you changed or added these files. Copy what you want to keep, then pass --force:\n${list([...changed, ...added])}`)
+  }
+  const hidden = isTemplateRepository()
+  if (opts.database) checkDatabase(opts['reset-database'])
+  if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
+  if (!await confirmed(`Remove ${name} (${paths.length + added.length} files)?`, opts.yes)) return console.log('Nothing was changed.')
+
+  const dependencies = JSON.parse(readFileSync(at(PACKAGE_JSON), 'utf8')).dependencies ?? {}
+  const packages = (lock.packages ?? []).filter(name => name in dependencies)
+  if (packages.length) {
+    console.log(`Removing the npm packages the theme added: ${packages.join(', ')}`)
+    changePackages(all => Object.fromEntries(Object.entries(all).filter(([name]) => !packages.includes(name))))
+  }
+  if (existsSync(at('app/themes/node_modules'))) inApp('app/themes/node_modules couldn\'t be deleted.', 'rm -rf themes/node_modules')
+  for (const path of [...paths, ...added]) remove(path)
+  // A project may have deployed the migration, so it stays there.
+  if (hidden && lock.migration) remove(lock.migration)
+  remove(LOCK)
+  if (hidden) hideFromGit([])
+  if (opts.database) {
+    if (opts['reset-database']) {
+      emptyDatabase()
+      loadFixtures()
+      console.log('The database is back to the starter home page.')
+    }
+    restartApp()
+  }
+  if (!opts['reset-database']) console.warn('The database still has the theme\'s tables and content, and the API fails on content whose class is gone.\nAdd the theme again to delete that content in the admin, or empty a local database.')
+  if (!hidden && lock.migration) console.log(`${lock.migration} was kept, because you may have deployed it. "doctrine:migrations:diff" writes the one that drops its tables.`)
+  console.log(`${name} removed.`)
+}
+
+async function main() {
+  const { values: opts, positionals: [command, target, ...rest] } = parseArgs({
+    allowPositionals: true,
+    allowNegative: true,
+    options: {
+      'reset-database': { type: 'boolean', default: false },
+      'pages': { type: 'boolean', default: true },
+      'database': { type: 'boolean', default: true },
+      'ref': { type: 'string', default: 'main' },
+      'force': { type: 'boolean', default: false },
+      'yes': { type: 'boolean', short: 'y', default: false },
+      'help': { type: 'boolean', short: 'h', default: false },
+    },
+  })
+  if (opts.help) return console.log(USAGE)
+  if (!['add', 'remove'].includes(command) || !target || rest.length) throw new Error(USAGE)
+  if (!existsSync(at('api/composer.json')) || !existsSync(at('app/nuxt.config.ts'))) throw new Error('Run this in the root of a CWA project (the folder with api/ and app/).')
+  if (opts['reset-database'] && !opts.database) throw new Error('Use --reset-database or --no-database, not both.')
+  await (command === 'add' ? add(target, opts) : removeTheme(target, opts))
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error)
+  process.exit(1)
+})

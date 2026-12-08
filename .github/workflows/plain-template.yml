@@ -1,0 +1,21 @@
+name: Plain template
+
+# Themes and example content stay out of the template (#241). Projects made from it never run this.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Only the plain template
+    if: github.repository == 'components-web-app/components-web-app'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sh bin/template/check-plain.sh

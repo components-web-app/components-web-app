@@ -1,6 +1,21 @@
 # The template's own jobs (#181). Projects made from the template never get this file: create-cwa leaves it out
 # (cwa-manifest.json alwaysExclude) and .gitlab-ci.yml includes it only when it exists. Don't copy it downstream.
 
+# Themes and example content stay out of the template (#241; GitHub: plain-template.yml). Only in this repository: a copy
+# made with GitHub's "Use this template" has this file too.
+plain template:
+  stage: test
+  image: alpine:3.22
+  before_script: []
+  dependencies: []
+  needs: []
+  rules:
+    - if: '$CI_PROJECT_PATH == "silverback-web-apps/cwa/components-web-app" && $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_BRANCH'
+  script:
+    - apk add --no-cache git >/dev/null
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+    - sh bin/template/check-plain.sh "$CI_COMMIT_SHA"
+
 # Creates a project from this ref with the built create-cwa, runs its bin/up and checks the login (#215; GitHub: create-cwa-smoke.yml).
 # The project is made under $CI_PROJECT_DIR because dind shares only the builds directory, which compose.override.yaml bind-mounts.
 create-cwa smoke:
@@ -17,10 +32,7 @@ create-cwa smoke:
     exit_codes: [3]
   parallel:
     matrix:
-      - SMOKE_FEATURES: all
-        SMOKE_CONTENT: demo
-      - SMOKE_FEATURES: none
-        SMOKE_CONTENT: home
+      - SMOKE_CONTENT: [home, empty]
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule" || $CWA_CI_TEST_DISABLED == "true" || $CI_COMMIT_BRANCH == null'
       when: never

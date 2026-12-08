@@ -1,11 +1,9 @@
 <?php
-// Regression test (#227): a project created without a feature keeps no file that still uses that feature's PHP classes
-// or (for image) NuxtImg. A dropped feature also drops the features that require it, as create-cwa does. Each starting
-// content level (manifest "content") is checked the same way.
+// Every path cwa-manifest.json excludes exists, and a project created with less starting content keeps no file that
+// uses the PHP classes it removed (#227).
 // Usage (repository root): php bin/test/manifest-features.php
 
 $manifest = json_decode(file_get_contents('cwa-manifest.json'), true, flags: JSON_THROW_ON_ERROR);
-$features = $manifest['features'];
 $roots = ['api/src', 'api/tests', 'api/config', 'app/app', 'app/nuxt.config.ts', 'e2e/tests'];
 
 function files(string $root): iterable
@@ -38,35 +36,28 @@ function excluded(string $path, array $excludes): bool
     return false;
 }
 
-// The feature and every feature that (transitively) requires it.
-function dropped(string $feature, array $features): array
-{
-    $out = [$feature];
-    do {
-        $before = count($out);
-        foreach ($features as $id => $f) {
-            if (!in_array($id, $out, true) && array_intersect($f['requires'] ?? [], $out)) {
-                $out[] = $id;
-            }
-        }
-    } while (count($out) !== $before);
-
-    return $out;
-}
-
-// Each case: a name, the features it drops, and the files removed.
+// Each case: a name and the files removed.
 $cases = [];
-foreach (array_keys($features) as $feature) {
-    $ids = dropped($feature, $features);
-    $cases[] = [$feature, $ids, array_merge(...array_map(fn ($id) => $features[$id]['exclude'] ?? [], $ids))];
+$groups = ['alwaysExclude' => $manifest['alwaysExclude']];
+foreach ($manifest['content'] as $level => $config) {
+    $cases[] = ['content '.$level, $config['exclude']];
+    $groups['content '.$level] = $config['exclude'];
 }
-foreach ($manifest['content'] ?? [] as $level => $config) {
-    $cases[] = ['content '.$level, [], $config['exclude']];
+foreach ($manifest['ci'] as $ci => $config) {
+    $groups['ci '.$ci] = $config['exclude'];
 }
 
 $failures = 0;
-foreach ($cases as [$feature, $ids, $excludes]) {
+foreach ($groups as $group => $paths) {
+    foreach ($paths as $path) {
+        if (str_ends_with($path, '/') ? !is_dir($path) : !is_file($path)) {
+            echo "FAIL ($group): cwa-manifest.json excludes $path, which doesn't exist\n";
+            ++$failures;
+        }
+    }
+}
 
+foreach ($cases as [$name, $excludes]) {
     // Excluded PHP under api/src: App\<path> for a file, the App\<dir>\ namespace for a directory.
     $patterns = [];
     foreach ($excludes as $e) {
@@ -80,10 +71,6 @@ foreach ($cases as [$feature, $ids, $excludes]) {
             $patterns[] = ['api/src/Entity/', '/\b'.$m[1].'::class\b|\??\b'.$m[1].'\s+\$/'];
         }
     }
-    if (in_array('image', $ids, true)) {
-        $patterns[] = ['app/', '/<nuxt-img\b|<NuxtImg\b/'];
-    }
-
     foreach ($roots as $root) {
         foreach (files($root) as $path) {
             if (excluded($path, $excludes)) {
@@ -93,7 +80,7 @@ foreach ($cases as [$feature, $ids, $excludes]) {
             foreach ($patterns as $p) {
                 [$scope, $regex] = is_array($p) ? $p : ['', $p];
                 if (str_starts_with($path, $scope) && preg_match($regex, $text)) {
-                    echo "FAIL ($feature): $path is kept without it but matches $regex\n";
+                    echo "FAIL ($name): $path is kept without it but matches $regex\n";
                     ++$failures;
                 }
             }

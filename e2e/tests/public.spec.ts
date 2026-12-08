@@ -43,9 +43,9 @@ test('a public page is served from the cache on its second request', async ({ re
 })
 
 test('the loading bar shows while a CWA page loads after a client-side navigation', async ({ page, request }) => {
-  const [from, to] = await sitemapPaths(request)
-  expect(to, 'a second page in the sitemap').toBeTruthy()
-  await page.goto(from!)
+  const [path] = await sitemapPaths(request)
+  // From /login, because a new project's sitemap has only its home page (#241).
+  await page.goto('/login')
   await hydrationFinished(page)
   // Slows the API so the CWA page load outlasts the indicator's throttle (cwa-nuxt-module#396).
   await page.route('**/_api/**', async (route) => {
@@ -53,7 +53,7 @@ test('the loading bar shows while a CWA page loads after a client-side navigatio
     await route.continue()
   })
   const bar = page.locator('.nuxt-loading-indicator')
-  const navigated = navigateInApp(page, to!)
+  const navigated = navigateInApp(page, path!)
   await expect(bar).toHaveCSS('opacity', '1')
   await navigated
   await expect(bar).toHaveCSS('opacity', '0')

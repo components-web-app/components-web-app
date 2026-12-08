@@ -19,6 +19,8 @@
     ".github/workflows/create-cwa-smoke.yml",
     ".github/php-base/",
     ".gitlab/ci/template-only.yml",
+    "bin/template/",
+    ".github/workflows/plain-template.yml",
     "bin/test/manifest-features.php"
   ],
   "questions": [
@@ -66,134 +68,25 @@
       ]
     },
     {
-      "id": "features",
-      "type": "multiselect",
-      "message": "Which components do you want to build pages with?",
-      "choices": [
-        {
-          "value": "navigation",
-          "label": "Navigation menu",
-          "hint": "links in the site header",
-          "selected": true
-        },
-        {
-          "value": "html-content",
-          "label": "Rich text",
-          "hint": "headings, lists and links, edited in place (TipTap)",
-          "selected": true
-        },
-        {
-          "value": "image",
-          "label": "Images",
-          "hint": "upload and place pictures; stored locally in dev, set up storage when you deploy",
-          "selected": true
-        },
-        {
-          "value": "blog",
-          "label": "Blog",
-          "requires": [
-            "html-content",
-            "image"
-          ],
-          "hint": "an article list with search, and an article page template"
-        },
-        {
-          "value": "nested-pages",
-          "label": "Nested pages",
-          "requires": [
-            "html-content"
-          ],
-          "hint": "topics with chapter sub-pages"
-        },
-        {
-          "value": "forms",
-          "label": "Example form",
-          "hint": "a form with every field type, to copy from"
-        }
-      ],
-      "hint": "you can delete any of them later"
-    },
-    {
       "id": "content",
       "type": "select",
-      "message": "Start with example pages?",
-      "hint": "edit or delete them in the admin later",
-      "default": "demo",
+      "message": "Start with a home page?",
+      "hint": "edit or delete it in the admin later",
+      "default": "home",
       "choices": [
         {
-          "value": "demo",
-          "label": "A home page plus an example of each component"
-        },
-        {
           "value": "home",
-          "label": "Just a home page"
+          "label": "Yes"
         },
         {
           "value": "empty",
-          "label": "An empty site",
+          "label": "No",
           "hint": "only the admin login"
         }
       ]
     }
   ],
-  "features": {
-    "navigation": {
-      "exclude": [
-        "api/src/Entity/NavigationLink.php",
-        "app/app/cwa/components/NavigationLink/",
-        "api/src/DataFixtures/Parts/NavigationScaffoldPart.php"
-      ]
-    },
-    "html-content": {
-      "exclude": [
-        "api/src/Entity/HtmlContent.php",
-        "app/app/cwa/components/HtmlContent/",
-        "app/app/components/TipTap/",
-        "app/app/components/TipTapHtmlEditor.vue",
-        "api/src/DataFixtures/Parts/HtmlContentScaffoldPart.php"
-      ]
-    },
-    "image": {
-      "exclude": [
-        "api/src/Entity/Image.php",
-        "app/app/cwa/components/Image/",
-        "api/src/DataFixtures/Parts/ImageScaffoldPart.php",
-        "api/tests/Functional/ImageTest.php"
-      ]
-    },
-    "blog": {
-      "requires": [
-        "html-content",
-        "image"
-      ],
-      "exclude": [
-        "api/src/Entity/BlogArticleData.php",
-        "api/config/serializer/BlogArticleData.yaml",
-        "app/app/cwa/components/Collection/",
-        "app/app/collection/",
-        "app/app/components/CollectionImage.vue",
-        "app/app/components/CollectionPagination.vue",
-        "app/app/components/CollectionSearch.vue",
-        "api/src/DataFixtures/Parts/BlogScaffoldPart.php"
-      ]
-    },
-    "nested-pages": {
-      "requires": [
-        "html-content"
-      ],
-      "exclude": [
-        "api/src/Entity/NestedPageData.php",
-        "api/src/DataFixtures/Parts/NestedPagesScaffoldPart.php"
-      ]
-    },
-    "forms": {
-      "exclude": [
-        "app/app/cwa/components/Form/",
-        "api/src/Form/",
-        "api/src/DataFixtures/Parts/FormsScaffoldPart.php"
-      ]
-    }
-  },
+  "features": {},
   "ci": {
     "github": {
       "exclude": [
@@ -216,23 +109,12 @@
     }
   },
   "content": {
-    "demo": {
-      "exclude": []
-    },
     "home": {
-      "exclude": [
-        "api/src/DataFixtures/Parts/BlogScaffoldPart.php",
-        "api/src/DataFixtures/Parts/FormsScaffoldPart.php",
-        "api/src/DataFixtures/Parts/HtmlContentScaffoldPart.php",
-        "api/src/DataFixtures/Parts/ImageScaffoldPart.php",
-        "api/src/DataFixtures/Parts/NavigationScaffoldPart.php",
-        "api/src/DataFixtures/Parts/NestedPagesScaffoldPart.php"
-      ]
+      "exclude": []
     },
     "empty": {
       "exclude": [
-        "api/src/DataFixtures/AppScaffold.php",
-        "api/src/DataFixtures/Parts/"
+        "api/src/DataFixtures/AppScaffold.php"
       ]
     }
   }

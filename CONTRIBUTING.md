@@ -28,6 +28,29 @@ docker compose exec php bin/console doctrine:fixtures:load --append
 The site is at `https://localhost`; sign in at `https://localhost/login` as `admin` / `admin` (local only). The front
 end runs in the `app` container: don't run `pnpm dev` on the host.
 
+## Running the template with a theme
+
+This repository is the plain template, because `create-cwa` gives new projects exactly what's here. Themes, their
+components and example pages live in the themes repository. With it cloned beside this one and the stack running:
+
+```sh
+node packages/create-cwa/bin/cwa.js add ../themes/playground --reset-database
+node packages/create-cwa/bin/cwa.js remove playground --reset-database
+```
+
+- `--reset-database` deletes everything in the local database, then loads the example pages (or the plain home page).
+  Without it `add` leaves your home page alone, and `remove` leaves content the API can't read.
+- The theme's npm packages that aren't installed yet go in `app/themes/node_modules`; `app/package.json` and the lockfile don't change.
+- A theme's files, its migration and `cwa.lock.json` are listed in `.git/info/exclude`, so git doesn't see them.
+- `remove` stops if you changed or added theme files. Copy those back to the themes repository, then pass `--force`.
+- Themes need `@cwa/nuxt` 2.0.0-alpha.45 or an edge build (cwa-nuxt-module#563).
+
+`cwa add` also turns on a check for every push from your clone; `sh bin/template/check-plain.sh --install-hook` does it
+on its own. The check, which CI repeats, fails when `app/`, the entities, forms, fixtures or migrations hold a file
+that isn't in `bin/template/plain-files.txt`. After changing the plain template on purpose, run
+`sh bin/template/check-plain.sh --update` and commit the list. It checks which files
+and npm packages there are, not what's in the files.
+
 ## Tests
 
 ```sh

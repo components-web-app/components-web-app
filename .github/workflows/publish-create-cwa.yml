@@ -20,6 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # What new projects get must be the plain template (#241).
+      - name: Check the template is plain
+        working-directory: .
+        run: sh bin/template/check-plain.sh
+
       # The template this CLI installs pulls cwa-php-base:<version>: it must exist and be public first (#208).
       - name: Check the php base image is published and public
         run: |

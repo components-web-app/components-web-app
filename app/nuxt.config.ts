@@ -1,7 +1,13 @@
+import { existsSync, readFileSync } from 'node:fs'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { brotliCompress, constants as zlib, gzip } from 'node:zlib'
+import { addTemplate, getLayerDirectories } from '@nuxt/kit'
+
+// The layers `cwa add <theme>` put in themes/, highest first. The site's own files in app/ win over them.
+const themesFile = new URL('./themes/themes.json', import.meta.url)
+const themes: string[] = existsSync(themesFile) ? JSON.parse(readFileSync(themesFile, 'utf8')) : []
 
 // Writes .br/.gz beside each compressible build asset, with Nitro's compressPublicAssets settings, but only under /_nuxt (#117, #155).
 const precompressBuildAssets = async (dir: string) => {
@@ -21,14 +27,13 @@ const precompressBuildAssets = async (dir: string) => {
   }
 }
 
-// Admin-only chunks (the TipTap editor, /_cwa pages), kept out of the SW precache by source via the build manifest,
-// as hashed names defeat globIgnores. The module keeps them out of prefetch hints but ships no service worker.
-const isEditorSource = (id: string) => id.endsWith('components/TipTapHtmlEditor.vue')
-const isAdminOnlySource = (id: string) => isEditorSource(id) || id.includes('/pages/_cwa/')
+// Admin-only chunks (/_cwa pages, and any a layer's own `build:manifest` hook marked `adminOnly`), kept out of the SW
+// precache by source, as hashed names defeat globIgnores. The module ships no service worker.
 const adminOnlyFiles = new Set<string>()
 const basename = (path: string) => path.split('/').pop() ?? path
-type ManifestChunk = { file: string, isEntry?: boolean, isDynamicEntry?: boolean, imports?: string[], css?: string[] }
+type ManifestChunk = { file: string, adminOnly?: boolean, isEntry?: boolean, isDynamicEntry?: boolean, imports?: string[], css?: string[] }
 const collectAdminOnlyFiles = (manifest: Record<string, ManifestChunk>) => {
+  const isAdminOnlySource = (id: string) => manifest[id]?.adminOnly || id.includes('/pages/_cwa/')
   const reach = (roots: string[]) => {
     const seen = new Set<string>()
     const files = new Set<string>()
@@ -62,8 +67,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: {
-        lang: 'en-GB',
-        class: 'bg-black'
+        lang: 'en-GB'
       }
     },
     pageTransition: { name: 'page', mode: 'out-in' },
@@ -72,25 +76,6 @@ export default defineNuxtConfig({
     '~/assets/css/tailwind.css',
   ],
   cwa: {
-    pageData: {
-      // @cwa-if:blog
-      BlogArticleData: {
-        name: 'Blog Articles',
-        properties: {
-          image: 'Hero Image',
-          htmlContent: 'Article Body'
-        }
-      },
-      // @cwa-end:blog
-      // @cwa-if:nested-pages
-      NestedPageData: {
-        name: 'Nested Topics',
-        properties: {
-          introContent: 'Introduction Content'
-        }
-      },
-      // @cwa-end:nested-pages
-    },
     siteConfig: {
       siteName: 'CWA Preview Web App',
     }
@@ -111,6 +96,7 @@ export default defineNuxtConfig({
     entryImportMap: false
   },
   extends: [
+    ...themes.map(theme => `./themes/${theme}`),
     // By package name, not a path into node_modules: Node resolves it through the real
     // path, so pnpm's symlink doesn't defeat Nuxt's page-prefetch filter (nuxt/nuxt#36401,
     // #92). Needs a @cwa/nuxt build with the `./layer` export (6c33a6e or later).
@@ -118,19 +104,17 @@ export default defineNuxtConfig({
   ],
   modules: [
     '@nuxt/ui',
-    // @cwa-if:image
-    '@nuxt/image',
-    // @cwa-end:image
     '@vite-pwa/nuxt',
-    'nuxt-svgo',
-    // Drops the lazy editor's prefetch hint from every page; it still loads on demand (cwa-nuxt-module#332).
+    // `@import "#build/cwa-theme.css"` in tailwind.css brings in each theme's theme.css; without a theme it's empty.
     (_options, nuxt) => {
-      nuxt.hook('build:manifest', (manifest) => {
-        collectAdminOnlyFiles(manifest)
-        for (const chunk of Object.values(manifest)) {
-          chunk.dynamicImports = chunk.dynamicImports?.filter(id => !isEditorSource(id))
-        }
+      addTemplate({
+        filename: 'cwa-theme.css',
+        write: true,
+        getContents: () => getLayerDirectories(nuxt).map(layer => join(layer.root, 'theme.css')).filter(file => existsSync(file)).reverse().map(file => `@import ${JSON.stringify(file)};\n`).join('')
       })
+    },
+    (_options, nuxt) => {
+      nuxt.hook('build:manifest', collectAdminOnlyFiles)
     },
     // Precompressed .br/.gz for /_nuxt, served by Accept-Encoding; php's Caddy passes them through. Don't remove (#117).
     // Not Nitro's compressPublicAssets: it also compresses everything in public/, minutes per build for a large PDF (#155).
@@ -138,6 +122,10 @@ export default defineNuxtConfig({
       nuxt.hook('nitro:build:public-assets', nitro => precompressBuildAssets(join(nitro.options.output.publicDir, nuxt.options.app.buildAssetsDir)))
     },
   ],
+  // Light only, so the visitor's colour mode isn't read.
+  ui: {
+    colorMode: false
+  },
   typescript: {
     typeCheck: true,
     strict: false
@@ -216,9 +204,6 @@ export default defineNuxtConfig({
     devOptions: {
       enabled: false,
     }
-  },
-  svgo: {
-    autoImportPath: './assets/svg/',
   },
   vite: {
     server: {

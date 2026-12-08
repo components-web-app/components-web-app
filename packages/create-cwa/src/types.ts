@@ -2,9 +2,6 @@ export interface ManifestChoice {
   value: string
   label: string
   hint?: string
-  requires?: string[]
-  // Pre-selected in a multiselect, and what --yes picks.
-  selected?: boolean
 }
 
 export interface ManifestQuestion {
@@ -15,11 +12,6 @@ export interface ManifestQuestion {
   hint?: string
   default?: boolean | string
   choices?: ManifestChoice[]
-}
-
-export interface ManifestFeature {
-  requires?: string[]
-  exclude: string[]
 }
 
 export interface ManifestCi {
@@ -34,10 +26,11 @@ export interface Manifest {
   branch: string
   alwaysExclude: string[]
   questions: ManifestQuestion[]
-  features: Record<string, ManifestFeature>
+  // Always empty; create-cwa 0.x reads it.
+  features: Record<string, never>
   ci: Record<string, ManifestCi>
-  // Starting content (demo, home, empty): the files each level removes. Missing in templates before 2.0.0-alpha.55.
-  content?: Record<string, ManifestCi>
+  // Starting content (home, empty): the files each level removes.
+  content: Record<string, ManifestCi>
 }
 
 export interface Answers {
@@ -45,6 +38,5 @@ export interface Answers {
   ci: string
   // kubernetes or server; none when there's no pipeline.
   deploy: string
-  features: string[]
   content: string
 }

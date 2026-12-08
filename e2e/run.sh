@@ -89,7 +89,7 @@ if compose exec -T app wget -q -T 3 -O /dev/null http://php:2019/config/ 2>/dev/
   exit 1
 fi
 echo "  ok: port 2019 unreachable from the app container"
-# An upload and its WebP variants are served, and still are after php is recreated (#211); skipped without the image feature.
+# An upload and its WebP variants are served, and still are after php is recreated (#211); skipped without an Image component.
 if compose exec -T php test -f src/Entity/Image.php; then
   media=$(compose exec -T -e ADMIN_PASSWORD="$ADMIN_PASSWORD" php sh -s upload < media-checks.sh)
   compose up -d --no-build --no-deps --force-recreate --wait --wait-timeout 300 php

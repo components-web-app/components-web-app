@@ -42,7 +42,6 @@ interface CliOptions {
   templateDir?: string
   pipeline?: string
   deploy?: string
-  features?: string[]
   content?: string
   start?: boolean
   installDeps?: boolean
@@ -58,10 +57,8 @@ Options:
   --template-dir <path>       copy the template from a local checkout instead of downloading it
   --pipeline <id>             CI/CD pipeline: github, gitlab or none
   --deploy <target>           with a pipeline: kubernetes, or server (one server with Docker, over SSH)
-  --features <list>           comma-separated components, "default", "all" or "none"
-  --content <level>           starting pages: demo (an example of each component), home (just a home page)
-                              or empty (only the admin login)
-  --fixtures, --no-fixtures   the same as --content demo, or --content empty
+  --content <level>           home (a home page to edit) or empty (only the admin login)
+  --fixtures, --no-fixtures   the same as --content home, or --content empty
   --start, --no-start         run bin/up once the project is created, or not
   --install-deps, --no-install-deps
                               pnpm install in app/ on this machine (only when the stack isn't started)
@@ -71,7 +68,7 @@ Options:
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['--ref', '--template-dir', '--pipeline', '--deploy', '--features', '--content']
+const VALUE_FLAGS = ['--ref', '--template-dir', '--pipeline', '--deploy', '--content']
 
 // Flags for unattended runs (#215); with none given, every question is asked as before.
 function parseArgs(argv: string[]): CliOptions {
@@ -107,15 +104,12 @@ function parseArgs(argv: string[]): CliOptions {
       case '--deploy':
         opts.deploy = value
         break
-      case '--features':
-        opts.features = (value as string).split(',').map((f) => f.trim()).filter(Boolean)
-        break
       case '--content':
         opts.content = value
         break
       case '--fixtures':
       case '--no-fixtures':
-        opts.content = arg === '--fixtures' ? 'demo' : 'empty'
+        opts.content = arg === '--fixtures' ? 'home' : 'empty'
         break
       case '--start':
       case '--no-start':
@@ -306,55 +300,8 @@ async function askQuestions(manifest: Manifest, opts: CliOptions): Promise<Answe
     fail('--deploy needs a pipeline (--pipeline github or gitlab); without one, bin/server/ deploys by hand')
   }
 
-  const featuresQuestion = question('features')
-  const featureChoices =
-    featuresQuestion?.choices?.map((c) => ({ value: c.value, label: c.label, hint: c.hint })) ?? []
-  const preselected = featuresQuestion?.choices?.filter((c) => c.selected).map((c) => c.value) ?? []
-
-  let features: string[]
-  if (opts.features !== undefined) {
-    const all = featureChoices.map((c) => c.value)
-    const flag = opts.features
-    const one = flag.length === 1 ? flag[0] : undefined
-    features = one === 'all' ? all : one === 'none' ? [] : one === 'default' ? preselected : flag
-    const unknown = features.filter((f) => !all.includes(f))
-    if (unknown.length) {
-      fail(`--features: unknown ${unknown.join(', ')}. Choose from ${all.join(', ')}, or "default", "all" or "none"`)
-    }
-  } else if (opts.yes) {
-    features = preselected
-  } else {
-    features = checkCancel(
-      await multiselect({
-        message: withHint(
-          `${featuresQuestion?.message ?? 'Which features to include?'} (space to toggle, enter to confirm)`,
-          featuresQuestion?.hint
-        ),
-        options: featureChoices,
-        initialValues: preselected,
-        required: false,
-      })
-    ) as string[]
-  }
-
-  // Auto-include required features
-  const resolved = new Set(features)
-  for (const feat of features) {
-    const requires = featuresQuestion?.choices?.find((c) => c.value === feat)?.requires ?? []
-    requires.forEach((r) => resolved.add(r))
-  }
-
-  if (resolved.size > features.length) {
-    const added = [...resolved].filter((f) => !features.includes(f))
-    note(`Also enabling: ${added.join(', ')} (required by selected features)`, 'Dependencies')
-  }
-
-  // Starting pages: demo, home or empty. An older template (no content question) has only demo or empty.
   const contentQuestion = question('content')
-  const contentOptions = contentQuestion?.choices?.map((c) => ({ value: c.value, label: c.label, hint: c.hint })) ?? [
-    { value: 'demo', label: 'Example pages' },
-    { value: 'empty', label: 'An empty site', hint: 'only the admin login' },
-  ]
+  const contentOptions = contentQuestion?.choices?.map((c) => ({ value: c.value, label: c.label, hint: c.hint })) ?? []
   const contentDefault =
     typeof contentQuestion?.default === 'string' ? contentQuestion.default : contentOptions[0].value
   let content: string
@@ -368,14 +315,14 @@ async function askQuestions(manifest: Manifest, opts: CliOptions): Promise<Answe
   } else {
     content = checkCancel(
       await select({
-        message: withHint(contentQuestion?.message ?? 'Start with example pages?', contentQuestion?.hint),
+        message: withHint(contentQuestion?.message ?? 'Start with a home page?', contentQuestion?.hint),
         options: contentOptions,
         initialValue: contentDefault,
       })
     ) as string
   }
 
-  return { projectName: projectName.trim(), ci, deploy, features: [...resolved], content }
+  return { projectName: projectName.trim(), ci, deploy, content }
 }
 
 // Files a download would contain: what git tracks or would track, minus export-ignore paths (GitHub's tarball honours them).
@@ -454,37 +401,6 @@ async function removeExcluded(tempDir: string, excludePaths: string[]): Promise<
   }
 }
 
-async function processNuxtConfig(tempDir: string, selectedFeatures: string[]): Promise<void> {
-  const configPath = join(tempDir, 'app', 'nuxt.config.ts')
-  if (!existsSync(configPath)) return
-
-  let content = await readFile(configPath, 'utf-8')
-
-  const allFeatureNames =
-    content
-      .match(/\/\/ @cwa-if:([a-z-]+)/g)
-      ?.map((m) => m.replace('// @cwa-if:', '')) ?? []
-
-  for (const feature of [...new Set(allFeatureNames)]) {
-    if (!selectedFeatures.includes(feature)) {
-      const regex = new RegExp(
-        `[ \\t]*\\/\\/ @cwa-if:${feature}[^\\n]*\\n[\\s\\S]*?[ \\t]*\\/\\/ @cwa-end:${feature}[^\\n]*\\n?`,
-        'g'
-      )
-      content = content.replace(regex, '')
-    } else {
-      content = content.replace(new RegExp(`[ \\t]*\\/\\/ @cwa-if:${feature}[^\\n]*\\n`, 'g'), '')
-      content = content.replace(
-        new RegExp(`[ \\t]*\\/\\/ @cwa-end:${feature}[^\\n]*\\n?`, 'g'),
-        ''
-      )
-    }
-  }
-
-  content = content.replace(/\n{3,}/g, '\n\n')
-  await writeFile(configPath, content, 'utf-8')
-}
-
 async function replaceProjectName(tempDir: string, projectName: string): Promise<void> {
   const slug = projectName.toLowerCase().replace(/\s+/g, '-')
   const targets = await fg(['app/nuxt.config.ts', 'app/package.json', 'helm/cwa/Chart.yaml'], {
@@ -501,11 +417,6 @@ async function replaceProjectName(tempDir: string, projectName: string): Promise
 }
 
 async function generateReadme(tempDir: string, answers: Answers): Promise<void> {
-  const featureList =
-    ['- title (always)', ...answers.features.map((f) => `- ${f}`)].join('\n') +
-    '\n\nA component you left out can be added later: `cwa-manifest.json` in the' +
-    ' [template](https://github.com/components-web-app/components-web-app) lists the files each one needs.'
-
   const pipelineFiles =
     answers.ci === 'github'
       ? 'GitHub Actions workflows are in `.github/workflows/`'
@@ -546,7 +457,7 @@ pipeline files for the secrets and variables they need.
 
 \`bin/up\` loads the fixtures with \`--append\`, which only creates what's missing: the admin
 (\`ADMIN_USERNAME\` / \`ADMIN_PASSWORD\` / \`ADMIN_EMAIL\` in \`api/.env.local\`, default
-\`admin\` / \`admin\` / \`admin@example.com\`)${answers.content === 'demo' ? ' and the example pages' : answers.content === 'home' ? ' and the home page' : ''}. Each load resets the
+\`admin\` / \`admin\` / \`admin@example.com\`)${answers.content === 'home' ? ' and the home page' : ''}. Each load resets the
 admin's password to \`ADMIN_PASSWORD\`; \`bin/up --skip-fixtures\` keeps one changed in the admin.
 To load them by hand:
 
@@ -559,9 +470,12 @@ docker compose exec php bin/console doctrine:fixtures:load --append
 
 A [CWA](https://github.com/components-web-app/components-web-app) project.
 
-## Components
+## What's here
 
-${featureList}
+A plain site: one layout (\`app/app/cwa/layouts/Simple.vue\`), one page template (\`app/app/cwa/pages/SimplePage.vue\`) and
+no components yet. Your own need an entity in \`api/src/Entity/\` and a Vue file in \`app/app/cwa/components/\`, or
+\`cwa add\` a theme. Colours go in
+\`app/app/app.config.ts\`, fonts and CSS in \`app/app/assets/css/tailwind.css\`.
 
 ## Getting started
 
@@ -723,19 +637,9 @@ async function main(): Promise<void> {
     const ciExclude = manifest.ci[answers.ci]?.exclude ?? []
     await removeExcluded(tempDir, ciExclude)
 
-    for (const [feature, config] of Object.entries(manifest.features)) {
-      if (!answers.features.includes(feature)) {
-        await removeExcluded(tempDir, config.exclude)
-      }
-    }
-
     // Starting content: UsersFixture always stays, so the admin is created from ADMIN_* (#142).
-    const contentExclude =
-      manifest.content?.[answers.content]?.exclude ??
-      (answers.content === 'empty' ? ['api/src/DataFixtures/AppScaffold.php', 'api/src/DataFixtures/Parts/'] : [])
-    await removeExcluded(tempDir, contentExclude)
+    await removeExcluded(tempDir, manifest.content[answers.content].exclude)
 
-    await processNuxtConfig(tempDir, answers.features)
     await replaceProjectName(tempDir, answers.projectName)
     await generateReadme(tempDir, answers)
     await moveToTarget(tempDir, targetDir)
@@ -758,7 +662,7 @@ async function main(): Promise<void> {
       '(which your editor reads too) and runs the dev server.',
       '',
       'bin/up waits for all that, loads the fixtures (the admin' +
-        (answers.content === 'demo' ? ' and the example pages' : answers.content === 'home' ? ' and the home page' : '') +
+        (answers.content === 'home' ? ' and the home page' : '') +
         '),',
       'pre-compiles the first pages and prints where to sign in. Run it again any time.',
     ]

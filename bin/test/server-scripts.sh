@@ -57,14 +57,14 @@ code=$(c exec -T php curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: a
   -d "{\"username\":\"admin\",\"password\":\"$admin_password\"}" https://localhost/_api/login)
 [ "$code" = 204 ] && pass "the admin from init signs in" || fail "admin login answered $code"
 
-# 3. A backup, then an upload it doesn't have; the restore takes the upload away again.
+# 3. A backup, then a file it doesn't have; the restore takes the file away again.
 server sh bin/server/backup.sh > "$log" 2>&1 && ls "$backups"/*-database.dump "$backups"/*-media.tar.gz >/dev/null 2>&1 \
   && pass "backup writes the database dump and the media archive" || fail "backup: $(tail -n 20 "$log")"
-urls=$(c exec -T -e ADMIN_PASSWORD="$admin_password" php sh -s upload < e2e/media-checks.sh) || fail "upload after the backup"
-original=$(echo "$urls" | cut -d' ' -f1)
-path=${original#https://localhost}
+# Written straight to the media volume: the plain template has no component with an upload.
+path=/uploads/after-backup.txt
+c exec -T php sh -c "echo test > public$path" && [ "$(site "$path")" = 200 ] || fail "a file written after the backup isn't served"
 if server sh bin/server/restore.sh --yes > "$log" 2>&1; then pass "restore"; else fail "restore: $(tail -n 30 "$log")"; fi
-[ "$(site "$path")" = 404 ] && pass "the restore removed the upload made after the backup" || fail "after the restore $path answered $(site "$path")"
+[ "$(site "$path")" = 404 ] && pass "the restore removed the file added after the backup" || fail "after the restore $path answered $(site "$path")"
 [ "$(site /)" = 200 ] && pass "the home page answers after the restore" || fail "after the restore the home page answered $(site /)"
 c exec -T php bin/console silverback:api-components:maintenance status 2>&1 | grep -qi 'off' \
   && pass "maintenance is off after the restore" || fail "maintenance isn't off after the restore"

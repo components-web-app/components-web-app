@@ -32,7 +32,7 @@ CWA 2 is a **prerelease** (`2.0.0-alpha`), heading for a beta. It runs productio
 pnpm create cwa my-site
 ```
 
-`create-cwa` asks which features and CI pipeline you want, checks Docker and the ports, creates the project and runs `bin/up`. That starts the stack, waits until it's healthy, loads the admin user (and sample pages, if you chose them) and prints where to sign in:
+`create-cwa` asks which CI pipeline you want, checks Docker and the ports, creates the project and runs `bin/up`. That starts the stack, waits until it's healthy, loads the admin user (and a home page, if you want one) and prints where to sign in:
 
 | URL | |
 |---|---|
@@ -80,9 +80,15 @@ Full instructions: [cwa.rocks › Installation](https://cwa.rocks/getting-starte
 
 See [cwa.rocks › Deployment](https://cwa.rocks/deployment).
 
+## Themes
+
+A new project is plain: one layout, one page template, a home page and no components. `cwa add` adds a theme with its components and example pages, and `cwa remove` takes it out again: see [create-cwa's README](packages/create-cwa/README.md#themes).
+
+Working on this repository with a theme: [CONTRIBUTING.md](CONTRIBUTING.md#running-the-template-with-a-theme).
+
 ## Without create-cwa
 
-To start from the full example with every feature enabled, create a repository from this template instead:
+Create a repository from this template:
 
 ```bash
 gh repo create my-site --template="components-web-app/components-web-app" --private --clone

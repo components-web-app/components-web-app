@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use App\Entity\Title;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Silverback\ApiComponentsBundle\Entity\Component\Collection;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
@@ -20,13 +20,13 @@ class ContentWritePermissionTest extends FunctionalTestCase
     /** @return iterable<string, array{string, array<string, mixed>}> */
     public static function creates(): iterable
     {
-        // {layout}, {page}, {group} and {title} are IRIs an admin creates first (references()).
-        yield 'component' => ['/_api/component/titles', ['title' => 'Hello']];
+        // {layout}, {page}, {group} and {content} are IRIs an admin creates first (references()).
+        yield 'component' => ['/_api/component/collections', ['resourceIri' => '/_api/_/routes']];
         yield 'layout' => ['/_api/_/layouts', ['reference' => 'layout-228', 'uiComponent' => 'Primary']];
         yield 'page' => ['/_api/_/pages', ['reference' => 'page-228', 'isTemplate' => false, 'uiComponent' => 'Primary', 'layout' => '{layout}']];
         yield 'route' => ['/_api/_/routes', ['path' => '/route-228', 'name' => 'route-228', 'page' => '{page}']];
         yield 'component group' => ['/_api/_/component_groups', ['reference' => 'group-228', 'location' => 'primary']];
-        yield 'component position' => ['/_api/_/component_positions', ['componentGroup' => '{group}', 'component' => '{title}']];
+        yield 'component position' => ['/_api/_/component_positions', ['componentGroup' => '{group}', 'component' => '{content}']];
     }
 
     /** @param array<string, mixed> $body */
@@ -51,10 +51,10 @@ class ContentWritePermissionTest extends FunctionalTestCase
 
     public function test_a_user_cannot_change_or_delete_a_component(): void
     {
-        $iri = '/_api/component/titles/'.$this->persistTitle()->getId();
+        $iri = '/_api/component/collections/'.$this->persistContent()->getId();
         $token = $this->token('member', []);
 
-        $this->send('PATCH', $iri, $token, ['title' => 'Changed']);
+        $this->send('PATCH', $iri, $token, ['perPage' => 5]);
         self::assertResponseStatusCodeSame(403);
 
         $this->send('DELETE', $iri, $token);
@@ -63,10 +63,10 @@ class ContentWritePermissionTest extends FunctionalTestCase
 
     public function test_an_admin_can_change_and_delete_a_component(): void
     {
-        $iri = '/_api/component/titles/'.$this->persistTitle()->getId();
+        $iri = '/_api/component/collections/'.$this->persistContent()->getId();
         $token = $this->token('admin', ['ROLE_SUPER_ADMIN']);
 
-        $this->send('PATCH', $iri, $token, ['title' => 'Changed']);
+        $this->send('PATCH', $iri, $token, ['perPage' => 5]);
         self::assertResponseIsSuccessful();
 
         $this->send('DELETE', $iri, $token);
@@ -80,7 +80,7 @@ class ContentWritePermissionTest extends FunctionalTestCase
      */
     private function references(array $body): array
     {
-        $needed = array_intersect(['{layout}', '{page}', '{group}', '{title}'], $body);
+        $needed = array_intersect(['{layout}', '{page}', '{group}', '{content}'], $body);
         if (!$needed) {
             return $body;
         }
@@ -89,7 +89,7 @@ class ContentWritePermissionTest extends FunctionalTestCase
             '{layout}' => ['/_api/_/layouts', ['reference' => 'ref-layout', 'uiComponent' => 'Primary']],
             '{page}' => ['/_api/_/pages', ['reference' => 'ref-page', 'isTemplate' => false, 'uiComponent' => 'Primary', 'layout' => '{layout}']],
             '{group}' => ['/_api/_/component_groups', ['reference' => 'ref-group', 'location' => 'primary']],
-            '{title}' => ['/_api/component/titles', ['title' => 'Ref']],
+            '{content}' => ['/_api/component/collections', ['resourceIri' => '/_api/_/routes']],
         ];
         foreach ($needed as $placeholder) {
             [$path, $refBody] = $create[$placeholder];
@@ -130,15 +130,14 @@ class ContentWritePermissionTest extends FunctionalTestCase
         return self::getContainer()->get(JWTTokenManagerInterface::class)->create($user);
     }
 
-    private function persistTitle(): Title
+    private function persistContent(): Collection
     {
-        $title = new Title();
-        $title->title = 'Hello';
+        $content = (new Collection())->setResourceIri('/_api/_/routes');
         $manager = $this->manager();
-        $manager->persist($title);
+        $manager->persist($content);
         $manager->flush();
 
-        return $title;
+        return $content;
     }
 
     private function manager(): EntityManagerInterface

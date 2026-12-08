@@ -56,22 +56,8 @@ final class Version20260620002745 extends AbstractMigration
         $this->addSql('CREATE UNIQUE INDEX UNIQ_9BFEB7865E237E06 ON _acb_route (name)');
         $this->addSql('CREATE INDEX IDX_9BFEB786C30C9E2B ON _acb_route (redirect)');
         $this->addSql('CREATE TABLE _acb_site_config_parameter (key VARCHAR(255) NOT NULL, value JSON DEFAULT NULL, PRIMARY KEY (key))');
-        $this->addSql('CREATE TABLE blog_article_data (html_content_id UUID DEFAULT NULL, image_id UUID DEFAULT NULL, id UUID NOT NULL, PRIMARY KEY (id))');
-        $this->addSql('CREATE INDEX IDX_476D9BE5414CCF0D ON blog_article_data (html_content_id)');
-        $this->addSql('CREATE INDEX IDX_476D9BE53DA5256D ON blog_article_data (image_id)');
-        $this->addSql('CREATE TABLE html_content (html TEXT DEFAULT NULL, published_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, published_resource_id UUID DEFAULT NULL, id UUID NOT NULL, PRIMARY KEY (id))');
-        $this->addSql('CREATE UNIQUE INDEX UNIQ_6A910E256AAFFC9A ON html_content (published_resource_id)');
-        $this->addSql('CREATE TABLE image (published_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, filename VARCHAR(255) DEFAULT NULL, published_resource_id UUID DEFAULT NULL, id UUID NOT NULL, PRIMARY KEY (id))');
-        $this->addSql('CREATE UNIQUE INDEX UNIQ_C53D045F6AAFFC9A ON image (published_resource_id)');
-        $this->addSql('CREATE TABLE navigation_link (label TEXT DEFAULT NULL, raw_path TEXT DEFAULT NULL, published_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, route_id UUID DEFAULT NULL, published_resource_id UUID DEFAULT NULL, id UUID NOT NULL, PRIMARY KEY (id))');
-        $this->addSql('CREATE INDEX IDX_12C4C8334ECB4E6 ON navigation_link (route_id)');
-        $this->addSql('CREATE UNIQUE INDEX UNIQ_12C4C836AAFFC9A ON navigation_link (published_resource_id)');
-        $this->addSql('CREATE TABLE nested_page_data (intro_content_id UUID DEFAULT NULL, id UUID NOT NULL, PRIMARY KEY (id))');
-        $this->addSql('CREATE INDEX IDX_BC5F93ED580D710B ON nested_page_data (intro_content_id)');
         $this->addSql('CREATE TABLE refresh_token (created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, expired_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, version INT DEFAULT 1 NOT NULL, id UUID NOT NULL, user_id UUID NOT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE INDEX IDX_C74F2195A76ED395 ON refresh_token (user_id)');
-        $this->addSql('CREATE TABLE title (title TEXT DEFAULT NULL, published_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, published_resource_id UUID DEFAULT NULL, id UUID NOT NULL, PRIMARY KEY (id))');
-        $this->addSql('CREATE UNIQUE INDEX UNIQ_2B36786B6AAFFC9A ON title (published_resource_id)');
         $this->addSql('CREATE TABLE "user" (username VARCHAR(255) NOT NULL, email_address VARCHAR(255) NOT NULL, roles JSON NOT NULL, enabled BOOLEAN NOT NULL, password VARCHAR(255) NOT NULL, new_password_confirmation_token VARCHAR(255) DEFAULT NULL, password_requested_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, password_updated_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, new_email_address VARCHAR(255) DEFAULT NULL, new_email_verification_token VARCHAR(255) DEFAULT NULL, new_email_address_change_requested_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, email_address_verified BOOLEAN NOT NULL, email_address_verify_token VARCHAR(255) DEFAULT NULL, email_last_updated_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, email_address_verification_requested_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, id UUID NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, modified_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (id))');
         $this->addSql('ALTER TABLE _acb_abstract_component_component_group ADD CONSTRAINT FK_8217637E71C016CE FOREIGN KEY (abstract_component_id) REFERENCES _acb_abstract_component (id) ON DELETE CASCADE NOT DEFERRABLE');
         $this->addSql('ALTER TABLE _acb_abstract_component_component_group ADD CONSTRAINT FK_8217637EBC564DAA FOREIGN KEY (component_group_id) REFERENCES _acb_component_group (id) ON DELETE CASCADE NOT DEFERRABLE');
@@ -92,20 +78,6 @@ final class Version20260620002745 extends AbstractMigration
         $this->addSql('ALTER TABLE _acb_page_component_group ADD CONSTRAINT FK_9E7E5D75C4663E4 FOREIGN KEY (page_id) REFERENCES _acb_page (id) ON DELETE CASCADE NOT DEFERRABLE');
         $this->addSql('ALTER TABLE _acb_page_component_group ADD CONSTRAINT FK_9E7E5D75BC564DAA FOREIGN KEY (component_group_id) REFERENCES _acb_component_group (id) ON DELETE CASCADE NOT DEFERRABLE');
         $this->addSql('ALTER TABLE _acb_route ADD CONSTRAINT FK_9BFEB786C30C9E2B FOREIGN KEY (redirect) REFERENCES _acb_route (id) ON DELETE CASCADE NOT DEFERRABLE');
-        $this->addSql('ALTER TABLE blog_article_data ADD CONSTRAINT FK_476D9BE5414CCF0D FOREIGN KEY (html_content_id) REFERENCES html_content (id) ON DELETE SET NULL NOT DEFERRABLE');
-        $this->addSql('ALTER TABLE blog_article_data ADD CONSTRAINT FK_476D9BE53DA5256D FOREIGN KEY (image_id) REFERENCES image (id) ON DELETE SET NULL NOT DEFERRABLE');
-        $this->addSql('ALTER TABLE blog_article_data ADD CONSTRAINT FK_476D9BE5BF396750 FOREIGN KEY (id) REFERENCES _acb_abstract_page_data (id) ON DELETE CASCADE');
-        $this->addSql('ALTER TABLE html_content ADD CONSTRAINT FK_6A910E256AAFFC9A FOREIGN KEY (published_resource_id) REFERENCES html_content (id) ON DELETE SET NULL');
-        $this->addSql('ALTER TABLE html_content ADD CONSTRAINT FK_6A910E25BF396750 FOREIGN KEY (id) REFERENCES _acb_abstract_component (id) ON DELETE CASCADE');
-        $this->addSql('ALTER TABLE image ADD CONSTRAINT FK_C53D045F6AAFFC9A FOREIGN KEY (published_resource_id) REFERENCES image (id) ON DELETE SET NULL');
-        $this->addSql('ALTER TABLE image ADD CONSTRAINT FK_C53D045FBF396750 FOREIGN KEY (id) REFERENCES _acb_abstract_component (id) ON DELETE CASCADE');
-        $this->addSql('ALTER TABLE navigation_link ADD CONSTRAINT FK_12C4C8334ECB4E6 FOREIGN KEY (route_id) REFERENCES _acb_route (id) ON DELETE SET NULL NOT DEFERRABLE');
-        $this->addSql('ALTER TABLE navigation_link ADD CONSTRAINT FK_12C4C836AAFFC9A FOREIGN KEY (published_resource_id) REFERENCES navigation_link (id) ON DELETE SET NULL');
-        $this->addSql('ALTER TABLE navigation_link ADD CONSTRAINT FK_12C4C83BF396750 FOREIGN KEY (id) REFERENCES _acb_abstract_component (id) ON DELETE CASCADE');
-        $this->addSql('ALTER TABLE nested_page_data ADD CONSTRAINT FK_BC5F93ED580D710B FOREIGN KEY (intro_content_id) REFERENCES html_content (id) ON DELETE SET NULL NOT DEFERRABLE');
-        $this->addSql('ALTER TABLE nested_page_data ADD CONSTRAINT FK_BC5F93EDBF396750 FOREIGN KEY (id) REFERENCES _acb_abstract_page_data (id) ON DELETE CASCADE');
         $this->addSql('ALTER TABLE refresh_token ADD CONSTRAINT FK_C74F2195A76ED395 FOREIGN KEY (user_id) REFERENCES "user" (id) ON DELETE CASCADE NOT DEFERRABLE');
-        $this->addSql('ALTER TABLE title ADD CONSTRAINT FK_2B36786B6AAFFC9A FOREIGN KEY (published_resource_id) REFERENCES title (id) ON DELETE SET NULL');
-        $this->addSql('ALTER TABLE title ADD CONSTRAINT FK_2B36786BBF396750 FOREIGN KEY (id) REFERENCES _acb_abstract_component (id) ON DELETE CASCADE');
     }
 }
