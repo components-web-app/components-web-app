@@ -10,6 +10,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - `cwa add ecommerce` (and any extension from the [extensions repository](https://github.com/components-web-app/extensions)) installs an extension beside the theme: its Composer and npm packages, its files in `api/`, its Nuxt module (listed in `app/extensions.json`, which `app/nuxt.config.ts` now reads) and its migration. `cwa remove` takes it out again. To use it in an existing site, copy the `extensions.json` lines from `app/nuxt.config.ts`. [4e71a9d](https://github.com/components-web-app/components-web-app/commit/4e71a9d7e671d652168e882d5943234eb76cc10e)
 
+### Fixed
+
+- `bin/up` printed the site as `https://localhost:8690:8690` and spent four minutes failing to pre-compile `/` and `/login` when `BROWSER_SERVER_NAME` included a port. [90b12c4](https://github.com/components-web-app/components-web-app/commit/90b12c430092fff322de0c2be79f23accd4b2082)
+
 ## [2.0.0-alpha.64](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.64) - 2026-12-09
 
 ### Upgrade notes
