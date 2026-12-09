@@ -6,6 +6,14 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- The Caddyfile now refuses framing by other sites (`frame-ancestors 'self'`). If another site embeds your pages in an iframe, set `CWA_API_CADDY_FRAME_ANCESTORS` (for example `'self' https://partner.example`) before you deploy this. [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
+
+### Security
+
+- Every response now carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'self'` with `X-Frame-Options: SAMEORIGIN`, and HSTS (`max-age=31536000`; before, only ingress-nginx sent it, so single-server sites had none). Each is a setting (`CADDY_REFERRER_POLICY`, `CADDY_HSTS`, `CADDY_FRAME_ANCESTORS`); an empty value turns it off. `CADDY_CSP` and `CADDY_CSP_REPORT_ONLY` add a site's own policy (#249). [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
+
 ### Added
 
 - `cwa add ecommerce` (and any extension from the [extensions repository](https://github.com/components-web-app/extensions)) installs an extension beside the theme: its Composer and npm packages, its files in `api/`, its Nuxt module (listed in `app/extensions.json`, which `app/nuxt.config.ts` now reads) and its migration. `cwa remove` takes it out again. To use it in an existing site, copy the `extensions.json` lines from `app/nuxt.config.ts`. [4e71a9d](https://github.com/components-web-app/components-web-app/commit/4e71a9d7e671d652168e882d5943234eb76cc10e)
