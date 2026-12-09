@@ -86,6 +86,7 @@ app/public/favicon.ico
 app/public/icon.png
 app/public/pwa-192x192.png
 app/public/pwa-512x512.png
+app/server/routes/.well-known/security.txt.get.ts
 app/server/tsconfig.json
 app/shared/tsconfig.json
 app/tsconfig.json
