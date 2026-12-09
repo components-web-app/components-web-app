@@ -554,6 +554,7 @@ Opt-in Playwright suite in `e2e/` (`CWA_CI_E2E_ENABLED="true"`). It runs this re
   - Resource-level parameters also filter single-item requests (`/users/{id}?search=zzz` → 404).
   - **Never use a bare `OrFilter`**: it ORs against the whole WHERE clause and drops the bundle's publication predicates.
   - Avoid `relation.field` in an OR search: `PartialSearchFilter` inner-joins it and drops rows without the relation.
+- **Impersonation is off (Daniel, 2026-12-09):** the `main` firewall has no `switch_user`, so `?_switch_user=` is ignored. A site opts in by adding `switch_user: true`; the bundle audits each start and stop and every action taken while impersonating with both users (api-components-bundle#672), so opt in only on a bundle that has it. The bundle's role hierarchy still gives `ROLE_SUPER_ADMIN` `ROLE_ALLOWED_TO_SWITCH`, which does nothing without it.
 - **`security.yaml`:** the catch-all `^/` rule requires `IS_AUTHENTICATED_FULLY` for writes. A new public POST route needs its own explicit rule. Password reset/update go through `^/_api/component/forms/(.*)/submit`.
 - On API Platform 5: a wrong type on a constrained property returns 422, on an unconstrained one (e.g. `HtmlContent.html`) 400.
 

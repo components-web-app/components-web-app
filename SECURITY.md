@@ -8,7 +8,8 @@ release of 2.0.0). Fixes go into the latest release of that major version, so up
 Until 2.0.0 is released, only the latest `2.0.0` prerelease of this template (and the `create-cwa` release with the
 same version) gets security fixes. Older alphas are not patched: upgrade to the latest release.
 
-The template, the API bundle and the Nuxt module are released together, and follow the same policy.
+The template, the API bundle and the Nuxt module are released together, and follow the same policy:
+[Versions and support](https://cwa.rocks/getting-started/releases#versions-and-support).
 
 Vulnerabilities in the API bundle or the Nuxt module can be reported the same way, on
 [api-components-bundle](https://github.com/components-web-app/api-components-bundle) or
