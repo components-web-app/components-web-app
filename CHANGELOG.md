@@ -8,6 +8,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Upgrade notes
 
+- Impersonation (`?_switch_user=`) is off. If your site uses it, keep `switch_user: true` in your `main` firewall, ideally once the bundle audits impersonation (api-components-bundle#672). [6ba8f3d](https://github.com/components-web-app/components-web-app/commit/6ba8f3d58745ce8aab908096ffe42096503e91c5)
 - The Caddyfile now refuses framing by other sites (`frame-ancestors 'self'`). If another site embeds your pages in an iframe, set `CWA_API_CADDY_FRAME_ANCESTORS` (for example `'self' https://partner.example`) before you deploy this. [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
 
 ### Added
@@ -20,6 +21,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Security
 
+- Impersonation is off by default: nothing recorded which admin acted as another user. `SECURITY.md` links the shared [support policy](https://cwa.rocks/getting-started/releases#versions-and-support). [6ba8f3d](https://github.com/components-web-app/components-web-app/commit/6ba8f3d58745ce8aab908096ffe42096503e91c5)
 - `SECURITY.md` now states the support period: each major version gets security fixes for three years from its first stable release; until 2.0.0, only the latest prerelease. [3a8fb5c](https://github.com/components-web-app/components-web-app/commit/3a8fb5c8403c853747b74b41a389a2037e1ee8d7)
 - Every response now carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'self'` with `X-Frame-Options: SAMEORIGIN`, and HSTS (`max-age=31536000`; before, only ingress-nginx sent it, so single-server sites had none). Each is a setting (`CADDY_REFERRER_POLICY`, `CADDY_HSTS`, `CADDY_FRAME_ANCESTORS`); an empty value turns it off. `CADDY_CSP` and `CADDY_CSP_REPORT_ONLY` add a site's own policy (#249). [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
 - `/.well-known/security.txt` (RFC 9116), once a site sets `NUXT_SECURITY_TXT_CONTACT` (and optionally `NUXT_SECURITY_TXT_POLICY`, `NUXT_SECURITY_TXT_PREFERRED_LANGUAGES`); its `Expires` is always 180 days ahead. Every image the pipeline builds now carries an SBOM and provenance in the registry (`docker buildx imagetools inspect <image> --format '{{json .SBOM}}'`) (#250). [034378d](https://github.com/components-web-app/components-web-app/commit/034378ddb436a7f62daf96cca0db3a7d12e837b8)
