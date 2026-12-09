@@ -8,16 +8,18 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Upgrade notes
 
-- Take `@cwa/nuxt` 2.0.0-alpha.46 if you're on 2.0.0-alpha.45, which can blank a page (see *Fixed*). It needs no changes in your app. [8970f50](https://github.com/components-web-app/components-web-app/commit/8970f50fb1f40147e84eb2faa591baac7ec21475)
+- Take `@cwa/nuxt` 2.0.0-alpha.47 if you're on 2.0.0-alpha.45, which can blank a page (see *Fixed*). It needs no changes in your app. [06dbf59](https://github.com/components-web-app/components-web-app/commit/06dbf59af489c30089343e93d478e9ffa293ad57)
 - If your `app/nuxt.config.ts` has `devtools: { enabled: true }`, set it to `false`, or dev pages show an error box about a minute after they open. Live sites aren't affected. [0f891d5](https://github.com/components-web-app/components-web-app/commit/0f891d58a69af9bcb39c3bd88a4056a7cfc4c206)
 
 ### Changed
 
 - Nuxt DevTools are off by default. Set `devtools.enabled` to `true` in `app/nuxt.config.ts` to use them. [0f891d5](https://github.com/components-web-app/components-web-app/commit/0f891d58a69af9bcb39c3bd88a4056a7cfc4c206)
-- `@cwa/nuxt` 2.0.0-alpha.46 and bundle 2.0.0-alpha.52. Dragging a component or an admin list row now shows a full-size copy of it. [8970f50](https://github.com/components-web-app/components-web-app/commit/8970f50fb1f40147e84eb2faa591baac7ec21475)
+- `@cwa/nuxt` 2.0.0-alpha.47, with clearer name tags for other admins editing the page. [06dbf59](https://github.com/components-web-app/components-web-app/commit/06dbf59af489c30089343e93d478e9ffa293ad57)
+- Bundle 2.0.0-alpha.52, and dragging a component or an admin list row shows a full-size copy of it. [8970f50](https://github.com/components-web-app/components-web-app/commit/8970f50fb1f40147e84eb2faa591baac7ec21475)
 
 ### Fixed
 
+- Edit-mode link menus never open a link whose address is code, and another admin publishing a draft you have open is handled correctly. [06dbf59](https://github.com/components-web-app/components-web-app/commit/06dbf59af489c30089343e93d478e9ffa293ad57)
 - A new project no longer shows "Timeout waiting for rpc to be trusted" over a dev page, which also took the keyboard while you typed. [0f891d5](https://github.com/components-web-app/components-web-app/commit/0f891d58a69af9bcb39c3bd88a4056a7cfc4c206)
 - A signed-in link to `/login` that sends you back to the same page no longer blanks it, and a heading keeps its look while you edit it. [8970f50](https://github.com/components-web-app/components-web-app/commit/8970f50fb1f40147e84eb2faa591baac7ec21475)
 - On Linux, a `cwa add` or `cwa remove` that fails while the app container is still restarting can put `pnpm-lock.yaml` back. [6fb4144](https://github.com/components-web-app/components-web-app/commit/6fb414428a76b09a050337cd290d8cf0bc0ef431)
