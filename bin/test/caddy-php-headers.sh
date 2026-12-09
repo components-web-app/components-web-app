@@ -1,7 +1,8 @@
 #!/bin/sh
 # Regression test (#224, #225), on the real Caddyfile: SSR's API responses carry no Surrogate-Key yet stay purgeable by
 # tag, php gets the visitor Caddy resolves (CWA_VISITOR_IP), never one a request header sets, and only internal hosts
-# (dotless, .local, IPs) are rewritten to BROWSER_SERVER_NAME. No database needed.
+# (dotless, .local, IPs) are rewritten to BROWSER_SERVER_NAME. Security headers (#249): defaults, php's own value wins,
+# no HSTS for localhost, none doubled on a cache hit, and the variables change or remove them. No database needed.
 # Usage: bin/test/caddy-php-headers.sh [path-to-frankenphp] [Caddyfile]
 set -eu
 
@@ -22,6 +23,13 @@ if (str_starts_with($_SERVER['REQUEST_URI'], '/_api/host')) {
     echo $_SERVER['HTTP_HOST'];
     return;
 }
+if (str_starts_with($_SERVER['REQUEST_URI'], '/_api/own')) {
+    header('Cache-Control: no-store, private');
+    header('Referrer-Policy: no-referrer');
+    header('X-Frame-Options: DENY');
+    echo 'own';
+    return;
+}
 if (str_starts_with($_SERVER['REQUEST_URI'], '/_api/me')) {
     header('Cache-Control: no-store, private');
     echo $_SERVER['CWA_VISITOR_IP'] ?? '(unset)';
@@ -39,21 +47,27 @@ sed "s#root \* /app/public#root * $DIR/public#" "$CONFIG" >"$DIR/Caddyfile"
 cp "$(dirname "$CONFIG")/mercure-hub.caddy" "$DIR/"
 : >"$DIR/worker.Caddyfile"
 
-env \
-	SERVER_NAME=":$PORT" \
-	BROWSER_SERVER_NAME=localhost \
-	APP_UPSTREAM=127.0.0.1:1 \
-	MERCURE_PUBLISHER_JWT_KEY='!ChangeThisMercureHubJWTSecretKey!-test-only' \
-	MERCURE_SUBSCRIBER_JWT_KEY='!ChangeThisMercureHubJWTSecretKey!-test-only' \
-	MERCURE_PUBLIC_URL=https://localhost/.well-known/mercure \
-	"$BIN" run --config "$DIR/Caddyfile" --adapter caddyfile >"$DIR/log" 2>&1 &
-PID=$!
-i=0
-until [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/_api/me")" = 200 ]; do
-	i=$((i + 1))
-	if [ "$i" -gt 50 ]; then tail -n 5 "$DIR/log"; echo "FAIL: server did not start"; exit 1; fi
-	sleep 0.2
-done
+# start [NAME=value ...]: (re)starts Caddy with the Caddyfile's defaults plus the given settings.
+start() {
+	[ -z "$PID" ] || { kill "$PID"; wait "$PID" 2>/dev/null || true; }
+	env \
+		SERVER_NAME=":$PORT" \
+		BROWSER_SERVER_NAME=localhost \
+		APP_UPSTREAM=127.0.0.1:1 \
+		MERCURE_PUBLISHER_JWT_KEY='!ChangeThisMercureHubJWTSecretKey!-test-only' \
+		MERCURE_SUBSCRIBER_JWT_KEY='!ChangeThisMercureHubJWTSecretKey!-test-only' \
+		MERCURE_PUBLIC_URL=https://localhost/.well-known/mercure \
+		"$@" \
+		"$BIN" run --config "$DIR/Caddyfile" --adapter caddyfile >"$DIR/log" 2>&1 &
+	PID=$!
+	i=0
+	until [ "$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT/_api/me")" = 200 ]; do
+		i=$((i + 1))
+		if [ "$i" -gt 50 ]; then tail -n 5 "$DIR/log"; echo "FAIL: server did not start"; exit 1; fi
+		sleep 0.2
+	done
+}
+start
 
 FAILED=0
 fail() { echo "FAIL: $*"; FAILED=1; }
@@ -102,5 +116,50 @@ host '[fd00::1]:80' localhost
 host alias.example.org alias.example.org
 host 10.4.2.17.example.org 10.4.2.17.example.org
 
+# Security headers (#249). headers <host> [path]: leaves the response headers in $DIR/h.
+headers() { curl -s -o /dev/null -D "$DIR/h" -H "Host: $1" -H 'Accept: application/ld+json' "http://127.0.0.1:$PORT${2:-/_api/c}"; }
+# one <header> <value>: exactly one such header, with exactly that value.
+one() {
+	n=$(grep -ci "^$1:" "$DIR/h" || true)
+	got=$(grep -i "^$1:" "$DIR/h" | head -n 1 | cut -d: -f2- | sed 's/^ //' | tr -d '\r')
+	[ "$n" = 1 ] && [ "$got" = "$2" ] || fail "$1: $n header(s), '$got', want one '$2'"
+}
+none() { ! has "$1" || fail "$1 sent, want none"; }
+for host in example.com example.com; do # a miss, then the same response as a cache hit
+	headers $host
+	one x-content-type-options nosniff
+	one referrer-policy strict-origin-when-cross-origin
+	one strict-transport-security max-age=31536000
+	one content-security-policy "frame-ancestors 'self'"
+	one x-frame-options SAMEORIGIN
+	none content-security-policy-report-only
+done
+headers localhost
+none strict-transport-security
+one x-content-type-options nosniff
+headers example.com /_api/own
+one referrer-policy no-referrer
+one x-frame-options DENY
+
+start CADDY_HSTS= CADDY_REFERRER_POLICY= CADDY_FRAME_ANCESTORS="'none'" \
+	CADDY_CSP="default-src 'self'" CADDY_CSP_REPORT_ONLY="img-src 'self'"
+headers example.com /_api/me
+none strict-transport-security
+none referrer-policy
+one x-frame-options DENY
+[ "$(grep -ci '^content-security-policy:' "$DIR/h")" = 2 ] || fail "want two CSP headers (frame-ancestors and CADDY_CSP)"
+grep -qi "^content-security-policy: frame-ancestors 'none'" "$DIR/h" || fail "frame-ancestors 'none' missing"
+grep -qi "^content-security-policy: default-src 'self'" "$DIR/h" || fail "CADDY_CSP missing"
+one content-security-policy-report-only "img-src 'self'"
+start CADDY_FRAME_ANCESTORS= CADDY_HSTS='max-age=63072000; includeSubDomains'
+headers example.com /_api/me
+none content-security-policy
+none x-frame-options
+one strict-transport-security 'max-age=63072000; includeSubDomains'
+start CADDY_FRAME_ANCESTORS="'self' https://partner.example"
+headers example.com /_api/me
+one content-security-policy "frame-ancestors 'self' https://partner.example"
+none x-frame-options
+
 if [ "$FAILED" -ne 0 ]; then tail -n 5 "$DIR/log"; exit 1; fi
-echo "OK: SSR's API responses carry no Surrogate-Key and stay purgeable; php gets Caddy's visitor and only internal hosts are rewritten"
+echo "OK: SSR's API responses carry no Surrogate-Key and stay purgeable; php gets Caddy's visitor and only internal hosts are rewritten; security headers as set"

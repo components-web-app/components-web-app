@@ -33,6 +33,12 @@ services:
       CADDY_TRUSTED_PROXIES:
       CLOUDFLARE_IP_RANGES:
       FRANKENPHP_MAX_WAIT_TIME:
+      # Security headers (#249); same pass-through rule, and an empty value turns one off.
+      CADDY_HSTS:
+      CADDY_REFERRER_POLICY:
+      CADDY_FRAME_ANCESTORS:
+      CADDY_CSP:
+      CADDY_CSP_REPORT_ONLY:
       # Souin's store and backend timeout (#170), defaults otter and 30s; same pass-through rule.
       CADDY_CACHE_STORAGE:
       CADDY_CACHE_BACKEND_TIMEOUT:

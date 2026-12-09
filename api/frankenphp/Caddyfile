@@ -243,6 +243,29 @@ http://127.0.0.1:2080 {
 	# Disable Topics tracking if not enabled explicitly: https://github.com/jkarlin/topics
 	header ?Permissions-Policy "browsing-topics=()"
 
+	# Security headers (#249). `?` keeps one the app or php set; an empty variable turns that header off.
+	header ?X-Content-Type-Options nosniff
+	@referrer_policy expression `"{$CADDY_REFERRER_POLICY:strict-origin-when-cross-origin}" != ""`
+	header @referrer_policy ?Referrer-Policy "{$CADDY_REFERRER_POLICY:strict-origin-when-cross-origin}"
+	# No HSTS for localhost: browsers would then refuse plain HTTP to every local port.
+	@hsts {
+		expression `"{$CADDY_HSTS:max-age=31536000}" != ""`
+		not header_regexp host ^localhost(:[0-9]{1,5})?$
+	}
+	header @hsts ?Strict-Transport-Security "{$CADDY_HSTS:max-age=31536000}"
+	# Who may frame the site; X-Frame-Options is the same rule for browsers without CSP 2, so only for 'self' or 'none'.
+	@frame_ancestors expression `"{$CADDY_FRAME_ANCESTORS:'self'}" != ""`
+	header @frame_ancestors +Content-Security-Policy "frame-ancestors {$CADDY_FRAME_ANCESTORS:'self'}"
+	@frame_self expression `"{$CADDY_FRAME_ANCESTORS:'self'}" == "'self'"`
+	header @frame_self ?X-Frame-Options SAMEORIGIN
+	@frame_none expression `"{$CADDY_FRAME_ANCESTORS:'self'}" == "'none'"`
+	header @frame_none ?X-Frame-Options DENY
+	# A site's own policy (off by default): it must allow the site's scripts, Mercure, the media host and embeds.
+	@csp expression `"{$CADDY_CSP}" != ""`
+	header @csp +Content-Security-Policy "{$CADDY_CSP}"
+	@csp_report_only expression `"{$CADDY_CSP_REPORT_ONLY}" != ""`
+	header @csp_report_only +Content-Security-Policy-Report-Only "{$CADDY_CSP_REPORT_ONLY}"
+
     # Health checks always reach php and never share a singleflight key (#62, #205).
     # Purge-driven cache for /_api and page HTML. Keep the HTML exclusions (Mercure's SSE above all) in sync with @page_query.
     # Match the cookie with .matches(): an absent cookie isn't "". Pages are extensionless or .xml only, never big files (#105).
