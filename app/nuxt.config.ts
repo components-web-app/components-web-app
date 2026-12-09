@@ -223,5 +223,9 @@ export default defineNuxtConfig({
   },
   site: {
     url: import.meta.dev ? 'https://localhost' : undefined,
-  }
+  },
+  // /.well-known/security.txt (RFC 9116, #250), served only when a site sets NUXT_SECURITY_TXT_CONTACT.
+  runtimeConfig: {
+    securityTxt: { contact: '', policy: '', preferredLanguages: '' },
+  },
 })

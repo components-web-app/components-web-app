@@ -89,6 +89,10 @@ services:
       NUXT_CWA_PAGE_CACHE_WARM_ORIGIN: https://php.local
       # Signs OG image URLs (nuxt-og-image 7): at least 32 characters, e.g. `openssl rand -base64 32`.
       NUXT_APP_SECRET: ${NUXT_APP_SECRET:?set NUXT_APP_SECRET}
+      # /.well-known/security.txt (#250): who to tell about a vulnerability (an email or https URL); unset serves none.
+      NUXT_SECURITY_TXT_CONTACT:
+      NUXT_SECURITY_TXT_POLICY:
+      NUXT_SECURITY_TXT_PREFERRED_LANGUAGES:
 
   database:
     restart: unless-stopped

@@ -235,7 +235,9 @@ build_api() {
   # Stop here when an existing image was built from the same inputs.
   inputs=$(image_inputs api "$php_base_args frankenphp_prod") || return 1
   reuse_image PHP "$PHP_REPOSITORY" "$inputs" && return 0
+  # An SBOM and full provenance go with the image into the registry (#250).
   docker buildx build --push \
+  	--sbom=true --provenance=mode=max \
   	--label "$IMAGE_INPUTS_LABEL=$inputs" \
   	--secret id=composer_auth,env=COMPOSER_AUTH \
   	--cache-to type=registry,ref=$PHP_REPOSITORY_CACHE:$TAG,mode=max \
@@ -266,7 +268,9 @@ build_app() {
   reuse_image APP "$APP_REPOSITORY" "$inputs" && return 0
   # Site settings are runtime env: never pass one as a --build-arg or --secret.
   # mode=max caches the builder stage too (pnpm fetch, base setup), not only the final image's layers.
+  # An SBOM and full provenance go with the image into the registry (#250).
   docker buildx build \
+    --sbom=true --provenance=mode=max \
     --label "$IMAGE_INPUTS_LABEL=$inputs" \
     --build-arg CI=true \
     --push \
