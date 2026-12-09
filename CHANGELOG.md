@@ -10,10 +10,6 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - The Caddyfile now refuses framing by other sites (`frame-ancestors 'self'`). If another site embeds your pages in an iframe, set `CWA_API_CADDY_FRAME_ANCESTORS` (for example `'self' https://partner.example`) before you deploy this. [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
 
-### Security
-
-- Every response now carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'self'` with `X-Frame-Options: SAMEORIGIN`, and HSTS (`max-age=31536000`; before, only ingress-nginx sent it, so single-server sites had none). Each is a setting (`CADDY_REFERRER_POLICY`, `CADDY_HSTS`, `CADDY_FRAME_ANCESTORS`); an empty value turns it off. `CADDY_CSP` and `CADDY_CSP_REPORT_ONLY` add a site's own policy (#249). [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
-
 ### Added
 
 - `cwa add ecommerce` (and any extension from the [extensions repository](https://github.com/components-web-app/extensions)) installs an extension beside the theme: its Composer and npm packages, its files in `api/`, its Nuxt module (listed in `app/extensions.json`, which `app/nuxt.config.ts` now reads) and its migration. `cwa remove` takes it out again. To use it in an existing site, copy the `extensions.json` lines from `app/nuxt.config.ts`. [4e71a9d](https://github.com/components-web-app/components-web-app/commit/4e71a9d7e671d652168e882d5943234eb76cc10e)
@@ -21,6 +17,11 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 ### Fixed
 
 - `bin/up` printed the site as `https://localhost:8690:8690` and spent four minutes failing to pre-compile `/` and `/login` when `BROWSER_SERVER_NAME` included a port. [90b12c4](https://github.com/components-web-app/components-web-app/commit/90b12c430092fff322de0c2be79f23accd4b2082)
+
+### Security
+
+- Every response now carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'self'` with `X-Frame-Options: SAMEORIGIN`, and HSTS (`max-age=31536000`; before, only ingress-nginx sent it, so single-server sites had none). Each is a setting (`CADDY_REFERRER_POLICY`, `CADDY_HSTS`, `CADDY_FRAME_ANCESTORS`); an empty value turns it off. `CADDY_CSP` and `CADDY_CSP_REPORT_ONLY` add a site's own policy (#249). [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
+- `/.well-known/security.txt` (RFC 9116), once a site sets `NUXT_SECURITY_TXT_CONTACT` (and optionally `NUXT_SECURITY_TXT_POLICY`, `NUXT_SECURITY_TXT_PREFERRED_LANGUAGES`); its `Expires` is always 180 days ahead. Every image the pipeline builds now carries an SBOM and provenance in the registry (`docker buildx imagetools inspect <image> --format '{{json .SBOM}}'`) (#250). [034378d](https://github.com/components-web-app/components-web-app/commit/034378ddb436a7f62daf96cca0db3a7d12e837b8)
 
 ## [2.0.0-alpha.64](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.64) - 2026-12-09
 
