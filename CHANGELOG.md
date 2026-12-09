@@ -11,6 +11,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 - Impersonation (`?_switch_user=`) is off. If your site uses it, keep `switch_user: true` in your `main` firewall, ideally once the bundle audits impersonation (api-components-bundle#672). [6ba8f3d](https://github.com/components-web-app/components-web-app/commit/6ba8f3d58745ce8aab908096ffe42096503e91c5)
 - The Caddyfile now refuses framing by other sites (`frame-ancestors 'self'`). If another site embeds your pages in an iframe, set `CWA_API_CADDY_FRAME_ANCESTORS` (for example `'self' https://partner.example`) before you deploy this. [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
 
+### Changed
+
+- CORS allows the `X-CWA-Background` request header and exposes `Content-Disposition`, for the coming idle sign-out and data export when the API is on another origin. [567858e](https://github.com/components-web-app/components-web-app/commit/567858eec303ddfbb18b63257175cfd5b10bdb6d)
+
 ### Added
 
 - `cwa add ecommerce` (and any extension from the [extensions repository](https://github.com/components-web-app/extensions)) installs an extension beside the theme: its Composer and npm packages, its files in `api/`, its Nuxt module (listed in `app/extensions.json`, which `app/nuxt.config.ts` now reads) and its migration. `cwa remove` takes it out again. To use it in an existing site, copy the `extensions.json` lines from `app/nuxt.config.ts`. [4e71a9d](https://github.com/components-web-app/components-web-app/commit/4e71a9d7e671d652168e882d5943234eb76cc10e)
