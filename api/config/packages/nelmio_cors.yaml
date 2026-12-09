@@ -4,11 +4,11 @@ nelmio_cors:
         origin_regex: true
         allow_origin: ['%env(CORS_ALLOW_ORIGIN)%']
         allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
-        # X-CWA-Client-Id: the module's co-editing writes send it (cwa-nuxt-module#429, #219).
-        allow_headers: ['Content-Type', 'Authorization', 'Preload', 'Fields', 'Path', 'X-CWA-Client-Id', 'If-Match']
-        # Retry-After (#100) and ETag (#219, read back as If-Match): only matter
-        # when the API is on another origin.
-        expose_headers: ['Link', 'Retry-After', 'ETag']
+        # X-CWA-Client-Id: co-editing writes (cwa-nuxt-module#429, #219); X-CWA-Background: requests that aren't idle-sign-out activity.
+        allow_headers: ['Content-Type', 'Authorization', 'Preload', 'Fields', 'Path', 'X-CWA-Client-Id', 'If-Match', 'X-CWA-Background']
+        # Retry-After (#100), ETag (#219, read back as If-Match), Content-Disposition (the data export's file name):
+        # only matter when the API is on another origin.
+        expose_headers: ['Link', 'Retry-After', 'ETag', 'Content-Disposition']
         max_age: 3600
     paths:
         '^/': null
