@@ -107,12 +107,17 @@ else
   phase_done
 fi
 
-# BROWSER_SERVER_NAME is the public host (compose default localhost); the published HTTPS port may differ from 443.
+# BROWSER_SERVER_NAME is the public host, with the port when it isn't 443 (compose default localhost).
 HOST=$(docker compose exec -T php printenv BROWSER_SERVER_NAME 2>/dev/null | tr -d '\r')
 HOST=${HOST:-localhost}
-PORT=$(docker compose port php 443 2>/dev/null | sed 's/.*://')
 ORIGIN="https://$HOST"
-[ -n "$PORT" ] && [ "$PORT" != 443 ] && ORIGIN="$ORIGIN:$PORT"
+case $HOST in
+  *:*) ;;
+  *) PORT=$(docker compose port php 443 2>/dev/null | sed 's/.*://')
+     [ -n "$PORT" ] && [ "$PORT" != 443 ] && ORIGIN="$ORIGIN:$PORT" ;;
+esac
+# Inside php, Caddy listens on 443 whatever port is published, so its requests use the bare host name.
+HOST=${HOST%%:*}
 
 # One request per page inside the php container, so the first visit isn't a cold Vite compile (non-fatal).
 phase "Pre-compiling / and /login"
