@@ -64,6 +64,7 @@ npx -p create-cwa cwa remove playground
 ```
 
 - `add` copies the theme to `app/themes/` and its PHP classes to `api/`, then creates and runs a migration for them. It never replaces a file. The npm packages the theme needs and you don't have go in `app/package.json` and `app/pnpm-lock.yaml`. Commit it all with `cwa.lock.json`.
+- An extension (from the [extensions repository](https://github.com/components-web-app/extensions)) is added the same way, beside the theme: `cwa add ecommerce`. It installs the extension's Composer and npm packages, writes its settings to `api/config/`, adds its Nuxt module to `app/extensions.json` and creates the migration. Commit it all with `cwa.<name>.lock.json`. Updates come with `composer update` and `pnpm up`, like the bundle and module. An extension or theme that needs another extension asks you to add that first, and `cwa remove` refuses to remove one that something else needs.
 - A theme can also install an extension: its Composer packages go in `api/composer.json`, Symfony Flex switches their bundles on, and the theme's own settings go in new files in `api/config/packages/` and `api/config/routes/`. A package from a private source needs its repository in your `composer.json` first.
 - If a step fails before the migration has run, the project's files and packages are put back as they were. A database you asked to empty stays empty.
 - The example pages only fill in what's missing, so your home page stays. `--reset-database` empties the local database first, for a project with nothing in it yet.

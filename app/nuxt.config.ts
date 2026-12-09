@@ -7,6 +7,9 @@ import { brotliCompress, constants as zlib, gzip } from 'node:zlib'
 // The layers `cwa add <theme>` put in themes/, highest first. The site's own files in app/ win over them.
 const themesFile = new URL('./themes/themes.json', import.meta.url)
 const themes: string[] = existsSync(themesFile) ? JSON.parse(readFileSync(themesFile, 'utf8')) : []
+// The Nuxt modules of the extensions `cwa add` installed.
+const extensionsFile = new URL('./extensions.json', import.meta.url)
+const extensions: string[] = existsSync(extensionsFile) ? JSON.parse(readFileSync(extensionsFile, 'utf8')) : []
 
 // Writes .br/.gz beside each compressible build asset, with Nitro's compressPublicAssets settings, but only under /_nuxt (#117, #155).
 const precompressBuildAssets = async (dir: string) => {
@@ -113,6 +116,7 @@ export default defineNuxtConfig({
     (_options, nuxt) => {
       nuxt.hook('nitro:build:public-assets', nitro => precompressBuildAssets(join(nitro.options.output.publicDir, nuxt.options.app.buildAssetsDir)))
     },
+    ...extensions,
   ],
   // Light only, so the visitor's colour mode isn't read.
   ui: {
