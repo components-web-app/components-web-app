@@ -20,6 +20,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Security
 
+- `SECURITY.md` now states the support period: each major version gets security fixes for three years from its first stable release; until 2.0.0, only the latest prerelease. [3a8fb5c](https://github.com/components-web-app/components-web-app/commit/3a8fb5c8403c853747b74b41a389a2037e1ee8d7)
 - Every response now carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'self'` with `X-Frame-Options: SAMEORIGIN`, and HSTS (`max-age=31536000`; before, only ingress-nginx sent it, so single-server sites had none). Each is a setting (`CADDY_REFERRER_POLICY`, `CADDY_HSTS`, `CADDY_FRAME_ANCESTORS`); an empty value turns it off. `CADDY_CSP` and `CADDY_CSP_REPORT_ONLY` add a site's own policy (#249). [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
 - `/.well-known/security.txt` (RFC 9116), once a site sets `NUXT_SECURITY_TXT_CONTACT` (and optionally `NUXT_SECURITY_TXT_POLICY`, `NUXT_SECURITY_TXT_PREFERRED_LANGUAGES`); its `Expires` is always 180 days ahead. Every image the pipeline builds now carries an SBOM and provenance in the registry (`docker buildx imagetools inspect <image> --format '{{json .SBOM}}'`) (#250). [034378d](https://github.com/components-web-app/components-web-app/commit/034378ddb436a7f62daf96cca0db3a7d12e837b8)
 
