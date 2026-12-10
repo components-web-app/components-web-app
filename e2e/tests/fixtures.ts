@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto'
 import { expect, test as base, type Page } from '@playwright/test'
 
 // Statuses that mean the front end and API disagree about a write (method, Accept or Content-Type).
@@ -41,15 +42,45 @@ export const adminPassword = () => {
   return password
 }
 
+// RFC 6238 with the bundle's settings: SHA-1, 6 digits, 30 s steps.
+export function totpCode(secret: string, step: number) {
+  let bits = ''
+  for (const char of secret.replace(/=+$/, '')) {
+    const value = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(char)
+    if (value < 0) throw new Error('The authenticator key is not base32')
+    bits += value.toString(2).padStart(5, '0')
+  }
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map(byte => Number.parseInt(byte, 2)))
+  const counter = Buffer.alloc(8)
+  counter.writeBigUInt64BE(BigInt(step))
+  const hmac = createHmac('sha1', key).update(counter).digest()
+  const offset = (hmac.at(-1) ?? 0) & 0x0F
+  return String((hmac.readUInt32BE(offset) & 0x7FFFFFFF) % 1_000_000).padStart(6, '0')
+}
+
+// The admin's authenticator, set up by run.sh (#251). The API takes each 30 s step once, within one step either side of now.
+let lastStep = Number(process.env.E2E_ADMIN_TOTP_STEP ?? 0)
+async function nextAdminCode() {
+  const secret = process.env.E2E_ADMIN_TOTP_SECRET
+  if (!secret) throw new Error('E2E_ADMIN_TOTP_SECRET is not set')
+  const step = Math.max(lastStep + 1, Math.floor(Date.now() / 30_000) - 1)
+  const wait = (step - 1) * 30_000 - Date.now()
+  if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait + 1_000))
+  lastStep = step
+  return totpCode(secret, step)
+}
+
 export async function logIn(page: Page) {
   await page.goto('/login')
   // Before hydration the form submits natively and reloads /login.
   await isHydrated(page)
   await page.getByLabel('Username or Email').fill('admin')
   await page.getByLabel('Password', { exact: true }).fill(adminPassword())
+  await page.getByRole('button', { name: 'Sign In' }).click()
+  await page.getByLabel('Authentication code').fill(await nextAdminCode())
   await Promise.all([
     page.waitForURL(url => !url.pathname.startsWith('/login')),
-    page.getByRole('button', { name: 'Sign In' }).click(),
+    page.getByRole('button', { name: 'Verify' }).click(),
   ])
   await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible()
 }

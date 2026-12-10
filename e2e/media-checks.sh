@@ -1,6 +1,6 @@
 #!/bin/sh
-# Media acceptance (#211). e2e/run.sh runs it in the php container (`sh -s`), with ADMIN_PASSWORD in the environment.
-# `upload`: an admin uploads a PNG; checks the original and its WebP variants are served, then prints their URLs.
+# Media acceptance (#211). e2e/run.sh runs it in the php container (`sh -s`), after admin-two-factor.sh signed the admin in.
+# `upload`: the admin uploads a PNG; checks the original and its WebP variants are served, then prints their URLs.
 # `served <url>...`: checks each URL still answers 200 (run.sh recreates php in between).
 set -eu
 
@@ -14,10 +14,9 @@ case "${1:-}" in
   upload)
     work=$(mktemp -d)
     php -r '$i = imagecreatetruecolor(1600, 1200); imagefill($i, 0, 0, imagecolorallocate($i, 200, 30, 30)); imagepng($i, $argv[1]);' "$work/media.png"
-    code=$(curl -sk -c "$work/jar" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
-      -d "{\"username\":\"admin\",\"password\":\"$ADMIN_PASSWORD\"}" https://localhost/_api/login)
-    [ "$code" = 204 ] || { fail "admin login answered $code"; exit 1; }
-    curl -sk -b "$work/jar" -o "$work/image.json" -H 'Accept: application/ld+json' -F "file=@$work/media.png;type=image/png" \
+    # The admin's session from admin-two-factor.sh (#251).
+    [ -s /tmp/cwa-e2e-admin.jar ] || { fail "no admin session: run admin-two-factor.sh first"; exit 1; }
+    curl -sk -b /tmp/cwa-e2e-admin.jar -o "$work/image.json" -H 'Accept: application/ld+json' -F "file=@$work/media.png;type=image/png" \
       https://localhost/_api/component/images/upload
     # The upload's response lists the original and each filter's variant (generated on this first read).
     urls=$(grep -o '"contentUrl":"http[^"]*"' "$work/image.json" | sed 's/^"contentUrl":"//; s/"$//; s#\\/#/#g')

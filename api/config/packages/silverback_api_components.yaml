@@ -43,6 +43,9 @@ silverback_api_components:
             recipients: '%env(string:default::MAILER_EMAIL)%'
     # The visitor's address for sign-in and two-factor limits, never a Cloudflare edge's (#225, #251).
     client_address_resolver: App\Http\VisitorAddressResolver
+    # TWO_FACTOR_ENFORCED=false lifts the bundle's two-factor requirement for admins (dev, demo sites; #251).
+    two_factor:
+        enforce_required_roles: '%env(bool:TWO_FACTOR_ENFORCED)%'
     # Admins' assistants sign in with OAuth and work with that admin's permissions (#251).
     mcp:
         enabled: true

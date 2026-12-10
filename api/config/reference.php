@@ -1978,6 +1978,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     two_factor?: array{
  *         required_roles?: list<scalar|Param|null>,
+ *         enforce_required_roles?: bool|Param, // Whether `required_roles` applies. False requires two-factor sign-in of nobody, whatever `required_roles` says; read at run time, so an environment variable can switch it, such as for a demo site. // Default: true
  *         trusted_device?: bool|array{ // Lets a user skip the second factor on a browser they choose to trust, until the lifetime ends or their password or two-factor settings change.
  *             enabled?: bool|Param, // Default: true
  *             lifetime_days?: int|Param, // Default: 30
@@ -2057,7 +2058,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     user?: array{
  *         class_name?: scalar|Param|null,
  *         password_policy?: array{
- *             min_length?: int|Param, // The fewest characters a new password may have, from 8 to 4096. // Default: 12
+ *             min_length?: int|Param, // The fewest characters a new password may have, from 8 to 4096; 15 by default, the NIST SP 800-63B-4 minimum for a password that is the only factor. Only a password being set is checked, so a stored shorter password still signs in. // Default: 15
  *             not_compromised?: bool|Param, // Refuse a new password found in a data breach (Have I Been Pwned). Only the first five characters of its SHA-1 hash leave the server; an unreachable service lets the password through. // Default: true
  *         },
  *         login_throttling?: array{ // Refuse a password sign-in after too many wrong passwords for one user from one network, or from one network for any username, in 15 minutes, counted in the database.

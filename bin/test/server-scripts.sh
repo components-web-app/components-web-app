@@ -53,9 +53,13 @@ else
   fail "first deploy: $(tail -n 40 "$log")"; exit 1
 fi
 [ "$(site /)" = 200 ] && pass "the home page answers 200" || fail "the home page answered $(site /)"
-code=$(c exec -T php curl -sk -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+# The password is accepted and, as admins need two-factor sign-in, the admin is asked to set it up (#251).
+login=$(c exec -T php curl -sk -w ' %{http_code}' -H 'Content-Type: application/json' \
   -d "{\"username\":\"admin\",\"password\":\"$admin_password\"}" https://localhost/_api/login)
-[ "$code" = 204 ] && pass "the admin from init signs in" || fail "admin login answered $code"
+case "$login" in
+  *two_factor_enrolment_required*" 403") pass "the admin from init signs in and is asked to set up two-factor" ;;
+  *) fail "admin login answered ${login##* }" ;;
+esac
 
 # 3. A backup, then a file it doesn't have; the restore takes the file away again.
 server sh bin/server/backup.sh > "$log" 2>&1 && ls "$backups"/*-database.dump "$backups"/*-media.tar.gz >/dev/null 2>&1 \

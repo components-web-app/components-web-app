@@ -58,7 +58,10 @@ The stack publishes no ports, so it runs beside the dev stack.
   where the markup gives nothing better, and say why in a comment.
 - The template's tests assume only what every project has: the admin user and the pages the sitemap lists, never
   the sample content (#177). Your own specs can test your site's pages and content.
-- `logIn(page)` signs in as the admin. The password is generated per run and loaded with the fixtures.
+- `logIn(page)` signs in as the admin. The password is generated per run and loaded with the fixtures. Admins need
+  two-factor sign-in, so `run.sh` sets up the admin's authenticator first (`admin-two-factor.sh`) and passes its key to
+  the tests, and `logIn` enters a code. The API takes each 30-second code once, so a fourth sign-in within about a
+  minute waits for the next code: that is the one timed wait.
 - Tests share one database and run one at a time. A test that edits content uses its own unique text.
 - `check-all-ran.mjs` fails the run unless every listed test ran and passed.
 - Every Playwright call and every helper that returns a promise is awaited, and assertions use the retrying form

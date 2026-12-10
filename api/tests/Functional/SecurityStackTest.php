@@ -56,13 +56,33 @@ class SecurityStackTest extends FunctionalTestCase
 
     public function test_the_fixture_admin_signs_in_with_a_password_while_two_factor_is_off(): void
     {
-        $manager = self::getContainer()->get('doctrine')->getManager();
-        \assert($manager instanceof EntityManagerInterface);
-        self::getContainer()->get(UsersFixture::class)->load($manager);
+        $this->loadAdmin();
 
         $this->request('POST', '/_api/login', ['json' => ['username' => 'admin', 'password' => 'admin']]);
 
         self::assertResponseStatusCodeSame(204);
+    }
+
+    public function test_the_fixture_admin_is_asked_to_enrol_while_two_factor_is_enforced(): void
+    {
+        $this->loadAdmin();
+        $_SERVER['TWO_FACTOR_ENFORCED'] = $_ENV['TWO_FACTOR_ENFORCED'] = 'true';
+        try {
+            static::ensureKernelShutdown();
+            $response = $this->request('POST', '/_api/login', ['json' => ['username' => 'admin', 'password' => 'admin']]);
+        } finally {
+            $_SERVER['TWO_FACTOR_ENFORCED'] = $_ENV['TWO_FACTOR_ENFORCED'] = 'false';
+        }
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringContainsString('two_factor_enrolment_required', $response->getContent(false));
+    }
+
+    private function loadAdmin(): void
+    {
+        $manager = self::getContainer()->get('doctrine')->getManager();
+        \assert($manager instanceof EntityManagerInterface);
+        self::getContainer()->get(UsersFixture::class)->load($manager);
     }
 
     /** @param array<string, mixed> $options */

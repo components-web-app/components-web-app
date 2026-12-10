@@ -89,9 +89,13 @@ if compose exec -T app wget -q -T 3 -O /dev/null http://php:2019/config/ 2>/dev/
   exit 1
 fi
 echo "  ok: port 2019 unreachable from the app container"
+# Admins need two-factor sign-in (#251): the admin sets up an authenticator; the tests get its key and the step it used.
+totp=$(compose exec -T -e ADMIN_PASSWORD="$ADMIN_PASSWORD" php sh -s < admin-two-factor.sh)
+E2E_ADMIN_TOTP_SECRET=${totp% *} E2E_ADMIN_TOTP_STEP=${totp#* }
+export E2E_ADMIN_TOTP_SECRET E2E_ADMIN_TOTP_STEP
 # An upload and its WebP variants are served, and still are after php is recreated (#211); skipped without an Image component.
 if compose exec -T php test -f src/Entity/Image.php; then
-  media=$(compose exec -T -e ADMIN_PASSWORD="$ADMIN_PASSWORD" php sh -s upload < media-checks.sh)
+  media=$(compose exec -T php sh -s upload < media-checks.sh)
   compose up -d --no-build --no-deps --force-recreate --wait --wait-timeout 300 php
   # shellcheck disable=SC2086
   compose exec -T php sh -s served $media < media-checks.sh

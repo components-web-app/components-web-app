@@ -22,6 +22,8 @@ services:
       XDEBUG_MODE: "${XDEBUG_MODE:-off}"
       # Dev emails go to Mailpit, http://localhost:8025 (#206); MAILER_DSN in the root .env overrides it.
       MAILER_DSN: ${MAILER_DSN:-smtp://mailpit:1025}
+      # Dev's admin/admin signs in without two-factor; TWO_FACTOR_ENFORCED=true in the root .env tries it (#251).
+      TWO_FACTOR_ENFORCED: ${TWO_FACTOR_ENFORCED:-false}
       # CADDY_GLOBAL_CONFIG: "local_certs"
     extra_hosts:
       # Ensure that host.docker.internal is correctly defined on Linux

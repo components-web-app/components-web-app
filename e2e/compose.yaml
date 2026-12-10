@@ -50,5 +50,8 @@ services:
     environment:
       E2E_BASE_URL: https://localhost
       E2E_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?}
+      # Set by run.sh after the stack is up, so not required here (#251).
+      E2E_ADMIN_TOTP_SECRET: ${E2E_ADMIN_TOTP_SECRET:-}
+      E2E_ADMIN_TOTP_STEP: ${E2E_ADMIN_TOTP_STEP:-}
       E2E_MAILPIT_URL: http://mailpit:8025
       CI: ${CI:-}
