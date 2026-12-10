@@ -44,6 +44,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "cwa.serviceAccountName" . }}
+      automountServiceAccountToken: false
       {{- if include "cwa.scaled" . }}
       # One API pod per node where possible, so losing a node never takes them all (#85).
       topologySpreadConstraints:

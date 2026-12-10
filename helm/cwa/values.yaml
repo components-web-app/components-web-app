@@ -72,6 +72,19 @@ php:
   warmHttpCacheMaxTime: 60
 
 pwa:
+  # Node runs as the image's nuxtjs user (1001) on port 3000, with a read-only root and /tmp in memory.
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 1001
+    fsGroup: 1001
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: [ALL]
   # Both default to the in-cluster service (configmap.yaml). Leave apiUrl unset, or SSR hairpins through the load
   # balancer; k8s.sh sets apiUrlBrowser to the public URL.
   apiUrl: ~
@@ -185,11 +198,22 @@ serviceAccount:
 
 podAnnotations: {}
 
-podSecurityContext: {}
-  # fsGroup: 2000
+# Every pod that runs the php image (API, Mercure hub, CronJobs, database Jobs): www-data (33), never root.
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 33
+  runAsGroup: 33
+  fsGroup: 33
+  seccompProfile:
+    type: RuntimeDefault
 
-securityContext: {}
-  # e.g. capabilities.drop [ALL], readOnlyRootFilesystem: true, runAsNonRoot: true, runAsUser: 1000
+# Caddy listens on 80 as www-data through the binary's file capability, so NET_BIND_SERVICE is the one added back.
+# Not readOnlyRootFilesystem: Symfony's cache pools under var/cache and Caddy's /data and /config are written at run time.
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+    add: [NET_BIND_SERVICE]
 
 service:
   type: ClusterIP

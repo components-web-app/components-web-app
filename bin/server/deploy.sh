@@ -57,6 +57,10 @@ if [ "${pending:-0}" -gt 0 ]; then
   sh bin/server/backup.sh
 fi
 
+# php runs as www-data: hand it the volumes an earlier, root-run image created (a no-op once they're its own).
+echo "➡️ Checking the API's volumes belong to its user..."
+c run --rm --no-deps -T -u 0 --entrypoint chown php -R www-data:www-data /data /config /app/public/uploads
+
 # The front end first, so no old-build SSR renders into the new API's cache (#71); php migrates as it starts (#85).
 echo "➡️ Starting the front end, then the API..."
 c up -d --wait --no-build --no-deps app

@@ -194,3 +194,10 @@ RUN set -eux; \
 	composer dump-env prod; \
 	composer run-script --no-dev post-install-cmd; \
 	chmod +x bin/console; sync;
+
+# Runs as www-data, never root: it owns only what it writes (var/, local uploads, Caddy's data and config). The binary's
+# cap_net_bind_service lets it listen on 80 and 443; Kubernetes adds back only that capability.
+RUN set -eux; \
+	mkdir -p var/database public/uploads /data/caddy /config/caddy; \
+	chown -R www-data:www-data var public/uploads /data /config
+USER www-data

@@ -106,7 +106,11 @@ build app:
       - $CWA_CI_BUILD_DISABLED == "true"
 
 unit tests:
-  image: $CI_REGISTRY_IMAGE/php:$CI_COMMIT_REF_SLUG
+  # The image runs as www-data; the tests write the image's own paths (/etc/caddy, vendor/), so they run as root.
+  image:
+    name: $CI_REGISTRY_IMAGE/php:$CI_COMMIT_REF_SLUG
+    docker:
+      user: root
   stage: test
   # For souin-redis-shared-purge.sh (#85), at redis:6379.
   services:
@@ -151,7 +155,11 @@ unit tests:
 
 functional tests:
   stage: test
-  image: $CI_REGISTRY_IMAGE/php:$CI_COMMIT_REF_SLUG
+  # The image runs as www-data; the tests write the image's own paths (/etc/caddy, vendor/), so they run as root.
+  image:
+    name: $CI_REGISTRY_IMAGE/php:$CI_COMMIT_REF_SLUG
+    docker:
+      user: root
   variables:
     POSTGRES_USER: runner
     POSTGRES_PASSWORD: "password"

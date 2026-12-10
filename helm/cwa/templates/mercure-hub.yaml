@@ -32,10 +32,15 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      automountServiceAccountToken: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
       containers:
         - name: mercure
           image: "{{ .Values.php.image.repository }}:{{ .Values.php.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.php.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
           # Not the entrypoint: the hub needs no database and must never migrate.
           command: ["frankenphp", "run", "--config", "/etc/caddy/mercure-hub.Caddyfile", "--adapter", "caddyfile"]
           env:

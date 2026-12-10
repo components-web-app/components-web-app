@@ -33,6 +33,7 @@ spec:
         {{- toYaml . | nindent 8 }}
       {{- end }}
       serviceAccountName: {{ include "cwa.serviceAccountName" . }}
+      automountServiceAccountToken: false
       topologySpreadConstraints:
         - maxSkew: 1
           topologyKey: kubernetes.io/hostname
@@ -41,11 +42,11 @@ spec:
             matchLabels:
               {{- include "cwa.selectorLabelsPWA" . | nindent 14 }}
       securityContext:
-        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+        {{- toYaml .Values.pwa.podSecurityContext | nindent 8 }}
       containers:
         - name: {{ .Chart.Name }}-pwa
           securityContext:
-            {{- toYaml .Values.securityContext | nindent 12 }}
+            {{- toYaml .Values.pwa.securityContext | nindent 12 }}
           image: "{{ .Values.pwa.image.repository }}:{{ .Values.pwa.image.tag | default .Chart.AppVersion }}"
           imagePullPolicy: {{ .Values.pwa.image.pullPolicy }}
           env:
@@ -101,8 +102,17 @@ spec:
             httpGet:
               path: /_cwa/healthcheck
               port: http
+          # The root filesystem is read-only; Node and the OG image renderer write only to /tmp.
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           resources:
             {{- toYaml .Values.pwa.resources | nindent 12 }}
+      volumes:
+        - name: tmp
+          emptyDir:
+            medium: Memory
+            sizeLimit: 64Mi
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
