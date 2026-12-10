@@ -84,6 +84,18 @@ Create the name of the service account to use
 {{- end }}
 
 {{/*
+The service account of the pods that touch media: with php.gcloud.serviceAccount, one of their own bound to it through
+Workload Identity, so no other pod can act as that Google account.
+*/}}
+{{- define "cwa.mediaServiceAccountName" -}}
+{{- if .Values.php.gcloud.serviceAccount }}
+{{- printf "%s-media" (include "cwa.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- else }}
+{{- include "cwa.serviceAccountName" . }}
+{{- end }}
+{{- end }}
+
+{{/*
 The API's HPA only when it can scale: at maxReplicas 1 it can't act and shows memory over target for good (#172).
 */}}
 {{- define "cwa.hpaEnabled" -}}

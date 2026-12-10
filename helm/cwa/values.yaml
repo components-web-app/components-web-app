@@ -10,6 +10,9 @@ php:
     email: admin@example.com
   gcloud:
     jsonKey: "my-dummy-very-long-json-key-placeholder-value"
+    # Workload Identity instead of jsonKey: the Google service account (email) media access runs as. The pods that touch
+    # media get their own Kubernetes service account, annotated for it.
+    serviceAccount: ""
     bucket: "no-gcloud-bucket"
     # Public base URL for media, with a trailing slash. Empty falls back to https://storage.googleapis.com/<bucket>/ (#68).
     publicUrl: ""

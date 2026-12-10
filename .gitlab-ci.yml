@@ -140,6 +140,7 @@ unit tests:
     - cd "$CI_PROJECT_DIR" && sh bin/test/tls-secret-name.sh
     - cd "$CI_PROJECT_DIR" && sh bin/test/deploy-passwords.sh
     - cd "$CI_PROJECT_DIR" && sh bin/test/patch-run.sh
+    - cd "$CI_PROJECT_DIR" && sh bin/test/media-credentials.sh
   artifacts:
     reports:
       junit: api/build/logs/phpunit/junit.xml

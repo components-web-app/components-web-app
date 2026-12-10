@@ -189,6 +189,8 @@ jobs:
         run: sh bin/test/deploy-passwords.sh
       - name: Check patch runs rebuild only production's commit
         run: sh bin/test/patch-run.sh
+      - name: Check media credentials are Workload Identity or a key, never both
+        run: sh bin/test/media-credentials.sh
 
   # compose.prod.yaml renders with every required value and refuses without each one (#207). Only the compose CLI.
   compose-config:

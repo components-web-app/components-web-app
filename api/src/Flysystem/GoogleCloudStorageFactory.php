@@ -14,18 +14,24 @@ class GoogleCloudStorageFactory
 
     public function __invoke(): GoogleCloudStorageAdapter
     {
-        $clientOptions = [
-            'projectId' => $this->keyFile['project_id'] ?? null,
-            'keyFile'   => $this->keyFile,
-        ];
-        // An emulator takes no credentials (#157).
-        if ('' !== $this->apiEndpoint) {
-            $clientOptions = ['projectId' => 'test', 'apiEndpoint' => $this->apiEndpoint, 'credentialsFetcher' => new InsecureCredentials()];
-        }
-
-        $storageClient = new StorageClient($clientOptions);
+        $storageClient = new StorageClient($this->clientOptions());
         $bucket = $storageClient->bucket($this->bucket);
 
         return new GoogleCloudStorageAdapter(bucket: $bucket, prefix: $this->pathPrefix, visibilityHandler: new UniformBucketLevelAccessVisibility());
+    }
+
+    /** @return array<string, mixed> */
+    public function clientOptions(): array
+    {
+        // An emulator takes no credentials (#157).
+        if ('' !== $this->apiEndpoint) {
+            return ['projectId' => 'test', 'apiEndpoint' => $this->apiEndpoint, 'credentialsFetcher' => new InsecureCredentials()];
+        }
+        // No key: Application Default Credentials, i.e. the pod's Workload Identity on GKE.
+        if ([] === $this->keyFile) {
+            return [];
+        }
+
+        return ['projectId' => $this->keyFile['project_id'] ?? null, 'keyFile' => $this->keyFile];
     }
 }

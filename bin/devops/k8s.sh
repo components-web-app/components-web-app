@@ -242,6 +242,23 @@ reuse_image() {
 # The image label holding the inputs hash.
 IMAGE_INPUTS_LABEL=rocks.cwa.ci.inputs
 
+# Media credentials: Workload Identity (CWA_CI_GCLOUD_SERVICE_ACCOUNT, a Google service account's email) or a key
+# (GCLOUD_JSON), never both, so a leftover key can't quietly stay in use.
+gcloud_credentials() {
+  local account="${CWA_CI_GCLOUD_SERVICE_ACCOUNT:-}"
+  [ -n "$account" ] || return 0
+  case "$account" in
+    *[!a-z0-9.@-]*|*@*@*) echo "❌ CWA_CI_GCLOUD_SERVICE_ACCOUNT '$account' is not a service account email." >&2; return 1 ;;
+    ?*@?*.iam.gserviceaccount.com) ;;
+    *) echo "❌ CWA_CI_GCLOUD_SERVICE_ACCOUNT '$account' is not a service account email (…@<project>.iam.gserviceaccount.com)." >&2; return 1 ;;
+  esac
+  case "${GCLOUD_JSON:-}" in
+    ""|"{}") ;;
+    *) echo "❌ Both CWA_CI_GCLOUD_SERVICE_ACCOUNT and GCLOUD_JSON are set: delete the GCLOUD_JSON variable (and its key in Google Cloud) to use Workload Identity." >&2; return 1 ;;
+  esac
+  echo "Media access: Workload Identity as $account"
+}
+
 # A patch run: the deployments service rebuilding production's commit for OS and runtime fixes (CWA_CI_PATCH_RUN).
 patch_run() { [ "${CWA_CI_PATCH_RUN:-}" = "true" ]; }
 
@@ -1402,6 +1419,7 @@ deploy() {
   if [ -n "${CADDY_CACHE_EXTRA_CONFIG:-}" ]; then
     CADDY_CACHE_EXTRA_CONFIG_B64=$(printf '%s\n' "$CADDY_CACHE_EXTRA_CONFIG" | base64 | tr -d '\n')
   fi
+  gcloud_credentials || return 1
   GCLOUD_JSON="${GCLOUD_JSON:-"{}"}"
   GCLOUD_JSON_B64=$(echo "$GCLOUD_JSON" | base64 | tr -d '\n')
   NUXT_PUBLIC_CWA_API_URL_BROWSER="https://${DOMAIN}/_api"
@@ -1475,6 +1493,7 @@ php:
     email: ${ADMIN_EMAIL:-"admin@example.com"}
   gcloud:
     jsonKey: ${GCLOUD_JSON_B64:-"my-dummy-very-long-json-key-placeholder-value"}
+    serviceAccount: "${CWA_CI_GCLOUD_SERVICE_ACCOUNT:-}"
     bucket: ${GCLOUD_BUCKET:-"no-gcloud-bucket"}
     publicUrl: "${GCLOUD_PUBLIC_URL:-}"
     pathPrefix: "${gcloud_prefix}"
