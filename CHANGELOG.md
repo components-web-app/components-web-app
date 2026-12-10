@@ -6,6 +6,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.65](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.65) - 2026-12-10
+
 ### Upgrade notes
 
 - GitLab's `production` job uses `rules` instead of `only`/`except` (still manual, still skipped by `CWA_CI_SERVER_HOST` and `CWA_CI_PRODUCTION_DISABLED`). A project that extends or overrides it changes its `only`/`except` to `rules`. [762c5c1](https://github.com/components-web-app/components-web-app/commit/762c5c107332d19dc289925d57fc3476287273ee)
@@ -35,7 +37,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Security
 
-- API Platform 5.0.13, for four `api-platform/core` advisories fixed in 5.0.11 (including GHSA-mwm2-5rwq-3pc8 and GHSA-74mw-9v8j-74g2). `api/composer.json` accepts two older advisories whose Packagist ranges wrongly match every version (GitHub lists them for 2.x and 3.x only). Take `api/composer.json` and `composer.lock` together. [f7f44b7](https://github.com/components-web-app/components-web-app/commit/f7f44b700b95889bc8e0b22cb13b1187a69cac91)
+- API Platform 5.0.13, for two `api-platform/core` advisories fixed in 5.0.11 (GHSA-mwm2-5rwq-3pc8, high, and GHSA-74mw-9v8j-74g2, medium). `api/composer.json` accepts two older advisories whose Packagist ranges wrongly match every version (GitHub lists them for 2.x and 3.x only). Take `api/composer.json` and `composer.lock` together. [f7f44b7](https://github.com/components-web-app/components-web-app/commit/f7f44b700b95889bc8e0b22cb13b1187a69cac91)
 - The template's own pods run as non-root with no extra capabilities, and no pod mounts a service-account token. [9d7e2bc](https://github.com/components-web-app/components-web-app/commit/9d7e2bc0025982796e9786e8f99f894eba5610b3)
 - Stricter response headers for uploaded files served by the API. [b02b6d8](https://github.com/components-web-app/components-web-app/commit/b02b6d804fec05542a6e94ca494d5e15987d1c79)
 - Each site gets its own generated admin and database passwords when none is set. [f5be8a3](https://github.com/components-web-app/components-web-app/commit/f5be8a3f5cb3ffe712ce3d946e520b71efab34f1)
@@ -44,6 +46,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 - `SECURITY.md` now states the support period: each major version gets security fixes for three years from its first stable release; until 2.0.0, only the latest prerelease. [3a8fb5c](https://github.com/components-web-app/components-web-app/commit/3a8fb5c8403c853747b74b41a389a2037e1ee8d7)
 - Every response now carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'self'` with `X-Frame-Options: SAMEORIGIN`, and HSTS (`max-age=31536000`; before, only ingress-nginx sent it, so single-server sites had none). Each is a setting (`CADDY_REFERRER_POLICY`, `CADDY_HSTS`, `CADDY_FRAME_ANCESTORS`); an empty value turns it off. `CADDY_CSP` and `CADDY_CSP_REPORT_ONLY` add a site's own policy (#249). [fe06df3](https://github.com/components-web-app/components-web-app/commit/fe06df361da3f36f1a4df952099ecf53b18e4f88)
 - `/.well-known/security.txt` (RFC 9116), once a site sets `NUXT_SECURITY_TXT_CONTACT` (and optionally `NUXT_SECURITY_TXT_POLICY`, `NUXT_SECURITY_TXT_PREFERRED_LANGUAGES`); its `Expires` is always 180 days ahead. Every image the pipeline builds now carries an SBOM and provenance in the registry (`docker buildx imagetools inspect <image> --format '{{json .SBOM}}'`) (#250). [034378d](https://github.com/components-web-app/components-web-app/commit/034378ddb436a7f62daf96cca0db3a7d12e837b8)
+- No other new advisories: `pnpm audit` is clean. Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`).
 
 ## [2.0.0-alpha.64](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.64) - 2026-12-09
 
