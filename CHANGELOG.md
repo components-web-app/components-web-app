@@ -10,6 +10,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - Bundle 2.0.0-alpha.55 writes uploads and image variants to Cloud Storage with a content disposition: inline for PNG, JPEG, GIF, WebP, AVIF and HEIC, a download for anything else. Files stored before it keep their old metadata until you run `bin/console silverback:api-components:stored-files:set-metadata` once after the deploy (`--dry-run` first). On Kubernetes run it in a console Job, not the API pod: `run_console_job production silverback:api-components:stored-files:set-metadata` from a shell with `bin/devops/k8s.sh` sourced. On a single server run it with `docker compose exec php`. It rewrites every object, so it takes a while on a large bucket. It's only needed with `MEDIA_STORAGE=gcloud`, and the bundle removes the command in a later release. A media host on your own site still needs `Content-Security-Policy: sandbox` at the edge. [7f8c192](https://github.com/components-web-app/components-web-app/commit/7f8c192b562d4369f23c7b5b1aaa8bf2919cf58d)
 
+### Changed
+
+- Bundle 2.0.0-alpha.56: restoring an earlier version from the change history says that earlier files aren't kept, and an invalid `publishedAt` is a 422. No migration. [eeb1449](https://github.com/components-web-app/components-web-app/commit/eeb144992269d87229046dec53a849f96cfb351f)
+
 ### Fixed
 
 - The Caddy tests in the unit-tests job wait for their server to exit, so the next test can open Mercure's database (an occasional "already open" failure). [4c98647](https://github.com/components-web-app/components-web-app/commit/4c986478271ba862dc65bd2f00355cab57391410)
