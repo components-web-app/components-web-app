@@ -362,16 +362,16 @@
         },
         {
             "name": "components-web-app/api-components-bundle",
-            "version": "2.0.0-alpha.56",
+            "version": "2.0.0-alpha.58",
             "source": {
                 "type": "git",
                 "url": "https://github.com/components-web-app/api-components-bundle.git",
-                "reference": "4877146c4a0e6513a2dbd0590e5a92ae7a96e19b"
+                "reference": "a5bab421944e0ab0f2a6e023d7e762f8bfbdecac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/4877146c4a0e6513a2dbd0590e5a92ae7a96e19b",
-                "reference": "4877146c4a0e6513a2dbd0590e5a92ae7a96e19b",
+                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/a5bab421944e0ab0f2a6e023d7e762f8bfbdecac",
+                "reference": "a5bab421944e0ab0f2a6e023d7e762f8bfbdecac",
                 "shasum": ""
             },
             "require": {
@@ -406,6 +406,7 @@
                 "symfony/expression-language": "^7.4.21 || ^8.1.9",
                 "symfony/form": "^7.4 || ^8.1",
                 "symfony/framework-bundle": "^7.4 || ^8.1",
+                "symfony/html-sanitizer": "^7.4 || ^8.1",
                 "symfony/http-client": "^7.4 || ^8.1",
                 "symfony/mailer": "^7.4 || ^8.1",
                 "symfony/mercure": "^0.8 || ^0.9 || ^0.10",
@@ -448,7 +449,6 @@
                 "roave/security-advisories": "dev-master",
                 "symfony/browser-kit": "^7.4 || ^8.1",
                 "symfony/dotenv": "^7.4 || ^8.1",
-                "symfony/html-sanitizer": "^7.4 || ^8.1",
                 "symfony/maker-bundle": "^1.68",
                 "symfony/mcp-bundle": "^0.15",
                 "symfony/messenger": "^7.4 || ^8.1",
@@ -467,7 +467,6 @@
                 "league/oauth2-server": "For assistants to sign in to the experimental MCP tools (silverback_api_components.mcp.sign_in), ^9.5",
                 "mcp/sdk": "For the experimental MCP tools (silverback_api_components.mcp), ^0.9",
                 "nyholm/psr7": "For the experimental MCP tools, or another PSR-17 implementation",
-                "symfony/html-sanitizer": "For the experimental MCP tools",
                 "symfony/mcp-bundle": "For the experimental MCP tools, ^0.15",
                 "symfony/object-mapper": "For the experimental MCP tools"
             },
@@ -502,10 +501,10 @@
             "homepage": "https://cwa.rocks",
             "support": {
                 "issues": "https://github.com/components-web-app/api-components-bundle/issues",
-                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-alpha.56"
+                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-alpha.58"
             },
-            "time": "2026-12-10T12:16:03+00:00",
-            "published-time": "2026-12-10T12:16:08+00:00"
+            "time": "2026-12-10T18:19:23+00:00",
+            "published-time": "2026-12-10T18:19:36+00:00"
         },
         {
             "name": "composer/semver",
