@@ -98,6 +98,12 @@
             "composer/package-versions-deprecated": true,
             "symfony/flex": true,
             "symfony/runtime": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-jms4-fggn-5mmn": "Packagist's range (>v3.3.8) covers every later version; GHSA-7mxx-3cgm-xxv3 affects api-platform/core 3.3.8 to 3.3.14 only (fixed in 3.3.15), and the template has no GraphQL.",
+                "PKSA-dsd6-6541-26zs": "Packagist's range covers every version; GHSA-vr2x-7687-h6qv affects api-platform/core 2.6 to 3.1.2 only (fixed in 2.7.10, 3.0.12 and 3.1.3)."
+            }
         }
     },
     "scripts": {
