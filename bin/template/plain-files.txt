@@ -8,9 +8,11 @@ api/config/packages/dev/web_profiler.yaml
 api/config/packages/doctrine.yaml
 api/config/packages/doctrine_migrations.yaml
 api/config/packages/framework.yaml
+api/config/packages/http_discovery.yaml
 api/config/packages/lexik_jwt_authentication.yaml
 api/config/packages/liip_imagine.yaml
 api/config/packages/mailer.yaml
+api/config/packages/mcp.yaml
 api/config/packages/mercure.yaml
 api/config/packages/nelmio_cors.yaml
 api/config/packages/prod/api_platform.yaml
@@ -33,6 +35,7 @@ api/config/routes/attributes.yaml
 api/config/routes/dev/framework.yaml
 api/config/routes/dev/twig.yaml
 api/config/routes/dev/web_profiler.yaml
+api/config/routes/mcp.yaml
 api/config/routes/silverback_api_components.yaml
 api/config/serializer/Route.yaml
 api/migrations/Version20260620002745.php
@@ -54,6 +57,7 @@ api/migrations/Version20261022192418.php
 api/migrations/Version20261125110101.php
 api/migrations/Version20261127221141.php
 api/migrations/Version20261208101620.php
+api/migrations/Version20261210001138.php
 api/src/DataFixtures/AppScaffold.php
 api/src/DataFixtures/ScaffoldInterface.php
 api/src/DataFixtures/UsersFixture.php
