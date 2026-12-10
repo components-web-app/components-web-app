@@ -19,4 +19,5 @@ return [
     Silverback\ApiComponentsBundle\SilverbackApiComponentsBundle::class => ['all' => true],
     Liip\ImagineBundle\LiipImagineBundle::class => ['all' => true],
     Symfony\Bundle\DebugBundle\DebugBundle::class => ['dev' => true],
+    Symfony\AI\McpBundle\McpBundle::class => ['all' => true],
 ];

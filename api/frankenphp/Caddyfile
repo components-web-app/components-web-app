@@ -279,6 +279,8 @@ http://127.0.0.1:2080 {
                     !{path}.startsWith("/_api/logout") &&
                     !{path}.startsWith("/_api/me") &&
                     !{path}.startsWith("/_api/_/health") &&
+                    !{path}.startsWith("/_api/mcp") &&
+                    !{path}.startsWith("/_api/_/assistant_") &&
                     {file.ext} != ".pdf"
                 ) ||
                 (
@@ -349,7 +351,8 @@ http://127.0.0.1:2080 {
     }
 
     @api_handle expression `
-        {path}.startsWith("/_api") || {path}.startsWith("/bundles/")
+        {path}.startsWith("/_api") || {path}.startsWith("/bundles/") ||
+        {path}.startsWith("/.well-known/oauth-protected-resource") || {path}.startsWith("/.well-known/oauth-authorization-server")
     `
 
     # Scaled mode (#85): subscribers reach the hub's own pod through php, so the ingress and TLS stay as they are.

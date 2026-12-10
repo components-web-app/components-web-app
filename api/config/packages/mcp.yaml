@@ -1,0 +1,7 @@
+# The bundle defines the `cwa` server at /_api/mcp; no `default` server, which would expose every tool without the sign-in (#251).
+mcp:
+  servers:
+    cwa:
+      http:
+        # The SDK allows only localhost otherwise; the assistant calls the site's own host.
+        allowed_hosts: ['%env(BROWSER_SERVER_NAME)%']

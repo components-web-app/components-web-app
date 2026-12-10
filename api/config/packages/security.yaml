@@ -28,6 +28,12 @@ security:
         check_path: /_api/login
         success_handler: lexik_jwt_authentication.handler.authentication_success
         failure_handler: lexik_jwt_authentication.handler.authentication_failure
+    # Assistants' OAuth tokens, before `main` (#251).
+    assistant:
+      pattern: ^/_api/mcp$
+      stateless: true
+      provider: database
+      custom_authenticators: [silverback.api_components.mcp.sign_in.authenticator]
     main:
       pattern:   ^/
       stateless: true
@@ -38,6 +44,10 @@ security:
       # No impersonation (switch_user) until the audit log records both users: a site opting in takes that risk.
   access_control:
     - { path: ^/_api/token/refresh, roles: PUBLIC_ACCESS }
+    - { path: ^/_api/_/assistant_oauth/token$, roles: PUBLIC_ACCESS, methods: [POST] }
+    - { path: ^/_api/_/assistant_oauth/authorize$, roles: PUBLIC_ACCESS, methods: [GET] }
+    # Two-factor sign-in runs before the login is complete; the bundle checks each /2fa action itself.
+    - { path: ^/_api/2fa/, roles: PUBLIC_ACCESS, methods: [POST] }
     # The rules below prevent anonymous users from making changes to your API resources while allowing form submissions and email requests
     - { path: ^/_api/component/forms/(.*)/submit, roles: PUBLIC_ACCESS, methods: [POST, PATCH] }
     - { path: ^/_api/(password/reset/request|resend-verify-email|resend-verify-new-email)/, roles: PUBLIC_ACCESS, methods: [POST] }

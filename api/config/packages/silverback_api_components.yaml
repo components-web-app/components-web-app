@@ -41,3 +41,11 @@ silverback_api_components:
     orphaned_resources:
         notify:
             recipients: '%env(string:default::MAILER_EMAIL)%'
+    # The visitor's address for sign-in and two-factor limits, never a Cloudflare edge's (#225, #251).
+    client_address_resolver: App\Http\VisitorAddressResolver
+    # Admins' assistants sign in with OAuth and work with that admin's permissions (#251).
+    mcp:
+        enabled: true
+        api_origin: 'https://%env(BROWSER_SERVER_NAME)%'
+        sign_in:
+            enabled: true

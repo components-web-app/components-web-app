@@ -8,3 +8,6 @@
 
 # Daily orphan scan at 03:00: emails MAILER_EMAIL when unused files or resources change (delete them in /_cwa/orphaned).
 0 3 * * * cd /srv/my-site && docker compose --env-file .env.prod exec -T php bin/console silverback:api-components:scan-orphaned >> backups/orphan-scan.log 2>&1
+
+# Daily purge at 03:30 (#251): expired assistant sign-ins, change history past its limits, old audit log entries.
+30 3 * * * cd /srv/my-site && for c in purge-assistant-connections purge-change-history purge-audit-log; do docker compose --env-file .env.prod exec -T php bin/console silverback:api-components:$c || exit 1; done >> backups/data-purge.log 2>&1

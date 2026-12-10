@@ -1,0 +1,6 @@
+mcp:
+  resource: .
+  type: mcp
+  prefix: /_api
+assistant_discovery:
+  resource: "@SilverbackApiComponentsBundle/Resources/config/routing/root/assistant_discovery.php"

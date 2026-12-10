@@ -1469,6 +1469,10 @@ cronjobs:
     enabled: ${CWA_CI_ORPHAN_SCAN:-$orphan_scan_default}
     schedule: "${CWA_CI_ORPHAN_SCAN_SCHEDULE:-0 3 * * *}"
     timeZone: "${CWA_CI_ORPHAN_SCAN_TIMEZONE:-Europe/London}"
+  dataPurge:
+    enabled: ${CWA_CI_DATA_PURGE:-$orphan_scan_default}
+    schedule: "${CWA_CI_DATA_PURGE_SCHEDULE:-30 3 * * *}"
+    timeZone: "${CWA_CI_DATA_PURGE_TIMEZONE:-Europe/London}"
   imageVariants:
     maxMemory: "${CWA_CI_IMAGE_VARIANTS_MAX_MEMORY:-1G}"
     resources:

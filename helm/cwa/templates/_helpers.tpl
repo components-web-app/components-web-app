@@ -427,3 +427,20 @@ nothing for "off" or another form. Deployment only, not cwa.phpEnv.
 {{- end -}}
 {{- end -}}
 {{- end -}}
+
+{{/* One container of the data purge CronJob (#251): the php image through its entrypoint, running one console command. */}}
+{{- define "cwa.dataPurgeContainer" -}}
+{{- $ := .ctx -}}
+securityContext:
+  {{- toYaml $.Values.securityContext | nindent 2 }}
+image: "{{ $.Values.php.image.repository }}:{{ $.Values.php.image.tag | default $.Chart.AppVersion }}"
+imagePullPolicy: {{ $.Values.php.image.pullPolicy }}
+args: ["bin/console", {{ .command | quote }}]
+env:
+  {{- include "cwa.phpEnv" $ | nindent 2 }}
+{{- with include "cwa.siteEnvFrom" (dict "ctx" $ "side" "api") }}
+{{ . }}
+{{- end }}
+resources:
+  {{- toYaml $.Values.cronjobs.dataPurge.resources | nindent 2 }}
+{{- end }}

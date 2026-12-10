@@ -646,7 +646,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         }>,
  *     },
  *     uid?: bool|array{ // Uid configuration
- *         enabled?: bool|Param, // Default: false
+ *         enabled?: bool|Param, // Default: true
  *         default_uuid_version?: 7|6|4|1|Param, // Default: 7
  *         name_based_uuid_version?: 5|3|Param, // Default: 5
  *         name_based_uuid_namespace?: scalar|Param|null,
@@ -655,7 +655,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         uuid47_secret?: scalar|Param|null, // A high-entropy secret used by the "uuid47_transformer" service. Defaults to "kernel.secret". // Default: null
  *     },
  *     html_sanitizer?: bool|array{ // HtmlSanitizer configuration
- *         enabled?: bool|Param, // Default: false
+ *         enabled?: bool|Param, // Default: true
  *         sanitizers?: array<string, array{ // Default: []
  *             default_action?: "drop"|"block"|"allow"|Param, // Defines how the sanitizer must behave by default.
  *             allow_safe_elements?: bool|Param, // Allows "safe" elements and attributes. // Default: false
@@ -1950,6 +1950,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         logo?: scalar|Param|null, // The Twig path of the logo at the top of every email the bundle sends. // Default: "@SilverbackApiComponents/assets/images/email_logo.png"
  *         logo_width?: scalar|Param|null, // The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width. // Default: null
  *     },
+ *     client_address_resolver?: scalar|Param|null, // The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the assistant sign-in and two-factor limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards. // Default: "silverback.api_components.security.client_ip_address_resolver"
  *     mercure?: array{
  *         hub_name?: scalar|Param|null, // Default: null
  *         secure_subscriptions?: bool|Param, // When true, subscriber JWT tokens only include topics for resources the current user can access. Requires class-level security expressions (i.e. no "object" variable) on API operations to be evaluated at subscription time. // Default: false
@@ -1961,11 +1962,82 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enabled?: bool|Param, // Default: true
  *         ...<string, mixed>
  *     },
+ *     mcp?: bool|array{ // Experimental. MCP tools that let an admin's assistant read the site and prepare content as drafts, with that admin's permissions. Needs symfony/mcp-bundle, mcp/sdk, symfony/html-sanitizer, symfony/object-mapper and a PSR-17 implementation. Fixed when the container is compiled: `enabled` must be a literal boolean, never an environment variable.
+ *         enabled?: bool|Param, // Default: false
+ *         api_origin?: scalar|Param|null, // The public origin of this API, such as https://www.example.com. Assistants are sent to it, so it never comes from a request. // Default: null
+ *         front_end_origin?: scalar|Param|null, // The origin of the front end, whose connect page approves an assistant. Null uses `user.email_links.default_origin`. // Default: null
+ *         image_hosts?: list<scalar|Param|null>,
+ *         sign_in?: bool|array{ // Lets an assistant connect with OAuth, each admin approving their own. Needs league/oauth2-server, symfony/http-client, a firewall for the MCP endpoint and a migration. Once enabled the endpoint accepts nothing else. Sign-in requests are limited per network only, by the address `client_address_resolver` gives.
+ *             enabled?: bool|Param, // Default: false
+ *             live_changes?: bool|Param, // Lets an admin who can publish allow one of their assistants to publish, schedule, make pages live and change live pages, after entering their password. Never deletes. Off by default; a literal boolean. // Default: false
+ *             connect_path?: scalar|Param|null, // The path of the front end page that asks the admin to approve an assistant. // Default: "/_cwa/connect"
+ *             built_in_hosts?: list<scalar|Param|null>,
+ *             ...<string, mixed>
+ *         },
+ *         ...<string, mixed>
+ *     },
+ *     two_factor?: array{
+ *         required_roles?: list<scalar|Param|null>,
+ *         trusted_device?: bool|array{ // Lets a user skip the second factor on a browser they choose to trust, until the lifetime ends or their password or two-factor settings change.
+ *             enabled?: bool|Param, // Default: true
+ *             lifetime_days?: int|Param, // Default: 30
+ *             required_roles?: bool|Param, // Whether users in `required_roles` may trust a browser too. Off by default. // Default: false
+ *         },
+ *         passkeys?: array{ // Passkeys as a second factor, available once both are set.
+ *             rp_id?: scalar|Param|null, // The relying party id: the front end's registrable domain, such as example.com. // Default: null
+ *             allowed_origins?: list<scalar|Param|null>,
+ *         },
+ *     },
+ *     sso?: array{ // Sign-in with Google, Microsoft, GitHub or any OpenID Connect provider for users who already have an account. It never creates one. Needs symfony/http-client.
+ *         api_origin?: scalar|Param|null, // The public origin of this API, such as https://www.example.com. The redirect URI registered with each provider is this origin and the callback route, never anything from a request. // Default: null
+ *         front_end_origin?: scalar|Param|null, // The origin of the front end a sign-in returns to. Null uses `user.email_links.default_origin`. // Default: null
+ *         login_path?: scalar|Param|null, // The front end path of the login page, where a sign-in that needs a second factor or that failed lands. // Default: "/login"
+ *         default_redirect_path?: scalar|Param|null, // The front end path a sign-in lands on when it was given no `redirect`, or one that is not a plain internal path. // Default: "/"
+ *         google?: bool|array{ // Sign-in with Google. `enabled` is fixed when the container is compiled, so it is a literal boolean; the client id and secret may come from the environment.
+ *             enabled?: bool|Param, // Default: false
+ *             client_id?: scalar|Param|null, // Default: null
+ *             client_secret?: scalar|Param|null, // Default: null
+ *             allowed_domains?: list<scalar|Param|null>,
+ *             ...<string, mixed>
+ *         },
+ *         microsoft?: bool|array{ // Sign-in with Microsoft. `enabled` is fixed when the container is compiled, so it is a literal boolean; the client id and secret may come from the environment.
+ *             enabled?: bool|Param, // Default: false
+ *             client_id?: scalar|Param|null, // Default: null
+ *             client_secret?: scalar|Param|null, // Default: null
+ *             allowed_domains?: list<scalar|Param|null>,
+ *             tenant?: scalar|Param|null, // The Microsoft identity platform tenant: `organizations` (any work or school account), `common`, `consumers`, or one tenant id. Add the `auth_time` optional claim to the app registration: reauthenticating an SSO-only user needs it. // Default: "organizations"
+ *             allowed_tenants?: list<scalar|Param|null>,
+ *             ...<string, mixed>
+ *         },
+ *         github?: bool|array{ // Sign-in with GitHub. `enabled` is fixed when the container is compiled, so it is a literal boolean; the client id and secret may come from the environment.
+ *             enabled?: bool|Param, // Default: false
+ *             client_id?: scalar|Param|null, // Default: null
+ *             client_secret?: scalar|Param|null, // Default: null
+ *             ...<string, mixed>
+ *         },
+ *         oidc?: array<string, bool|array{ // Default: []
+ *             enabled?: bool|Param, // Default: true
+ *             label?: scalar|Param|null, // The name the sign-in button and the account emails show. // Default: null
+ *             issuer?: scalar|Param|null, // The issuer, exactly as the provider's ID tokens state it. The endpoints and signing keys come from `<issuer>/.well-known/openid-configuration`, whose `issuer` must be the same string; it is cached for an hour, and a failed fetch for a minute. // Default: null
+ *             client_id?: scalar|Param|null, // Default: null
+ *             client_secret?: scalar|Param|null, // Default: null
+ *             scopes?: list<scalar|Param|null>,
+ *             claims?: array{ // The ID token claims that hold the account's stable subject, its email address and whether that address is verified.
+ *                 subject?: scalar|Param|null, // Default: "sub"
+ *                 email?: scalar|Param|null, // Default: "email"
+ *                 email_verified?: scalar|Param|null, // Default: "email_verified"
+ *             },
+ *             allowed_domains?: list<scalar|Param|null>,
+ *             auto_link?: bool|Param, // Whether a first sign-in may link an account by its email address at all. False leaves linking to the user while signed in. // Default: true
+ *             trust_email_without_verified_claim?: bool|Param, // Treat the email address as verified when the ID token has no `email_verified` claim, for a provider whose administrators control every address it issues. An explicit `email_verified: false` is never trusted. // Default: false
+ *             ...<string, mixed>
+ *         }>,
+ *     },
  *     route_security?: list<array{ // Default: []
  *         route?: scalar|Param|null,
  *         security?: scalar|Param|null,
  *     }>,
- *     routable_security?: scalar|Param|null, // The expression granting read access to a page or page data that no live route reaches. Null makes every such page public. // Default: "is_granted('ROLE_CMS_ADMIN')"
+ *     routable_security?: scalar|Param|null, // The expression granting read access to a page or page data that no live route reaches. Null makes every such page public. Unset, it is the draft permission.
  *     refresh_token?: array{
  *         handler_id?: scalar|Param|null,
  *         options?: array<string, mixed>,
@@ -1974,7 +2046,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         database_user_provider?: scalar|Param|null,
  *     },
  *     publishable?: array{
- *         permission?: scalar|Param|null, // The expression granting draft access, publishing and every CWA content write. // Default: "is_granted('ROLE_CMS_ADMIN')"
+ *         permission?: scalar|Param|null, // The default of publish_permission. // Default: "is_granted('ROLE_CMS_ADMIN')"
+ *         draft_permission?: scalar|Param|null, // The expression granting reading and editing drafts of publishable components, adding a new draft component to a group and creating an empty group. The publish permission also grants it. // Default: "is_granted('ROLE_CMS_EDITOR')"
+ *         publish_permission?: scalar|Param|null, // The expression granting publishing and every other CWA content write: anything visitors would see at once. Defaults to permission. // Default: null
  *     },
  *     enabled_components?: array{
  *         form?: bool|Param, // Default: true
@@ -1982,6 +2056,25 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     user?: array{
  *         class_name?: scalar|Param|null,
+ *         password_policy?: array{
+ *             min_length?: int|Param, // The fewest characters a new password may have, from 8 to 4096. // Default: 12
+ *             not_compromised?: bool|Param, // Refuse a new password found in a data breach (Have I Been Pwned). Only the first five characters of its SHA-1 hash leave the server; an unreachable service lets the password through. // Default: true
+ *         },
+ *         login_throttling?: array{ // Refuse a password sign-in after too many wrong passwords for one user from one network, or from one network for any username, in 15 minutes, counted in the database.
+ *             enabled?: bool|Param, // Default: true
+ *             user_limit?: int|Param, // Wrong passwords allowed for one user from one network in 15 minutes. // Default: 5
+ *             network_limit?: int|Param, // Wrong passwords allowed from one network, for any username, in 15 minutes. Raise it for many users behind one address. // Default: 50
+ *         },
+ *         email_request_limit?: array{
+ *             network_limit?: int|Param, // Password reset and verification email requests allowed from one network in 15 minutes. // Default: 10
+ *         },
+ *         self_delete?: array{ // Let a signed-in user delete their own account with POST /me/delete, confirmed with their password and second factor.
+ *             enabled?: bool|Param, // Default: true
+ *         },
+ *         idle_timeout?: array{ // Refuse to refresh a session left idle for longer than its limit: the user's own idleTimeoutMinutes, else default_minutes for a user reaching any of roles.
+ *             default_minutes?: scalar|Param|null, // Minutes from 5 to 1440, or null for no default limit. // Default: 30
+ *             roles?: list<scalar|Param|null>,
+ *         },
  *         email_verification?: bool|array{
  *             enabled?: bool|Param, // Default: true
  *             email?: array{
@@ -2039,6 +2132,22 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *                 enabled?: bool|Param, // Default: true
  *                 subject?: scalar|Param|null, // Default: "Your email address is being changed"
  *             },
+ *             two_factor_reset?: bool|array{
+ *                 enabled?: bool|Param, // Default: true
+ *                 subject?: scalar|Param|null, // Default: "Two-factor sign-in has been reset"
+ *             },
+ *             two_factor_blocked?: bool|array{
+ *                 enabled?: bool|Param, // Default: true
+ *                 subject?: scalar|Param|null, // Default: "Two-factor sign-in has been blocked"
+ *             },
+ *             sso_linked?: bool|array{
+ *                 enabled?: bool|Param, // Default: true
+ *                 subject?: scalar|Param|null, // Default: "An account was linked to your sign-in"
+ *             },
+ *             sso_unlinked?: bool|array{
+ *                 enabled?: bool|Param, // Default: true
+ *                 subject?: scalar|Param|null, // Default: "An account was removed from your sign-in"
+ *             },
  *         },
  *     },
  *     http_cache?: array{ // Cache-safety headers for responses that vary by the authenticated session, and the resource classes whose writes invalidate the front end's rendered HTML.
@@ -2087,6 +2196,38 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     uuid_uri_variables?: array{
  *         accept_any_identifier?: list<scalar|Param|null>,
+ *     },
+ *     change_history?: bool|array{ // A site-wide history of content changes, readable and restorable by whoever may publish. On by default and needs a migration for its table. `enabled` is fixed when the container is compiled, so it must be a literal boolean.
+ *         enabled?: bool|Param, // Default: true
+ *         max_age_days?: int|Param, // Days an entry is kept before the purge command removes it, from 1 to 60. // Default: 30
+ *         max_entries?: int|Param, // The most entries the purge command keeps, oldest removed first, from 100 to 50000. The latest publish of each component is always kept, so the history can exceed it by one entry per published component. // Default: 10000
+ *         ...<string, mixed>
+ *     },
+ *     audit_log?: array{ // An append-only record of security events, readable by user admins. Needs a migration for its table.
+ *         max_age_days?: int|Param, // Days an entry is kept before the purge command removes it, from 1 to 3650. // Default: 365
+ *         client_address_max_age_days?: int|Param, // Days an entry keeps its client address before the purge command clears it, from 1 to 3650. // Default: 90
+ *         alerts?: array{ // Emails to user admins when a security event in the audit log matches a rule. Each rule sends at most one email per subject in its window.
+ *             recipients?: mixed, // Email addresses, bare or `Name <address>`: a list, or one comma-separated string so that an environment variable can supply them. None means every enabled user who reaches ROLE_USER_ADMIN. // Default: null
+ *             admin_page_path?: scalar|Param|null, // The front-end path of the security log, linked from the email on the `user.email_links.default_origin`. // Default: "/_cwa/settings#security"
+ *             subject?: scalar|Param|null, // Default: "Security alert on {{ website_name }}"
+ *             failed_sign_ins?: array{ // Failed sign-ins for one account, or from one network (an IPv6 /64), reaching `threshold` within `window_minutes`.
+ *                 enabled?: bool|Param, // Default: true
+ *                 window_minutes?: int|Param, // Minutes in each window, from 1 to 1440. // Default: 15
+ *                 threshold?: int|Param, // Failures in one window that send the alert. // Default: 10
+ *             },
+ *             admin_role_granted?: array{ // An account given a role that reaches an admin role it did not reach before, when created or changed.
+ *                 enabled?: bool|Param, // Default: true
+ *                 window_minutes?: int|Param, // Minutes in each window, from 1 to 1440. // Default: 15
+ *             },
+ *             two_factor_reset?: array{ // Two-factor sign-in turned off for an account by anyone other than its owner.
+ *                 enabled?: bool|Param, // Default: true
+ *                 window_minutes?: int|Param, // Minutes in each window, from 1 to 1440. // Default: 15
+ *             },
+ *             impersonation_started?: array{ // A user starting to act as another account (`switch_user`), once for each user and account in `window_minutes`.
+ *                 enabled?: bool|Param, // Default: true
+ *                 window_minutes?: int|Param, // Minutes in each window, from 1 to 1440. // Default: 15
+ *             },
+ *         },
  *     },
  * }
  * @psalm-type LiipImagineConfig = array{
@@ -2204,6 +2345,102 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     dump_destination?: scalar|Param|null, // A stream URL where dumps should be written to. // Default: null
  *     theme?: "dark"|"light"|Param, // Changes the color of the dump() output when rendered directly on the templating. "dark" (default) or "light". // Default: "dark"
  * }
+ * @psalm-type McpConfig = array{
+ *     servers?: list<array{ // Default: []
+ *         name?: string|Param, // Name advertised to clients. Defaults to the configuration key. // Default: null
+ *         version?: string|Param, // Default: "0.0.1"
+ *         description?: string|Param, // Default: null
+ *         icons?: list<array{ // Default: []
+ *             src?: string|Param,
+ *             mime_type?: string|Param, // Default: null
+ *             sizes?: list<scalar|Param|null>,
+ *         }>,
+ *         website_url?: string|Param, // Default: null
+ *         pagination_limit?: int|Param, // Default: 50
+ *         instructions?: string|Param, // Default: null
+ *         transports?: array{
+ *             stdio?: bool|Param, // Expose the server over STDIO via the "mcp:server" command. // Default: false
+ *             http?: bool|Param, // Expose the server over HTTP via a controller and route. // Default: true
+ *         },
+ *         http?: array{
+ *             path?: string|Param, // HTTP endpoint path. Defaults to "/mcp/<name>". // Default: null
+ *             allowed_hosts?: mixed, // DNS rebinding protection hosts (without port). Leave unset to keep the SDK default (localhost only), set an array of hostnames to expose a public MCP server, or false to disable the protection entirely. // Default: null
+ *             allowed_origins?: list<scalar|Param|null>,
+ *         },
+ *         protocol_versions?: Param|string|list<"2024-11-05"|"2025-03-26"|"2025-06-18"|"2025-11-25"|"2026-07-28"|Param>,
+ *         request_state?: array{ // Signs the state a multi-round-trip answer carries through the client, which has no session to keep progress in. Required for a modern-era server whose handlers return an InputRequiredResult, and for one whose handlers call ClientGateway::elicit() more than once: the second ask has to carry the first answer to the next round.
+ *             key?: string|Param, // HMAC key, at least 32 bytes. The same value must reach every process that might serve the retry. // Default: null
+ *             ttl?: int|Param, // Seconds a minted state stays valid. // Default: 600
+ *         },
+ *         cache?: array{ // Cache hints the modern-era leg puts on its answers. The spec requires them on server/discover, the list methods and resources/read.
+ *             ttl_ms?: int|Param, // Default freshness in milliseconds. 0 refuses caching. // Default: 0
+ *             scope?: "private"|"public"|Param, // Default: "private"
+ *             methods?: array<string, array{ // Default: []
+ *                 ttl_ms?: int|Param,
+ *                 scope?: "private"|"public"|Param, // Default: "private"
+ *             }>,
+ *         },
+ *         subscriptions?: array{ // Delivery for "subscriptions/listen" streams, which replace the HTTP GET stream in 2026-07-28.
+ *             bus?: "none"|"memory"|"cache"|Param, // Default: "none"
+ *             cache_pool?: string|Param, // PSR-16 service for the "cache" bus. Under PHP-FPM the publisher and the stream are different workers, so "memory" cannot reach them. // Default: "cache.mcp.notifications"
+ *             lifetime?: float|Param, // Seconds a stream is held before the server closes it gracefully. 0 means until the client or the runtime ends it. // Default: 30.0
+ *         },
+ *         session?: array{ // Session storage. Every server needs its own store: session ids are not namespaced by server, so a shared store makes a session minted on one server valid on the others.
+ *             store?: "file"|"memory"|"cache"|"framework"|Param, // Default: "file"
+ *             directory?: string|Param, // Directory for the "file" store. Defaults to "%kernel.cache_dir%/mcp-sessions/<name>". // Default: null
+ *             cache_pool?: string|Param, // PSR-16 cache service for the "cache" store. // Default: "cache.mcp.sessions"
+ *             prefix?: string|Param, // Key prefix for the "cache" and "framework" stores and a "session.lock.factory" lock. Defaults to "mcp-<name>-". // Default: null
+ *             ttl?: int|Param, // Default: 3600
+ *             lock?: bool|array{ // Serializes the concurrent requests of one session, so none of them overwrites what another saved.
+ *                 enabled?: bool|Param, // Default: false
+ *                 factory?: string|Param, // Service id of a Symfony\Component\Lock\LockFactory, for a store shared across machines. Unset, the "file" store locks with flock() next to its session files. // Default: null
+ *                 timeout?: float|Param, // Seconds to wait for a lock held by another request of the same session. // Default: 30.0
+ *                 ttl?: float|Param, // Seconds a "factory" lock lives before its store expires it; must exceed the longest handler run. Ignored by the file lock. // Default: 300.0
+ *             },
+ *         },
+ *         registry?: array{ // The elements this server exposes, either as one list covering every kind or as a map narrowing each kind.
+ *             tools?: Param|string|list<scalar|Param|null>,
+ *             prompts?: Param|string|list<scalar|Param|null>,
+ *             resources?: Param|string|list<scalar|Param|null>,
+ *             resource_templates?: Param|string|list<scalar|Param|null>,
+ *             apps?: Param|string|list<scalar|Param|null>,
+ *             ...<string, mixed>
+ *         },
+ *     }>,
+ *     clients?: list<array{ // Default: []
+ *         client_info?: array{ // Identity advertised to every remote server of this client during the initialize handshake.
+ *             name?: string|Param, // Defaults to the configuration key. // Default: null
+ *             version?: string|Param, // Default: "0.0.1"
+ *             description?: string|Param, // Default: null
+ *         },
+ *         protocol_version?: "2024-11-05"|"2025-03-26"|"2025-06-18"|"2025-11-25"|"2026-07-28"|Param, // MCP protocol version to negotiate. Leave unset to keep the SDK default. // Default: null
+ *         capabilities?: array{ // Client capabilities advertised during the handshake. "roots", "sampling" and "elicitation" are derived from the handlers configured below.
+ *             roots_list_changed?: bool|Param, // Default: false
+ *         },
+ *         roots?: string|Param, // Service id implementing Mcp\Client\Handler\Request\RootsCallbackInterface. Answers the server's "roots/list" requests. // Default: null
+ *         sampling?: string|Param, // Service id implementing Mcp\Client\Handler\Request\SamplingCallbackInterface. Enables the "sampling" capability. // Default: null
+ *         elicitation?: string|Param, // Service id implementing Mcp\Client\Handler\Request\ElicitationCallbackInterface. Enables the "elicitation" capability. // Default: null
+ *         forward_server_logs?: bool|Param, // Forward logging notifications received from the remote servers to the "mcp" logger channel. // Default: true
+ *         init_timeout?: int|Param, // Default: 30
+ *         request_timeout?: int|Param, // Default: 120
+ *         max_retries?: int|Param, // Default: 3
+ *         servers?: list<array{ // Default: []
+ *             transport?: "stdio"|"http"|Param, // How the server is reached: as a child process (stdio) or over a remote HTTP endpoint (http).
+ *             command?: list<scalar|Param|null>,
+ *             cwd?: string|Param, // Working directory of the stdio child process. // Default: null
+ *             env?: list<scalar|Param|null>,
+ *             inherit_env?: bool|Param, // Merge "env" on top of the current process environment instead of replacing it. // Default: true
+ *             max_buffer_size?: int|Param, // Maximum bytes buffered while waiting for a newline. Defaults to the SDK value. // Default: null
+ *             url?: string|Param, // Endpoint URL of the remote MCP server. // Default: null
+ *             headers?: list<scalar|Param|null>,
+ *             http_client?: string|Param, // Service id of a PSR-18 HTTP client. Defaults to "psr18.http_client" when available. // Default: null
+ *             max_sse_buffer_bytes?: int|Param, // Maximum bytes buffered per SSE event. Defaults to the SDK value. // Default: null
+ *             init_timeout?: int|Param, // Overrides the client-level value. // Default: null
+ *             request_timeout?: int|Param, // Overrides the client-level value. // Default: null
+ *             max_retries?: int|Param, // Overrides the client-level value. // Default: null
+ *         }>,
+ *     }>,
+ * }
  * @psalm-type ConfigType = array{
  *     imports?: ImportsConfig,
  *     parameters?: ParametersConfig,
@@ -2222,6 +2459,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     cocur_slugify?: CocurSlugifyConfig,
  *     silverback_api_components?: SilverbackApiComponentsConfig,
  *     liip_imagine?: LiipImagineConfig,
+ *     mcp?: McpConfig,
  *     "when@dev"?: array{
  *         imports?: ImportsConfig,
  *         parameters?: ParametersConfig,
@@ -2243,6 +2481,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         silverback_api_components?: SilverbackApiComponentsConfig,
  *         liip_imagine?: LiipImagineConfig,
  *         debug?: DebugConfig,
+ *         mcp?: McpConfig,
  *     },
  *     "when@prod"?: array{
  *         imports?: ImportsConfig,
@@ -2262,6 +2501,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cocur_slugify?: CocurSlugifyConfig,
  *         silverback_api_components?: SilverbackApiComponentsConfig,
  *         liip_imagine?: LiipImagineConfig,
+ *         mcp?: McpConfig,
  *     },
  *     "when@test"?: array{
  *         imports?: ImportsConfig,
@@ -2282,6 +2522,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         cocur_slugify?: CocurSlugifyConfig,
  *         silverback_api_components?: SilverbackApiComponentsConfig,
  *         liip_imagine?: LiipImagineConfig,
+ *         mcp?: McpConfig,
  *     },
  *     ...<string, ExtensionType|array{ // extra keys must follow the when@%env% pattern or match an extension alias
  *         imports?: ImportsConfig,

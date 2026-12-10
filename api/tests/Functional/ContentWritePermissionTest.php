@@ -17,6 +17,8 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  */
 class ContentWritePermissionTest extends FunctionalTestCase
 {
+    private ?string $setupToken = null;
+
     /** @return iterable<string, array{string, array<string, mixed>}> */
     public static function creates(): iterable
     {
@@ -84,7 +86,8 @@ class ContentWritePermissionTest extends FunctionalTestCase
         if (!$needed) {
             return $body;
         }
-        $admin = $this->token('setup', ['ROLE_SUPER_ADMIN']);
+        // One setup admin per test: the bundle's session check (#251) loads the user by username, so a second "setup" fails it.
+        $admin = $this->setupToken ??= $this->token('setup', ['ROLE_SUPER_ADMIN']);
         $create = [
             '{layout}' => ['/_api/_/layouts', ['reference' => 'ref-layout', 'uiComponent' => 'Primary']],
             '{page}' => ['/_api/_/pages', ['reference' => 'ref-page', 'isTemplate' => false, 'uiComponent' => 'Primary', 'layout' => '{layout}']],

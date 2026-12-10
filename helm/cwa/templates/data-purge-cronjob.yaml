@@ -1,0 +1,62 @@
+{{- if .Values.cronjobs.dataPurge.enabled }}
+# Daily purge of expired security data (#251): assistant sign-ins, change history past its limits, old audit log entries.
+# One container per command, in order, each through the entrypoint; its own name label so no Service selects it.
+{{- $commands := list "silverback:api-components:purge-assistant-connections" "silverback:api-components:purge-change-history" "silverback:api-components:purge-audit-log" }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "cwa.fullname" . }}-data-purge
+  labels:
+    helm.sh/chart: {{ include "cwa.chart" . }}
+    app.kubernetes.io/name: {{ include "cwa.name" . }}-data-purge
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  schedule: {{ .Values.cronjobs.dataPurge.schedule | quote }}
+  {{- with .Values.cronjobs.dataPurge.timeZone }}
+  timeZone: {{ . | quote }}
+  {{- end }}
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: {{ include "cwa.name" . }}-data-purge
+            app.kubernetes.io/instance: {{ .Release.Name }}
+        spec:
+          restartPolicy: OnFailure
+          {{- with .Values.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          serviceAccountName: {{ include "cwa.serviceAccountName" . }}
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          {{- $root := . }}
+          initContainers:
+            {{- range $i, $command := initial $commands }}
+            - name: {{ $root.Chart.Name }}-data-purge-{{ $i }}
+              {{- include "cwa.dataPurgeContainer" (dict "ctx" $root "command" $command) | nindent 14 }}
+            {{- end }}
+          containers:
+            - name: {{ .Chart.Name }}-data-purge
+              {{- include "cwa.dataPurgeContainer" (dict "ctx" . "command" (last $commands)) | nindent 14 }}
+          {{- with .Values.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.affinity }}
+          affinity:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+{{- end }}
+
