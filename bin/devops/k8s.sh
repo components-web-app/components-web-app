@@ -549,6 +549,8 @@ run_test_functional() {
   unset MAILER_DSN MAILER_EMAIL
   # CI's JWT_* hold key contents for the deploy, not .env's paths (#130).
   unset JWT_SECRET_KEY JWT_PUBLIC_KEY JWT_PASSPHRASE
+  # A site's admin CI variables would replace .env's admin/admin, which the sign-in tests use.
+  unset ADMIN_USERNAME ADMIN_PASSWORD ADMIN_EMAIL
   echo "run_test_functional function"
   cd ./api || return
   mkdir -p build/logs/phpunit/
