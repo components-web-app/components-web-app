@@ -374,6 +374,11 @@ http://127.0.0.1:2080 {
 
     # Stored media is only ever a file: a stored .php under /uploads is sent, never run (#211).
     handle /uploads/* {
+        # Never rendered in the site's origin: no sniffing, a sandboxed document, and anything but a raster image downloads.
+        header X-Content-Type-Options nosniff
+        header +Content-Security-Policy sandbox
+        @upload_not_raster not path_regexp (?i)\.(png|jpe?g|gif|webp|avif)$
+        header @upload_not_raster Content-Disposition attachment
         file_server
     }
 

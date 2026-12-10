@@ -161,5 +161,24 @@ headers example.com /_api/me
 one content-security-policy "frame-ancestors 'self' https://partner.example"
 none x-frame-options
 
+# Uploads: a raster image is shown, anything else downloads; every file is sandboxed and never sniffed, and a stored .php is sent, not run.
+mkdir -p "$DIR/public/uploads"
+printf 'png' >"$DIR/public/uploads/a.png"
+printf '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>' >"$DIR/public/uploads/a.svg"
+printf '<script>alert(1)</script>' >"$DIR/public/uploads/a.html"
+printf '<?php echo "ran";' >"$DIR/public/uploads/a.php"
+start
+headers example.com /uploads/a.png
+none content-disposition
+one x-content-type-options nosniff
+grep -qi '^content-security-policy: sandbox' "$DIR/h" || fail "/uploads/a.png: no CSP sandbox"
+for f in a.svg a.html a.php; do
+	headers example.com "/uploads/$f"
+	one content-disposition attachment
+	one x-content-type-options nosniff
+	grep -qi '^content-security-policy: sandbox' "$DIR/h" || fail "/uploads/$f: no CSP sandbox"
+done
+[ "$(curl -s -H 'Host: example.com' "http://127.0.0.1:$PORT/uploads/a.php")" = '<?php echo "ran";' ] || fail "/uploads/a.php was run, not sent"
+
 if [ "$FAILED" -ne 0 ]; then tail -n 5 "$DIR/log"; exit 1; fi
-echo "OK: SSR's API responses carry no Surrogate-Key and stay purgeable; php gets Caddy's visitor and only internal hosts are rewritten; security headers as set"
+echo "OK: SSR's API responses carry no Surrogate-Key and stay purgeable; php gets Caddy's visitor and only internal hosts are rewritten; security headers as set; uploads sandboxed"
