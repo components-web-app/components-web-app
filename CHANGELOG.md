@@ -12,6 +12,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- Bundle 2.0.0-alpha.58 (with alpha.57): `silverback:api-components:delete-orphaned-files --all` deletes orphaned uploads from the console; a fixture load with no cache server to flush logs a warning, not an error; a Collection's `_metadata.collection` lists its query parameters, which the module reads from its next release. No migration. [fc7688a](https://github.com/components-web-app/components-web-app/commit/fc7688a4a26fee3a9ed2104406b991a1f32e94e6)
 - Bundle 2.0.0-alpha.56: restoring an earlier version from the change history says that earlier files aren't kept, and an invalid `publishedAt` is a 422. No migration. [eeb1449](https://github.com/components-web-app/components-web-app/commit/eeb144992269d87229046dec53a849f96cfb351f)
 
 ### Fixed
