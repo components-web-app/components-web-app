@@ -11,7 +11,8 @@ CONFIG="${2:-/etc/caddy/Caddyfile}"
 PORT=18088
 DIR=$(mktemp -d)
 PID=
-trap 'kill "$PID" 2>/dev/null || true; rm -rf "$DIR"' EXIT
+# Wait for Caddy to exit: it holds Mercure's bolt file, which the next test's Caddy opens.
+trap 'kill "$PID" 2>/dev/null || true; wait $PID 2>/dev/null || true; rm -rf "$DIR"' EXIT
 
 # php's stand-in: a cacheable collection tagged with 2,500 members (~35 KB of Surrogate-Key), and /_api/me (never
 # cached) echoing the visitor.

@@ -10,7 +10,8 @@ UPSTREAM=18089
 DIR=$(mktemp -d)
 PID=
 PHP_PID=
-trap 'kill "$PID" "$PHP_PID" 2>/dev/null || true; rm -rf "$DIR"' EXIT
+# Wait for Caddy to exit: it holds Mercure's bolt file, which the next test's Caddy opens.
+trap 'kill "$PID" "$PHP_PID" 2>/dev/null || true; wait $PID $PHP_PID 2>/dev/null || true; rm -rf "$DIR"' EXIT
 
 # The app's stand-in: a cacheable page that renders in 12s (#170's cold home page) and counts its renders.
 cat > "$DIR/upstream.php" <<'PHP'
