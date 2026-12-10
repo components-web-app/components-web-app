@@ -111,7 +111,8 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 
 | Template | api-components-bundle | `@cwa/nuxt` |
 |---|---|---|
-| 2.0.0-alpha.65 (latest) | 2.0.0-alpha.54 | 2.0.0-alpha.48 |
+| 2.0.0-alpha.66 (latest) | 2.0.0-alpha.59 | 2.0.0-alpha.49 |
+| 2.0.0-alpha.65 | 2.0.0-alpha.54 | 2.0.0-alpha.48 |
 | 2.0.0-alpha.64 | 2.0.0-alpha.52 | 2.0.0-alpha.47 |
 | 2.0.0-alpha.63 | 2.0.0-alpha.51 | 2.0.0-alpha.45 |
 | 2.0.0-alpha.62 | 2.0.0-alpha.51 | 2.0.0-alpha.45 |
@@ -136,6 +137,7 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 
 | `@cwa/nuxt` | Needs api-components-bundle at least | Why |
 |---|---|---|
+| 2.0.0-alpha.49 | 2.0.0-alpha.59 | Go together: an admin's delete also publishes a private update, which an older module stores as a stub |
 | 2.0.0-alpha.48 | 2.0.0-alpha.54 | Go together: admin-type accounts need two-factor sign-in, which alpha.48 sets up |
 | 2.0.0-alpha.45 | 2.0.0-alpha.50 | Go together: each login is its own session, and email requests such as a password reset are POSTs |
 | 2.0.0-alpha.44 | 2.0.0-alpha.49 | The admin top bar's shortcuts are saved on the user's `adminPreferences` (`/me`) |

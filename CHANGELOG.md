@@ -6,6 +6,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.66](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.66) - 2026-12-10
+
 ### Upgrade notes
 
 - Bundle 2.0.0-alpha.59 and module 2.0.0-alpha.49 go together: an admin's delete also publishes a private update, which an older module stores as a stub. Take `api/composer.lock`, `app/package.json` and `app/pnpm-lock.yaml` together, and delete `api/config/packages/mcp.yaml` (the bundle now allows the API's own host on the MCP server; keep it only if your API host differs from `BROWSER_SERVER_NAME`). A request body with a relation that doesn't resolve is now a 422. API Platform must be 5.0.11 or later. [72bb909](https://github.com/components-web-app/components-web-app/commit/72bb90918987947aa510b2fe657bd58dd1ae1ecd) [745122d](https://github.com/components-web-app/components-web-app/commit/745122d70e44302499931aac0d395fa06c2b2b84)
@@ -19,6 +21,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - Bundle 2.0.0-alpha.58 (with alpha.57): a fixture load with no cache server to flush logs a warning, not an error; a Collection's `_metadata.collection` lists its query parameters, which the module reads from its next release. No migration. [fc7688a](https://github.com/components-web-app/components-web-app/commit/fc7688a4a26fee3a9ed2104406b991a1f32e94e6)
 - Bundle 2.0.0-alpha.56: restoring an earlier version from the change history says that earlier files aren't kept, and an invalid `publishedAt` is a 422. No migration. [eeb1449](https://github.com/components-web-app/components-web-app/commit/eeb144992269d87229046dec53a849f96cfb351f)
+
+### Security
+
+- No new advisories: `pnpm audit` and `composer audit` are clean. Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`), and the two misranged Packagist advisories in `api/composer.json` (api-platform/core#8980).
 
 ### Fixed
 
