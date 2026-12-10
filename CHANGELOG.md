@@ -16,6 +16,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Fixed
 
+- CLAUDE.md: PHP 8.6 now waits only on APCu and xdebug; the Composer blockers went with bundle 2.0.0-alpha.46 (#234). [d5ed395](https://github.com/components-web-app/components-web-app/commit/d5ed395733b674ff41da028dcb2be7fbd352badf)
 - The Caddy tests in the unit-tests job wait for their server to exit, so the next test can open Mercure's database (an occasional "already open" failure). [4c98647](https://github.com/components-web-app/components-web-app/commit/4c986478271ba862dc65bd2f00355cab57391410)
 
 ## [2.0.0-alpha.65](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.65) - 2026-12-10
