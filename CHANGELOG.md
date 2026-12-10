@@ -35,6 +35,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Security
 
+- API Platform 5.0.13, for four `api-platform/core` advisories fixed in 5.0.11 (including GHSA-mwm2-5rwq-3pc8 and GHSA-74mw-9v8j-74g2). `api/composer.json` accepts two older advisories whose Packagist ranges wrongly match every version (GitHub lists them for 2.x and 3.x only). Take `api/composer.json` and `composer.lock` together. [f7f44b7](https://github.com/components-web-app/components-web-app/commit/f7f44b700b95889bc8e0b22cb13b1187a69cac91)
 - The template's own pods run as non-root with no extra capabilities, and no pod mounts a service-account token. [9d7e2bc](https://github.com/components-web-app/components-web-app/commit/9d7e2bc0025982796e9786e8f99f894eba5610b3)
 - Stricter response headers for uploaded files served by the API. [b02b6d8](https://github.com/components-web-app/components-web-app/commit/b02b6d804fec05542a6e94ca494d5e15987d1c79)
 - Each site gets its own generated admin and database passwords when none is set. [f5be8a3](https://github.com/components-web-app/components-web-app/commit/f5be8a3f5cb3ffe712ce3d946e520b71efab34f1)
