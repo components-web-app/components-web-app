@@ -178,8 +178,8 @@ importers:
   .:
     dependencies:
       '@cwa/nuxt':
-        specifier: ^2.0.0-alpha.48
-        version: 2.0.0-alpha.48(8ef8c2b9e03bb2c28cb9c09688ea468d)
+        specifier: ^2.0.0-alpha.49
+        version: 2.0.0-alpha.49(8ef8c2b9e03bb2c28cb9c09688ea468d)
       '@nuxt/ui':
         specifier: ^4.12.0
         version: 4.12.0(3f4081e6a8b84d0227739486669dc4fd)
@@ -810,8 +810,8 @@ packages:
     resolution: {integrity: sha512-OoKoR0f76dCY666JlcbhmVTs2drYj1GUXZTYTcbUgJjh9Nv41aFfZ21bPQTERm5+L5cBDo466NltB2lplS5GBw==}
     engines: {node: '>=20.19.0'}
 
-  '@cwa/nuxt@2.0.0-alpha.48':
-    resolution: {integrity: sha512-bXzYOpRjVnrzBRvGSmha+10/NE1WnU7ZtBKP+8YrAMcMj2dn3vA2d08LY3+ofEwf8SYabAIRZ6BFWBjPvpfDGw==}
+  '@cwa/nuxt@2.0.0-alpha.49':
+    resolution: {integrity: sha512-1lzU3aPg/YJ6bO3mBA5SO9KKHFR6fJZmzMSloDdtfZCk0O08Tv0/UcehCWJ+jy87ElnQ4y+wDAhNwaGyNiO73Q==}
     engines: {pnpm: '>=11.5.3'}
     hasBin: true
     peerDependencies:
@@ -6940,7 +6940,7 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.2': {}
 
-  '@cwa/nuxt@2.0.0-alpha.48(8ef8c2b9e03bb2c28cb9c09688ea468d)':
+  '@cwa/nuxt@2.0.0-alpha.49(8ef8c2b9e03bb2c28cb9c09688ea468d)':
     dependencies:
       '@iconify-json/lucide': 1.2.165
       '@internationalized/date': 3.12.4

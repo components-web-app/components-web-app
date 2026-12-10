@@ -12,7 +12,6 @@ api/config/packages/http_discovery.yaml
 api/config/packages/lexik_jwt_authentication.yaml
 api/config/packages/liip_imagine.yaml
 api/config/packages/mailer.yaml
-api/config/packages/mcp.yaml
 api/config/packages/mercure.yaml
 api/config/packages/nelmio_cors.yaml
 api/config/packages/prod/api_platform.yaml
