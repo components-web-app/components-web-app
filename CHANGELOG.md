@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- **A site with its own TipTap editor and HtmlContent components** (`TipTapHtmlEditor.vue`, `HtmlContent.vue`, `ui/AltHtmlContent.vue`, `useCustomHtmlComponent.ts`) can take the module playground's fix for page text that blanks for a moment when edit mode starts on a phone: the editor emits `ready` once it has rendered, `useCustomHtmlComponent` returns `editorReady`, and the components mount the editor hidden beside the read-only HTML until it's ready ([cwa-nuxt-module#689](https://github.com/components-web-app/cwa-nuxt-module/pull/689/files), #647). Playground code only, so it needs no particular module version. Sites on the themes repository's `base` theme get it from there.
+
 ## [2.0.0-alpha.66](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.66) - 2026-12-10
 
 ### Upgrade notes
