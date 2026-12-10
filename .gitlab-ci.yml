@@ -139,6 +139,7 @@ unit tests:
     - cd "$CI_PROJECT_DIR" && if [ -f cwa-manifest.json ]; then php bin/test/manifest-features.php; fi
     - cd "$CI_PROJECT_DIR" && sh bin/test/tls-secret-name.sh
     - cd "$CI_PROJECT_DIR" && sh bin/test/deploy-passwords.sh
+    - cd "$CI_PROJECT_DIR" && sh bin/test/patch-run.sh
   artifacts:
     reports:
       junit: api/build/logs/phpunit/junit.xml
@@ -340,7 +341,6 @@ production:
     url: https://$KUBE_INGRESS_BASE_DOMAIN
   artifacts:
     paths: [ environment_url.txt ]
-  when: manual
   # Only when CI itself failed, never the deploy script: a retried maintenance window would back up and migrate again (#180).
   retry:
     max: 1
@@ -361,13 +361,14 @@ production:
       optional: true
     - job: 'staging'
       optional: true
-  only:
-    refs:
-      - main
-  except:
-    variables:
-      - $CWA_CI_SERVER_HOST
-      - $CWA_CI_PRODUCTION_DISABLED == "true"
+  # Manual, except in a patch run (CWA_CI_PATCH_RUN), which the deployments service starts for production's own commit and
+  # follows by this job's name.
+  rules:
+    - if: $CI_COMMIT_BRANCH != "main" || $CWA_CI_SERVER_HOST =~ /./ || $CWA_CI_PRODUCTION_DISABLED == "true"
+      when: never
+    - if: $CWA_CI_PATCH_RUN == "true"
+      when: on_success
+    - when: manual
 
 # The pending migrations and their SQL for production, read-only, with this pipeline's php image (#180). Read it before
 # pressing the production deploy. CWA_CI_MIGRATIONS_PLAN_PRODUCTION="false" removes it; a failure never blocks the deploy.

@@ -72,7 +72,8 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: postgresql
-          image: {{ printf "%s:%s" .Values.postgresql.image.repository (toString .Values.postgresql.image.tag) | quote }}
+          {{- $pgImage := printf "%s:%s" .Values.postgresql.image.repository (toString .Values.postgresql.image.tag) }}
+          image: {{ ternary (printf "%s@%s" $pgImage .Values.postgresql.image.digest) $pgImage (not (empty .Values.postgresql.image.digest)) | quote }}
           imagePullPolicy: {{ .Values.postgresql.pullPolicy | default "IfNotPresent" }}
           env:
             - name: POSTGRES_USER

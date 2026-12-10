@@ -155,6 +155,8 @@ postgresql:
   image:
     repository: postgres
     tag: 18-alpine
+    # sha256:…, pinned by k8s.sh: a patch run moves it, other deploys keep the live one.
+    digest: ""
   enabled: true
   # If bringing your own PostgreSQL, the full uri to use
   #url: postgresql://<user>:<password>@database:5432/api?serverVersion=18&charset=utf8

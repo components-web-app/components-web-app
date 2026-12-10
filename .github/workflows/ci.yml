@@ -187,6 +187,8 @@ jobs:
         run: sh bin/test/tls-secret-name.sh
       - name: Check deploys never use a default admin or database password
         run: sh bin/test/deploy-passwords.sh
+      - name: Check patch runs rebuild only production's commit
+        run: sh bin/test/patch-run.sh
 
   # compose.prod.yaml renders with every required value and refuses without each one (#207). Only the compose CLI.
   compose-config:

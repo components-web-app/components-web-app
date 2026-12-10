@@ -77,3 +77,12 @@ fi
 # Composer's default of 12 parallel downloads is enough of a burst to be
 # throttled even when authenticated.
 export COMPOSER_MAX_PARALLEL_HTTP=6
+
+# A patch run (CWA_CI_PATCH_RUN, started by the deployments service) rebuilds and redeploys the commit production runs:
+# any other commit stops every job before it builds.
+if [ "${CWA_CI_PATCH_RUN:-}" = "true" ]; then
+  if [ -z "${CWA_CI_PATCH_EXPECTED_SHA:-}" ] || [ "$CWA_CI_PATCH_EXPECTED_SHA" != "${CI_COMMIT_SHA:-${GITHUB_SHA:-}}" ]; then
+    echo "❌ Patch run for ${CWA_CI_PATCH_EXPECTED_SHA:-no commit}, but this pipeline is ${CI_COMMIT_SHA:-${GITHUB_SHA:-unknown}}: nothing was built or deployed." >&2
+    return 1 2>/dev/null || exit 1
+  fi
+fi

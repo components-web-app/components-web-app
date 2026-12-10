@@ -477,6 +477,15 @@ Functions in `k8s.sh` (section *Migrations before the rollout*), the never-insta
 - `CWA_CI_DATABASE_JOB_TIMEOUT` (1800 s) is each Job's `activeDeadlineSeconds`. `bin/test/database-guard.sh` (unit-tests job, GitLab and GitHub) runs the order, gates and failure paths against stub `kubectl` and `helm`.
 - **Pods still migrate as they start** (`app:database:migrate`, behind the advisory lock): a no-op after the Job, and the path for first deploys, rollbacks and a bare `helm install`. Keep it.
 
+### Patch runs
+
+A patch run rebuilds and redeploys the commit production already runs, for OS, PHP, Node and Go fixes; nothing in the template schedules one. cwa-deployment-statuses starts them (weekly, by hand, or on a fixable high or critical Trivy alert) through a per-site pipeline trigger token Daniel creates, on the default branch with `CWA_CI_PATCH_RUN=true`, `CWA_CI_PATCH_REASON`, `CWA_CI_PATCH_EXPECTED_SHA` (main's head) and `CWA_CI_REVIEW_DISABLED=true`. It counts a site as patchable once its `.gitlab-ci.yml` contains the literal `CWA_CI_PATCH_RUN`, and follows the job named exactly `production`: **keep both names.** GitLab only (GitHub's production deploy is its own manual workflow).
+- **`setup.sh` stops every job** when the pipeline's commit isn't `CWA_CI_PATCH_EXPECTED_SHA` (or it's empty), so nothing builds.
+- **Builds:** never reused (`reuse_image`), `--pull --no-cache` (`patch_build_args`), and php's base from source (`cwa_php_base`: fresh FrankenPHP, PHP and Debian) unless `CWA_CI_PHP_BASE_IMAGE` names one. Tests gate as usual.
+- **`production` runs without the manual click** (its `rules`); migrations run as on any deploy, and the deploy log says `Patch run: <reason>`.
+- **PostgreSQL and Redis** (`service_images`): a patch run pins each tag's current Docker Hub digest (`public_image_digest`, anonymous, so the CI registry's login never goes there); every other deploy keeps the digest the live pod runs, so only patch runs restart them. **An in-cluster PostgreSQL without a volume keeps its image** (a restart would empty it). A failed lookup only warns.
+- `bin/test/patch-run.sh` (unit-tests job). Checked against GitLab's lint API with the switches renamed: `production` stays manual on a push and runs on success in a simulated patch run.
+
 ### TLS certificate rotation (#86)
 
 Changing the stable ingress's host list in place makes cert-manager put a self-signed certificate in the live secret while it issues (minutes, or an hour of backoff if a challenge fails): a hard outage with HSTS. Let's Encrypt allows 5 certificates per identical name set per week.

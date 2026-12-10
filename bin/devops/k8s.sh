@@ -219,7 +219,7 @@ image_inputs() {
 # Looks at this branch's tag, then the default branch's (a new branch's first push). CWA_CI_BUILD_FORCE="true" always builds.
 reuse_image() {
   local name="$1" repo="$2" inputs="$3" ref found digest
-  [ "${CWA_CI_BUILD_FORCE:-}" != "true" ] || return 1
+  [ "${CWA_CI_BUILD_FORCE:-}" != "true" ] && ! patch_run || return 1
   for ref in "$TAG" $(default_branch_slug); do
     # The hash stored in that image's label, if the image exists.
     found=$(docker buildx imagetools inspect --format '{{json .Image}}' "$repo:$ref" 2>/dev/null \
@@ -242,13 +242,24 @@ reuse_image() {
 # The image label holding the inputs hash.
 IMAGE_INPUTS_LABEL=rocks.cwa.ci.inputs
 
-# The php base to build on (#208): from source when asked, or in the template's own CI so its patches are tested; else CWA_CI_PHP_BASE_IMAGE or the Dockerfile's default.
+# A patch run: the deployments service rebuilding production's commit for OS and runtime fixes (CWA_CI_PATCH_RUN).
+patch_run() { [ "${CWA_CI_PATCH_RUN:-}" = "true" ]; }
+
+# A patch run builds from fresh base images, with no build cache, so every fixed package reaches the image.
+patch_build_args() {
+  if patch_run; then printf -- '--pull --no-cache'; fi
+}
+
+# The php base to build on (#208): from source when asked, in a patch run (fresh FrankenPHP, PHP and Debian), or in the
+# template's own CI so its patches are tested; else CWA_CI_PHP_BASE_IMAGE or the Dockerfile's default.
 php_base_build_args() {
   php_base=
   if [ "${CWA_CI_PHP_IMAGE_FROM_SOURCE:-}" = "true" ]; then
     php_base=cwa_php_base
   elif [ -n "${CWA_CI_PHP_BASE_IMAGE:-}" ]; then
     php_base=$CWA_CI_PHP_BASE_IMAGE
+  elif patch_run; then
+    php_base=cwa_php_base
   elif [ "${CWA_CI_PHP_IMAGE_FROM_SOURCE:-}" != "false" ] \
     && { [ "${CI_PROJECT_PATH:-}" = "silverback-web-apps/cwa/components-web-app" ] || [ "${GITHUB_REPOSITORY:-}" = "components-web-app/components-web-app" ]; }; then
     php_base=cwa_php_base
@@ -282,6 +293,7 @@ build_api() {
   # An SBOM and full provenance go with the image into the registry (#250).
   docker buildx build --push \
   	--sbom=true --provenance=mode=max \
+  	$(patch_build_args) \
   	--label "$IMAGE_INPUTS_LABEL=$inputs" \
   	--secret id=composer_auth,env=COMPOSER_AUTH \
   	--cache-to type=registry,ref=$PHP_REPOSITORY_CACHE:$TAG,mode=max \
@@ -315,6 +327,7 @@ build_app() {
   # An SBOM and full provenance go with the image into the registry (#250).
   docker buildx build \
     --sbom=true --provenance=mode=max \
+    $(patch_build_args) \
     --label "$IMAGE_INPUTS_LABEL=$inputs" \
     --build-arg CI=true \
     --push \
@@ -380,6 +393,58 @@ image_digest() {
     sha256:*) printf '%s' "$digest" ;;
     *) echo "❌ No digest for $repo:$TAG" >&2; return 1 ;;
   esac
+}
+
+# Prints the current digest of Docker Hub image $1:$2, anonymously: the CI registry's login never goes to Docker Hub.
+public_image_digest() {
+  local repo="$1" tag="$2" host="${DOCKER_HUB_REGISTRY:-registry-1.docker.io}" path
+  case "$repo" in */*) path="$repo" ;; *) path="library/$repo" ;; esac
+  (
+    CI_REGISTRY_USER="" CI_REGISTRY_PASSWORD=""
+    registry_login "$host" "$path" || exit 1
+    registry_curl -I -H "Accept: $REGISTRY_MANIFEST_TYPES" "${REGISTRY_SCHEME:-https}://$host/v2/$path/manifests/$tag" \
+      | tr -d '\r' | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: *\(sha256:[0-9a-f]*\).*/\1/p'
+  )
+}
+
+# Sets POSTGRES_IMAGE_DIGEST and REDIS_IMAGE for release $1 (track $2). Other deploys keep the digest the live pod runs,
+# so only a patch run moves them: it pins each tag's current digest. An in-cluster PostgreSQL without a volume keeps
+# its image, because a restart empties it.
+service_images() {
+  local name="$1" track="$2" pg_tag="${CWA_CI_POSTGRES_IMAGE_TAG:-18-alpine}" redis_image live volumes digest
+  POSTGRES_IMAGE_DIGEST="" REDIS_IMAGE=""
+  if [ "${CWA_CI_POSTGRES_ENABLED:-true}" != "false" ]; then
+    live=$(kubectl get statefulset "$name-postgresql" -n "$KUBE_NAMESPACE" \
+      -o jsonpath='{.spec.template.spec.containers[?(@.name=="postgresql")].image}{" "}{.spec.volumeClaimTemplates[*].metadata.name}' 2>/dev/null) || live=""
+    volumes=${live#* }
+    live=${live%% *}
+    case "$live" in "postgres:$pg_tag@sha256:"*) POSTGRES_IMAGE_DIGEST=${live#*@} ;; esac
+    if patch_run; then
+      if [ -n "$live" ] && [ -z "$volumes" ]; then
+        echo "⚠️ Patch run: the in-cluster PostgreSQL keeps its image. It has no volume, so a restart would empty it."
+      elif digest=$(public_image_digest postgres "$pg_tag") && [ -n "$digest" ]; then
+        [ "$digest" = "$POSTGRES_IMAGE_DIGEST" ] || echo "Patch run: PostgreSQL postgres:$pg_tag@$digest"
+        POSTGRES_IMAGE_DIGEST=$digest
+      else
+        echo "⚠️ Patch run: couldn't read postgres:$pg_tag's digest, so the in-cluster PostgreSQL keeps its image." >&2
+      fi
+    fi
+  fi
+  api_scaled "$track" || return 0
+  # The chart's Redis image; the live pod's digest only while it runs that tag.
+  redis_image=$(sed -n 's/^    image: \(redis:[^ ]*\)$/\1/p' helm/cwa/values.yaml | head -1)
+  [ -n "$redis_image" ] || return 0
+  live=$(kubectl get deployment "$(cwa_fullname "$name")-redis" -n "$KUBE_NAMESPACE" \
+    -o jsonpath='{.spec.template.spec.containers[?(@.name=="redis")].image}' 2>/dev/null) || live=""
+  case "$live" in "$redis_image@sha256:"*) REDIS_IMAGE=$live ;; esac
+  if patch_run; then
+    if digest=$(public_image_digest "${redis_image%%:*}" "${redis_image#*:}") && [ -n "$digest" ]; then
+      [ "$redis_image@$digest" = "$REDIS_IMAGE" ] || echo "Patch run: Redis $redis_image@$digest"
+      REDIS_IMAGE="$redis_image@$digest"
+    else
+      echo "⚠️ Patch run: couldn't read $redis_image's digest, so Redis keeps its image." >&2
+    fi
+  fi
 }
 
 # Copies repository $1's manifest $2 to tag $3 through the registry API: no pull, no new layers.
@@ -1290,12 +1355,14 @@ deploy() {
 	fi
 
 	echo "Installing/upgrading release '${name}' on namespace '${KUBE_NAMESPACE}' and host '${DOMAIN}' (${CI_ENVIRONMENT_URL})"
+	if patch_run; then echo "Patch run: ${CWA_CI_PATCH_REASON:-no reason given}"; fi
 
   if [[ -n "$CWA_CI_HELM_UNINSTALL" ]]; then
   	delete ${track}
   fi
 
   check_postgres_persistence "$name" || return 1
+  service_images "$name" "$track"
   deploy_secrets "$name" || return 1
   # Scaled mode's Redis password: a CI variable, else the deployed one, else a new one, so pods keep their cache.
   if api_scaled "$track" && [ -z "${REDIS_PASSWORD:-}" ]; then
@@ -1478,6 +1545,7 @@ $(generate_alias_tls_yaml "$track")
 postgresql:
   image:
     tag: ${CWA_CI_POSTGRES_IMAGE_TAG:-"18-alpine"}
+    digest: "${POSTGRES_IMAGE_DIGEST}"
   url: ${DATABASE_URL:-"~"}
   enabled: ${CWA_CI_POSTGRES_ENABLED:-"true"}
 $(postgres_auth_yaml)
@@ -1500,6 +1568,7 @@ autoscaling:
 scaled:
   enabled: $(api_scaled "$track" && echo true || echo false)
   redis:
+$( [ -z "$REDIS_IMAGE" ] || printf '    image: %s' "$REDIS_IMAGE")
     password: "${REDIS_PASSWORD:-}"
     maxMemoryMi: ${API_REDIS_MEMORY_MIB}
   redisWatch:
