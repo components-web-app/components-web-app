@@ -444,3 +444,34 @@ env:
 resources:
   {{- toYaml $.Values.cronjobs.dataPurge.resources | nindent 2 }}
 {{- end }}
+
+{{/* The in-cluster PostgreSQL password: the value given, else the live Secret's, else a new one, set once per render so
+     every template sees the same value. k8s.sh always passes one; the fallbacks are for a bare `helm install`. */}}
+{{- define "cwa.postgresqlPassword" -}}
+{{- $auth := .Values.postgresql.auth -}}
+{{- if not $auth.password -}}
+{{- $live := lookup "v1" "Secret" .Release.Namespace (printf "%s-postgresql" .Release.Name) -}}
+{{- $data := (get (default dict $live) "data") | default dict -}}
+{{- if hasKey $data "password" -}}
+{{- $_ := set $auth "password" (b64dec (get $data "password")) -}}
+{{- else -}}
+{{- $_ := set $auth "password" (randAlphaNum 32) -}}
+{{- end -}}
+{{- end -}}
+{{- $auth.password -}}
+{{- end -}}
+
+{{/* The admin password fixture loads write: the value given, else the live Secret's, else a new one (never a public default). */}}
+{{- define "cwa.adminPassword" -}}
+{{- $admin := .Values.php.admin -}}
+{{- if not $admin.password -}}
+{{- $live := lookup "v1" "Secret" .Release.Namespace (include "cwa.fullname" .) -}}
+{{- $data := (get (default dict $live) "data") | default dict -}}
+{{- if hasKey $data "admin-password" -}}
+{{- $_ := set $admin "password" (b64dec (get $data "admin-password")) -}}
+{{- else -}}
+{{- $_ := set $admin "password" (randAlphaNum 24) -}}
+{{- end -}}
+{{- end -}}
+{{- $admin.password -}}
+{{- end -}}

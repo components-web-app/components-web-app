@@ -94,7 +94,7 @@ run() {
   (cd "$DIR/work" && env -i HOME="$HOME" PATH="$DIR/bin:$PATH" STUB_LOG="$DIR/log" \
     CI_REGISTRY_IMAGE=registry.test/site CI_COMMIT_REF_SLUG=main CI_COMMIT_REF_NAME=main CI_COMMIT_SHA=abc1234def \
     CI_ENVIRONMENT_SLUG=rel CI_ENVIRONMENT_URL=https://site.test CI_PROJECT_PATH_SLUG=group-site KUBE_NAMESPACE=ns \
-    APP_SECRET=app-secret NUXT_APP_SECRET=nuxt-secret-nuxt-secret-nuxt-secret-0 MERCURE_JWT_SECRET=mercure \
+    APP_SECRET=app-secret NUXT_APP_SECRET=nuxt-secret-nuxt-secret-nuxt-secret-0 MERCURE_JWT_SECRET=mercure POSTGRES_PASSWORD=pg-secret \
     JWT_SECRET_KEY=private JWT_PUBLIC_KEY=public JWT_PASSPHRASE=pass CWA_CI_CLUSTER_ISSUER= \
     CWA_CI_PHP_IMAGE_DIGEST=sha256:php CWA_CI_APP_IMAGE_DIGEST=sha256:app CWA_CI_DATABASE_JOB_POLL=0 \
     CWA_CI_REGISTRY_RETRY_DELAY=0 \
@@ -237,13 +237,15 @@ run "deploy review" "CI_PROJECT_NAME=site"
 status review-in-cluster 0
 refuse review-in-cluster "get secret production-cwa"
 
-# The public admin/admin login warns but still deploys (#203); a real password says nothing.
+# Unset, the deploy generates a password and says nothing about admin/admin; set to admin on purpose (preview), it warns
+# but still deploys (#203); a real password says nothing.
 ADMIN_WARNING="the super-admin login on site.test is admin/admin"
 run "deploy" ""
 status admin-unset 0
-said admin-unset "ADMIN_PASSWORD is unset"
 expect admin-unset "helm upgrade --install"
-values admin-unset "password: admin"
+if grep -qF "$ADMIN_WARNING" "$DIR/out"; then fail admin-unset "warned with a generated password"; fi
+if grep -qE "^    password: '?admin'?$" "$DIR/work/values.tmp.yaml"; then fail admin-unset "deployed the admin/admin default"; fi
+said admin-unset "Generated a new ADMIN_PASSWORD"
 run "deploy" "ADMIN_PASSWORD=admin GITHUB_ACTIONS=true"
 status admin-default 0
 said admin-default "ADMIN_PASSWORD is 'admin'"

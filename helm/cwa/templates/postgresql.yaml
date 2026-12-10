@@ -1,5 +1,6 @@
 {{- if .Values.postgresql.enabled }}
 {{- $name := printf "%s-postgresql" .Release.Name }}
+{{- $_ := include "cwa.postgresqlPassword" . }}
 {{- $auth := .Values.postgresql.auth }}
 {{- $persistence := .Values.postgresql.persistence }}
 # The in-cluster PostgreSQL. Don't rename the selector labels, the serviceName (<name>-hl) or the "data" claim: a live

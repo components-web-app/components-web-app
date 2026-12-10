@@ -78,7 +78,51 @@ deploy_secrets() {
 		echo "!!!! NUXT_APP_SECRET must be at least 32 characters, or OG images return 500. !!!!"
 		return 1
 	fi
-	ensure_jwt_keys
+	ensure_jwt_keys || return 1
+	deploy_passwords "$1" || return 1
+}
+
+# ADMIN_PASSWORD and the in-cluster POSTGRES_PASSWORD: a CI variable, else the deployed value, else a new one, so no site
+# runs on a public default and each site's are its own. Neither value is ever printed.
+deploy_passwords() {
+	local full
+	full=$(cwa_fullname "$1")
+	if [ -z "${ADMIN_PASSWORD}" ]; then
+		ADMIN_PASSWORD=$(deployed_value "$full" admin-password)
+		if [ -z "${ADMIN_PASSWORD}" ] || [ "${ADMIN_PASSWORD}" = admin ]; then
+			ADMIN_PASSWORD="$(rand_str)"
+			echo "Generated a new ADMIN_PASSWORD; it's what fixture loads give the admin user. Read it with:"
+			echo "  kubectl get secret $full -n $KUBE_NAMESPACE -o go-template='{{ index .data \"admin-password\" }}' | base64 -d"
+		fi
+		export ADMIN_PASSWORD
+	fi
+	[ "${CWA_CI_POSTGRES_ENABLED:-true}" = "false" ] && return 0
+	if [ -z "${POSTGRES_PASSWORD}" ]; then
+		POSTGRES_PASSWORD=$(deployed_value "$1-postgresql" password)
+		if [ -z "${POSTGRES_PASSWORD}" ]; then
+			# Only for a new database: replacing a live one's password would restart it, emptied without persistence.
+			local out
+			if out=$(kubectl get statefulset "$1-postgresql" -n "$KUBE_NAMESPACE" -o name 2>&1); then
+				echo "!!!! $1-postgresql exists but its password couldn't be read. Set POSTGRES_PASSWORD to its current password. !!!!"
+				return 1
+			fi
+			case "$out" in
+				*NotFound*|*"not found"*) ;;
+				*) echo "!!!! Couldn't check for $1-postgresql: $out !!!!"; return 1 ;;
+			esac
+			echo "Generate POSTGRES_PASSWORD..."
+			POSTGRES_PASSWORD="$(rand_str)"
+		fi
+		export POSTGRES_PASSWORD
+	fi
+	# Kept, never replaced: a new password restarts the pod, and without persistence that empties the database.
+	if [ "${POSTGRES_PASSWORD}" = '!ChangeMe!' ]; then
+		echo "" >&2
+		echo "WARNING: the in-cluster PostgreSQL still uses the public default password. Change it in psql" >&2
+		echo "(ALTER USER ... PASSWORD '<new>'), then set POSTGRES_PASSWORD to the same value and deploy." >&2
+		[ "${GITHUB_ACTIONS:-}" = "true" ] && echo "::warning title=Public database password::the in-cluster PostgreSQL uses the default password; set POSTGRES_PASSWORD"
+	fi
+	return 0
 }
 
 ensure_jwt_keys() {
@@ -1219,12 +1263,9 @@ admin_password_warning() {
   return 0
 }
 
-# Warns when the chart's admin Secret would get the default password (#203).
+# Warns when ADMIN_PASSWORD is set to admin on purpose (#203); unset, deploy_secrets keeps or generates one.
 check_admin_password() {
-  case "${ADMIN_PASSWORD:-}" in
-    "") admin_password_warning "unset" ;;
-    admin) admin_password_warning "'admin'" ;;
-  esac
+  [ "${ADMIN_PASSWORD:-}" = admin ] && admin_password_warning "'admin'"
   return 0
 }
 
@@ -1363,7 +1404,7 @@ php:
     pullPolicy: IfNotPresent
   admin:
     username: ${ADMIN_USERNAME:-"admin"}
-    password: ${ADMIN_PASSWORD:-"admin"}
+    password: $(yaml_squote "${ADMIN_PASSWORD}")
     email: ${ADMIN_EMAIL:-"admin@example.com"}
   gcloud:
     jsonKey: ${GCLOUD_JSON_B64:-"my-dummy-very-long-json-key-placeholder-value"}

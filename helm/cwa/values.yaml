@@ -5,7 +5,8 @@
 php:
   admin:
     username: admin
-    password: admin
+    # Empty: the live release's, else a new random one (cwa.adminPassword). bin/devops/k8s.sh always passes one.
+    password: ""
     email: admin@example.com
   gcloud:
     jsonKey: "my-dummy-very-long-json-key-placeholder-value"
@@ -143,10 +144,11 @@ postgresql:
     tag: 18-alpine
   enabled: true
   # If bringing your own PostgreSQL, the full uri to use
-  #url: postgresql://cwa:!ChangeMe!@database:5432/api?serverVersion=18&charset=utf8
+  #url: postgresql://<user>:<password>@database:5432/api?serverVersion=18&charset=utf8
   auth:
     username: "example"
-    password: "!ChangeMe!"
+    # Empty: the live release's, else a new random one (cwa.postgresqlPassword). bin/devops/k8s.sh always passes one.
+    password: ""
     database: "api"
   # Off: the data lives only in the pod. A StatefulSet's volume can't be added or removed later (check_postgres_persistence).
   persistence:
