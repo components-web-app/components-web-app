@@ -61,6 +61,8 @@ services:
       ADMIN_USERNAME:
       ADMIN_EMAIL:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      # Admins need two-factor sign-in; false lifts that, for a demo site (#251).
+      TWO_FACTOR_ENFORCED:
       # Caddy faces the internet, so a client's X-Forwarded-For is never believed for the rate limit (#106).
       # false only behind another proxy than Cloudflare, with its ranges in CADDY_TRUSTED_PROXIES.
       CADDY_EDGE: ${CADDY_EDGE:-true}
