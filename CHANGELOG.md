@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- Bundle 2.0.0-alpha.55 writes uploads and image variants to Cloud Storage with a content disposition: inline for PNG, JPEG, GIF, WebP, AVIF and HEIC, a download for anything else. Files stored before it keep their old metadata until you run `bin/console silverback:api-components:stored-files:set-metadata` once after the deploy (`--dry-run` first). On Kubernetes run it in a console Job, not the API pod: `run_console_job production silverback:api-components:stored-files:set-metadata` from a shell with `bin/devops/k8s.sh` sourced. On a single server run it with `docker compose exec php`. It rewrites every object, so it takes a while on a large bucket. It's only needed with `MEDIA_STORAGE=gcloud`, and the bundle removes the command in a later release. A media host on your own site still needs `Content-Security-Policy: sandbox` at the edge. [7f8c192](https://github.com/components-web-app/components-web-app/commit/7f8c192b562d4369f23c7b5b1aaa8bf2919cf58d)
+
 ## [2.0.0-alpha.65](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.65) - 2026-12-10
 
 ### Upgrade notes
