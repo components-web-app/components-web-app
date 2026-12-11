@@ -57,6 +57,7 @@ api/migrations/Version20261125110101.php
 api/migrations/Version20261127221141.php
 api/migrations/Version20261208101620.php
 api/migrations/Version20261210001138.php
+api/migrations/Version20261211003757.php
 api/src/DataFixtures/AppScaffold.php
 api/src/DataFixtures/ScaffoldInterface.php
 api/src/DataFixtures/UsersFixture.php
