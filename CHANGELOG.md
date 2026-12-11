@@ -18,7 +18,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
-- Bundle 2.0.0-alpha.63: a username or email address equal to another user's ignoring case or surrounding spaces is refused (existing pairs are left alone), user admins set `twoFactorSetupSkipDays`, and the new `idleTimeoutRoles` site setting chooses whose sessions end when idle. No migration. [a9b915a](https://github.com/components-web-app/components-web-app/commit/a9b915a68712af32ce96c369a67a314e3344516a)
+- Bundle 2.0.0-alpha.63: a username or email address equal to another user's ignoring case or surrounding spaces is refused (existing rows aren't changed), user admins set `twoFactorSetupSkipDays`, and the new `idleTimeoutRoles` site setting chooses whose sessions end when idle. No migration. [a9b915a](https://github.com/components-web-app/components-web-app/commit/a9b915a68712af32ce96c369a67a314e3344516a)
 - Bundle 2.0.0-alpha.60: rich text keeps an `id` on headings (`h1`–`h6`) that is a plain anchor name; any other `id` is still dropped. No migration. [af348f0](https://github.com/components-web-app/components-web-app/commit/af348f03a97230ee63a58da181a6d8c97cbc1aca)
 
 ## [2.0.0-alpha.66](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.66) - 2026-12-10
