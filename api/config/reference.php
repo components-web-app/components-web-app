@@ -2158,13 +2158,14 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     two_factor?: array{
  *         required_roles?: list<scalar|Param|null>,
  *         enforce_required_roles?: bool|Param, // Whether `required_roles` applies. False requires two-factor sign-in of nobody, whatever `required_roles` says; read at run time, so an environment variable can switch it, such as for a demo site. // Default: true
+ *         setup_skip_days?: scalar|Param|null, // How many days a user in `required_roles` who has not set up two-factor sign-in may skip setting it up for. 0 allows no skip; null means a skip never ends. The `twoFactorSetupSkipDays` site setting (whole days from 0 to 365, or "never") replaces it. // Default: 30
  *         trusted_device?: bool|array{ // Lets a user skip the second factor on a browser they choose to trust, until the lifetime ends or their password or two-factor settings change.
  *             enabled?: bool|Param, // Resolved at compile time // Default: true
  *             lifetime_days?: int|Param, // Default: 30
  *             required_roles?: bool|Param, // Whether users in `required_roles` may trust a browser too. Off by default. // Default: false
  *         },
- *         passkeys?: array{ // Passkeys as a second factor, available once both are set.
- *             rp_id?: scalar|Param|null, // The relying party id: the front end's registrable domain, such as example.com. // Default: null
+ *         passkeys?: array{ // Passkeys as a second factor. Each defaults from `user.email_links.default_origin`; with neither set nor a default origin, passkeys are off.
+ *             rp_id?: scalar|Param|null, // The relying party id: the front end's registrable domain, such as example.com. Null uses the host of `user.email_links.default_origin`. // Default: null
  *             allowed_origins?: list<scalar|Param|null>,
  *         },
  *     },
