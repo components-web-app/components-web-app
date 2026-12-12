@@ -18,6 +18,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- Module 2.0.0-alpha.54 (needs bundle 2.0.0-alpha.63, which this release has): sign-out retries when the API is busy and says "You're still signed in." if it still can't, user admins get the alpha.63 site settings (`idleTimeoutRoles`, the two-factor skip), the iOS 26 keyboard bar no longer covers the editor, and the new `CwaUiInlineText` keeps a component's text on screen while its editor loads. A site component using `<LazyCwaUiInlineEdit v-if="$cwa.admin.isEditing">` with a `<template v-else>` can switch to `<CwaUiInlineText :model label placeholder>fallback</CwaUiInlineText>`; the old pattern still works but blanks for a moment when Edit is pressed. [f008d1f](https://github.com/components-web-app/components-web-app/commit/f008d1f2dad1325f50a3699c104c5a15fc8ee371)
 - Bundle 2.0.0-alpha.63: a username or email address equal to another user's ignoring case or surrounding spaces is refused (existing rows aren't changed), user admins set `twoFactorSetupSkipDays`, and the new `idleTimeoutRoles` site setting chooses whose sessions end when idle. No migration. [a9b915a](https://github.com/components-web-app/components-web-app/commit/a9b915a68712af32ce96c369a67a314e3344516a)
 - Bundle 2.0.0-alpha.60: rich text keeps an `id` on headings (`h1`–`h6`) that is a plain anchor name; any other `id` is still dropped. No migration. [af348f0](https://github.com/components-web-app/components-web-app/commit/af348f03a97230ee63a58da181a6d8c97cbc1aca)
 
