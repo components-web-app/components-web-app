@@ -36,8 +36,8 @@ export const STACK_PORTS: { port: number; service: string; culprits: string; alt
   },
 ]
 
-// Docker Desktop reports a little less than the VM's allocation, so 4 GiB shows as ~3.8 GiB.
-const MIN_DOCKER_MEMORY = 3.5 * 1024 ** 3
+// Docker Desktop reports a little less than the VM's allocation, so 3 GiB shows as ~2.9 GiB.
+const MIN_DOCKER_MEMORY = 2.8 * 1024 ** 3
 
 function canConnect(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -118,7 +118,7 @@ export async function preflight(): Promise<PreflightResult> {
   const bytes = Number(memTotal)
   const memoryWarning =
     bytes > 0 && bytes < MIN_DOCKER_MEMORY
-      ? `Docker has ${(bytes / 1024 ** 3).toFixed(1)} GiB of memory; the stack needs about 4 GiB. Raise it in Docker Desktop → Settings → Resources.`
+      ? `Docker has ${(bytes / 1024 ** 3).toFixed(1)} GiB of memory; local development needs about 3 GiB. Raise it in Docker Desktop → Settings → Resources.`
       : null
 
   return { dockerRunning: true, takenPorts, memoryWarning }

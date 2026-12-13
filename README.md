@@ -21,7 +21,7 @@ CWA 2 is a **prerelease** (`2.0.0-alpha`), heading for a beta. It runs productio
 
 ## Requirements
 
-- Docker, with about **4 GiB** of memory available to it.
+- Docker, with about **3 GiB** of memory available to it, for local development (a server is sized separately).
 - Free ports **80** and **443**. The dev stack also publishes **3001** (Nuxt), **5432** (PostgreSQL) and **8025** (Mailpit).
 - **Node 22.13** or later and **pnpm**, to run `create-cwa`.
 - A POSIX shell for `bin/up` (macOS, Linux, or WSL / Git Bash on Windows).
