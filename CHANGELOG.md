@@ -6,6 +6,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.67](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.67) - 2026-12-14
+
 ### Upgrade notes
 
 - `@cwa/nuxt` 2.0.0-alpha.55 (needs bundle 2.0.0-alpha.66) sends a strict script `Content-Security-Policy` on every server-rendered page of a production build. A site that loads scripts from another host (analytics, tag managers, embeds, and Cloudflare features that inject scripts: Rocket Loader, email obfuscation, Web Analytics' automatic beacon) lists those hosts in `cwa.csp.scriptSrc` in `app/nuxt.config.ts`, or turns the policy off with `cwa: { csp: false }`. Cloudflare's injected inline scripts can't be allowed by host, so turn those features off. `CwaUiInlineEdit` is deprecated (gone in the next module alpha): use `CwaUiInlineText`. [3a80862](https://github.com/components-web-app/components-web-app/commit/3a80862968f583b54b1f558d405c4a4f580b8729)
@@ -34,6 +36,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 - Module 2.0.0-alpha.54 (needs bundle 2.0.0-alpha.63, which this release has): sign-out retries when the API is busy and says "You're still signed in." if it still can't, user admins get the alpha.63 site settings (`idleTimeoutRoles`, the two-factor skip), the iOS 26 keyboard bar no longer covers the editor, and the new `CwaUiInlineText` keeps a component's text on screen while its editor loads. A site component using `<LazyCwaUiInlineEdit v-if="$cwa.admin.isEditing">` with a `<template v-else>` can switch to `<CwaUiInlineText :model label placeholder>fallback</CwaUiInlineText>`; the old pattern still works but blanks for a moment when Edit is pressed. [f008d1f](https://github.com/components-web-app/components-web-app/commit/f008d1f2dad1325f50a3699c104c5a15fc8ee371)
 - Bundle 2.0.0-alpha.63: a username or email address equal to another user's ignoring case or surrounding spaces is refused (existing rows aren't changed), user admins set `twoFactorSetupSkipDays`, and the new `idleTimeoutRoles` site setting chooses whose sessions end when idle. No migration. [a9b915a](https://github.com/components-web-app/components-web-app/commit/a9b915a68712af32ce96c369a67a314e3344516a)
 - Bundle 2.0.0-alpha.60: rich text keeps an `id` on headings (`h1`–`h6`) that is a plain anchor name; any other `id` is still dropped. No migration. [af348f0](https://github.com/components-web-app/components-web-app/commit/af348f03a97230ee63a58da181a6d8c97cbc1aca)
+
+### Security
+
+- No new advisories: `pnpm audit` and `composer audit` are clean. Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`), and the two misranged Packagist advisories in `api/composer.json` (api-platform/core#8980).
 
 ## [2.0.0-alpha.66](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.66) - 2026-12-10
 

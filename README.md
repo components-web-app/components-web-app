@@ -111,7 +111,8 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 
 | Template | api-components-bundle | `@cwa/nuxt` |
 |---|---|---|
-| 2.0.0-alpha.66 (latest) | 2.0.0-alpha.59 | 2.0.0-alpha.49 |
+| 2.0.0-alpha.67 (latest) | 2.0.0-alpha.66 | 2.0.0-alpha.55 |
+| 2.0.0-alpha.66 | 2.0.0-alpha.59 | 2.0.0-alpha.49 |
 | 2.0.0-alpha.65 | 2.0.0-alpha.54 | 2.0.0-alpha.48 |
 | 2.0.0-alpha.64 | 2.0.0-alpha.52 | 2.0.0-alpha.47 |
 | 2.0.0-alpha.63 | 2.0.0-alpha.51 | 2.0.0-alpha.45 |
@@ -137,6 +138,10 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 
 | `@cwa/nuxt` | Needs api-components-bundle at least | Why |
 |---|---|---|
+| 2.0.0-alpha.55 | 2.0.0-alpha.66 | The warning before a session ends reads `/me`'s `sessionEndsAt` |
+| 2.0.0-alpha.54 | 2.0.0-alpha.63 | User admins edit the alpha.63 site settings (idle sign-out, two-factor setup skip days) |
+| 2.0.0-alpha.53 | 2.0.0-alpha.62 | Two-factor setup can be skipped for a while, which alpha.62 records |
+| 2.0.0-alpha.52 | 2.0.0-alpha.60 | Rich text keeps a heading's anchor `id`, which older bundles strip |
 | 2.0.0-alpha.49 | 2.0.0-alpha.59 | Go together: an admin's delete also publishes a private update, which an older module stores as a stub |
 | 2.0.0-alpha.48 | 2.0.0-alpha.54 | Go together: admin-type accounts need two-factor sign-in, which alpha.48 sets up |
 | 2.0.0-alpha.45 | 2.0.0-alpha.50 | Go together: each login is its own session, and email requests such as a password reset are POSTs |
