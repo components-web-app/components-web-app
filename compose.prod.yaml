@@ -63,6 +63,8 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
       # Admins need two-factor sign-in; false lifts that, for a demo site (#251).
       TWO_FACTOR_ENFORCED:
+      # true: once the two-factor setup skip's deadline passes, an admin must set it up to sign in.
+      TWO_FACTOR_SETUP_DEADLINE_ENFORCED:
     volumes:
       - media_data:/app/public/uploads
     networks:
