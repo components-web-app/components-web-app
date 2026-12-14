@@ -6,8 +6,14 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- `cwa` names what it adds or removes: `cwa add theme <name>`, `cwa add component <name>`, `cwa add extension <name>`, and the same for `cwa remove`. A project has one theme, and any number of components and extensions. Its lock is one `cwa.lock.json`: a project's `cwa.<name>.lock.json` files and older `cwa.lock.json` fold into it the next time `cwa` runs, so commit the result. When the themes repository renames `base` to `essentials`, a site moves with `cwa remove theme base`, then `cwa add theme essentials`. [822a70b](https://github.com/components-web-app/components-web-app/commit/822a70b7a5e2bfdbd6fef9ac18923c4b6e250cac)
+
 ### Added
 
+- Components: `cwa add component <name>` adds one from the themes repository's `components/`, with the components it needs first; a theme brings the components it lists. They share one Nuxt layer, `app/themes/components/`, below the theme's. `--sample` also adds a component's sample content. `cwa remove theme` keeps components that have stored content and asks about the others. [822a70b](https://github.com/components-web-app/components-web-app/commit/822a70b7a5e2bfdbd6fef9ac18923c4b6e250cac)
+- `create-cwa` asks "Start with a theme?" (None by default) and "Add components?" (nothing picked), and adds them once the stack is up; `--theme`, `--components` and `--themes-ref` answer them. [685ad04](https://github.com/components-web-app/components-web-app/commit/685ad04a9e3203375a342a8f0e78a2b1de10f0cf)
 - Bundle 2.0.0-alpha.67: `TWO_FACTOR_SETUP_DEADLINE_ENFORCED` (default `false`; `CWA_API_TWO_FACTOR_SETUP_DEADLINE_ENFORCED` on deploys, `.env.prod` on a single server) makes the two-factor setup skip a deadline: once it passes, an admin must set up two-factor sign-in to sign in. The bundle also fixes attempt limits that could refuse an attempt under load. No migration. [1c25482](https://github.com/components-web-app/components-web-app/commit/1c25482fe45e763b42749e567ba14b9d3b964a2b)
 
 ### Fixed
