@@ -96,12 +96,13 @@ export interface PreflightResult {
   dockerRunning: boolean
   takenPorts: string[]
   memoryWarning: string | null
+  memoryBytes: number | null
 }
 
 export async function preflight(): Promise<PreflightResult> {
   const memTotal = output('docker', ['info', '--format', '{{.MemTotal}}'])
   if (memTotal === null) {
-    return { dockerRunning: false, takenPorts: [], memoryWarning: null }
+    return { dockerRunning: false, takenPorts: [], memoryWarning: null, memoryBytes: null }
   }
 
   const takenPorts: string[] = []
@@ -121,5 +122,5 @@ export async function preflight(): Promise<PreflightResult> {
       ? `Docker has ${(bytes / 1024 ** 3).toFixed(1)} GiB of memory; local development needs about 3 GiB. Raise it in Docker Desktop → Settings → Resources.`
       : null
 
-  return { dockerRunning: true, takenPorts, memoryWarning }
+  return { dockerRunning: true, takenPorts, memoryWarning, memoryBytes: bytes > 0 ? bytes : null }
 }

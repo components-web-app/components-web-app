@@ -48,7 +48,7 @@ npx create-cwa my-app --ci --pipeline none --no-start
 
 ## Privacy
 
-`create-cwa` collects no telemetry. It only downloads the template and its manifest from GitHub.
+`create-cwa` downloads the template and its manifest from GitHub. At the end of the questions it asks, default No, whether to send anonymous usage stats: one request with your choices (pipeline, deploy target, starting content, template source, start and install), the CLI and Node major versions, OS and architecture, Docker's memory band, whether it worked and how long it took. No names, paths, hostnames or IDs, and nothing is stored on your machine. It never asks with `--yes`, `--ci`, `CI` set or without a terminal, and `--no-telemetry` or `DO_NOT_TRACK=1` skips it.
 
 ## Licence
 

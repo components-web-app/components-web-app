@@ -22,6 +22,7 @@ import { randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { styleText } from 'node:util'
 import { preflight } from './preflight.js'
+import { canAsk, dockerMemoryBand, sendUsage, type FailedStep } from './telemetry.js'
 import type { Manifest, ManifestQuestion, Answers } from './types.js'
 
 const REPO = 'components-web-app/components-web-app'
@@ -45,6 +46,7 @@ interface CliOptions {
   content?: string
   start?: boolean
   installDeps?: boolean
+  noTelemetry: boolean
   help: boolean
 }
 
@@ -64,6 +66,8 @@ Options:
                               pnpm install in app/ on this machine (only when the stack isn't started)
   -y, --yes                   take the default for every question no flag answers
   --ci                        never prompt (implies --yes); a missing project name is an error
+  --no-telemetry              don't ask to send anonymous usage stats (also DO_NOT_TRACK=1; never asked with
+                              --yes, --ci, CI set or no terminal)
   -h, --help                  show this help`
 
 class UsageError extends Error {}
@@ -73,7 +77,7 @@ const VALUE_FLAGS = ['--ref', '--template-dir', '--pipeline', '--deploy', '--con
 // Flags for unattended runs (#215); with none given, every question is asked as before.
 function parseArgs(argv: string[]): CliOptions {
   const args = argv.slice(2)
-  const opts: CliOptions = { ref: `v${CLI_VERSION}`, refGiven: false, yes: false, ci: false, help: false }
+  const opts: CliOptions = { ref: `v${CLI_VERSION}`, refGiven: false, yes: false, ci: false, noTelemetry: false, help: false }
   const positional: string[] = []
   for (let i = 0; i < args.length; i++) {
     let arg = args[i]
@@ -126,6 +130,9 @@ function parseArgs(argv: string[]): CliOptions {
       case '--ci':
         opts.ci = true
         opts.yes = true
+        break
+      case '--no-telemetry':
+        opts.noTelemetry = true
         break
       case '-h':
       case '--help':
@@ -533,8 +540,9 @@ async function moveToTarget(tempDir: string, targetDir: string): Promise<void> {
 // install app/ dependencies on the host. The host install shares app/node_modules with
 // the app container, so it's only offered when the stack isn't started now (#204).
 // --start fails when the stack can't be started; without it (prompted or --yes) the project is created anyway (#215).
-async function askSetup(opts: CliOptions): Promise<{ startDocker: boolean; installDeps: boolean }> {
+async function askSetup(opts: CliOptions): Promise<{ startDocker: boolean; installDeps: boolean; memoryBytes: number | null }> {
   let startDocker = false
+  let memoryBytes: number | null = null
   if (commandExists('docker')) {
     startDocker =
       opts.start ??
@@ -555,6 +563,7 @@ async function askSetup(opts: CliOptions): Promise<{ startDocker: boolean; insta
     const s = progress(opts.ci)
     s.start('Checking Docker and ports...')
     const result = await preflight()
+    memoryBytes = result.memoryBytes
     s.stop('Docker checked.')
     const problem = !result.dockerRunning
       ? 'Docker is installed but `docker info` failed: start Docker Desktop (or the Docker daemon).'
@@ -566,7 +575,7 @@ async function askSetup(opts: CliOptions): Promise<{ startDocker: boolean; insta
       log.info('The project will be created without starting Docker. Run `bin/up` in it once that is fixed.')
       startDocker = false
     }
-    return { startDocker, installDeps: false }
+    return { startDocker, installDeps: false, memoryBytes }
   }
 
   let installDeps = false
@@ -586,7 +595,18 @@ async function askSetup(opts: CliOptions): Promise<{ startDocker: boolean; insta
   } else if (opts.installDeps) {
     fail('--install-deps: pnpm not found.')
   }
-  return { startDocker, installDeps }
+  return { startDocker, installDeps, memoryBytes }
+}
+
+// Asked each run, default No; nothing is remembered.
+async function askUsage(opts: CliOptions): Promise<boolean> {
+  if (!canAsk(opts.noTelemetry, opts.yes)) return false
+  return checkCancel(
+    await confirm({
+      message: withHint('Help improve CWA by sending anonymous usage stats?', 'your choices, OS and timings; no names or paths'),
+      initialValue: false,
+    })
+  ) as boolean
 }
 
 async function main(): Promise<void> {
@@ -606,7 +626,7 @@ async function main(): Promise<void> {
   intro(`create-cwa ${CLI_VERSION} — Components Web App scaffolder`)
   log.warn(
     'CWA is a prerelease: expect breaking changes between versions (see CHANGELOG.md on GitHub).\n' +
-      'create-cwa collects no telemetry; it only downloads the template from GitHub.'
+      'create-cwa downloads the template from GitHub, and sends anonymous usage stats only if you agree.'
   )
 
   const s = progress(args.ci)
@@ -620,13 +640,46 @@ async function main(): Promise<void> {
     process.exit(1)
   }
 
+  const started = Date.now()
   const answers = await askQuestions(manifest, args)
   const setup = await askSetup(args)
+  const shareUsage = await askUsage(args)
+  let failedStep: FailedStep | null = null
+  const report = async (): Promise<void> => {
+    if (!shareUsage) return
+    const sent = await sendUsage({
+      v: 1,
+      event: 'create',
+      cli: CLI_VERSION,
+      node: process.versions.node.split('.')[0],
+      os: process.platform,
+      arch: process.arch,
+      dockerMemory: dockerMemoryBand(setup.memoryBytes),
+      options: {
+        ci: answers.ci,
+        deploy: answers.deploy,
+        content: answers.content,
+        template: args.templateDir ? 'local' : args.refGiven ? 'ref' : 'release',
+        start: setup.startDocker,
+        installDeps: setup.installDeps,
+      },
+      ok: failedStep === null,
+      failedStep,
+      seconds: Math.round((Date.now() - started) / 1000),
+    })
+    if (sent) log.info('Thanks: anonymous usage stats sent.')
+  }
   const targetDir = resolve(process.cwd(), answers.projectName)
   const tempDir = join(tmpdir(), `cwa-${randomBytes(6).toString('hex')}`)
 
-  if (args.templateDir) await copyTemplateDir(args.templateDir, tempDir, args.ci)
-  else await downloadRepo(manifest, args.ref, tempDir, args.ci)
+  try {
+    if (args.templateDir) await copyTemplateDir(args.templateDir, tempDir, args.ci)
+    else await downloadRepo(manifest, args.ref, tempDir, args.ci)
+  } catch (err) {
+    failedStep = 'download'
+    await report()
+    throw err
+  }
 
   const s2 = progress(args.ci)
   s2.start('Configuring project...')
@@ -648,6 +701,8 @@ async function main(): Promise<void> {
   } catch (err) {
     s2.stop('Failed.')
     await fse.remove(tempDir).catch(() => {})
+    failedStep = 'configure'
+    await report()
     throw err
   }
 
@@ -675,6 +730,7 @@ async function main(): Promise<void> {
     log.step('Running: pnpm install (in app/)')
     if (!run('pnpm', ['install'], join(targetDir, 'app'))) {
       log.warn('pnpm install failed. Run it manually inside app/.')
+      failedStep = 'install-deps'
       if (args.ci) process.exitCode = 1
     }
   }
@@ -686,13 +742,17 @@ async function main(): Promise<void> {
     if (hasShell) {
       log.step('Running: bin/up')
       ready = run('sh', ['bin/up'], targetDir)
-      if (!ready) log.warn('bin/up failed (see above). Fix it, then run bin/up again in the project directory.')
+      if (!ready) {
+        log.warn('bin/up failed (see above). Fix it, then run bin/up again in the project directory.')
+        failedStep = 'start'
+      }
       // Under --ci a failed start fails the run (#215).
       if (!ready && args.ci) process.exitCode = 1
     } else {
       log.step('Running: docker compose up -d --wait')
       if (!run('docker', ['compose', 'up', '-d', '--wait'], targetDir)) {
         log.warn('docker compose up -d --wait failed. Run it again in the project directory.')
+        failedStep = 'start'
         if (args.ci) process.exitCode = 1
       }
     }
@@ -717,6 +777,7 @@ async function main(): Promise<void> {
     'is shared with the dev server. If you do, run: docker compose restart app'
   )
 
+  await report()
   outro(outroLines.join('\n'))
 }
 

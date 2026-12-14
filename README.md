@@ -158,7 +158,7 @@ Release notes for all three projects: [cwa.rocks › Releases](https://cwa.rocks
 
 ## Telemetry
 
-CWA collects nothing. The API, the front end and `create-cwa` send no analytics or usage data; `create-cwa` only downloads the template from GitHub.
+The API and the front end send no analytics or usage data. `create-cwa` downloads the template from GitHub and asks once per run, default No, whether to send anonymous usage stats: your choices, the CLI and Node versions, OS, Docker's memory band, whether it worked and how long it took. Never names, paths or hostnames, and nothing is stored on your machine. It never asks under `--yes`, `--ci`, `CI` or without a terminal; `--no-telemetry` or `DO_NOT_TRACK=1` skips it. Details: [cwa.rocks](https://cwa.rocks).
 
 Nuxt has its own anonymous telemetry, which is opt-in: it asks before collecting anything, and inside Docker it never asks and stays off. To turn it off on your machine too, set `NUXT_TELEMETRY_DISABLED=1`.
 
