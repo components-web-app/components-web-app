@@ -124,31 +124,17 @@ http://127.0.0.1:2080 {
 	vars @cache_host_internal cwa_cache_host {$BROWSER_SERVER_NAME}
 	vars @cache_host_request cwa_cache_host {http.request.host}
 
-	# The visitor the rate limit counts, never a proxy (#106): CF-Connecting-IP via Cloudflare, address + X-Forwarded-For
-	# via an untrusted public proxy (off with CADDY_EDGE=true), else {client_ip}. Complements: exactly one `vars` applies.
+	# The visitor the rate limit counts, never a proxy (#106): CF-Connecting-IP via Cloudflare, else {client_ip}, so an
+	# untrusted peer's X-Forwarded-For never picks the bucket. Complements: exactly one `vars` applies.
 	@client_via_cloudflare {
 		import cloudflare_client
-	}
-	@client_via_unknown_proxy {
-		not {
-			import cloudflare_client
-		}
-		not remote_ip {$CADDY_TRUSTED_PROXIES:private_ranges}
-		header X-Forwarded-For *
-		expression `"{$CADDY_EDGE:false}" != "true"`
 	}
 	@client_direct {
 		not {
 			import cloudflare_client
 		}
-		not {
-			not remote_ip {$CADDY_TRUSTED_PROXIES:private_ranges}
-			header X-Forwarded-For *
-			expression `"{$CADDY_EDGE:false}" != "true"`
-		}
 	}
 	vars @client_via_cloudflare cwa_client_ip {http.request.header.CF-Connecting-IP}
-	vars @client_via_unknown_proxy cwa_client_ip "{client_ip} {http.request.header.X-Forwarded-For}"
 	vars @client_direct cwa_client_ip {client_ip}
 	# The access log's client_ip is Cloudflare's behind Cloudflare; log the resolved visitor too (#111).
 	log_append visitor_ip {http.vars.cwa_client_ip}

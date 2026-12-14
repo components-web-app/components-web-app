@@ -18,7 +18,7 @@ final class VisitorIp
 {
     public function of(Request $request): ?string
     {
-        // Behind an unknown public proxy Caddy's value is "<proxy address> <X-Forwarded-For>": the proxy's address counts.
+        // A Caddyfile from before alpha.67 sent "<proxy address> <X-Forwarded-For>" for an unknown proxy: its first address counts.
         $resolved = strtok((string) $request->server->get('CWA_VISITOR_IP', ''), ' ');
         if (false !== $resolved && false !== filter_var($resolved, \FILTER_VALIDATE_IP)) {
             return $resolved;

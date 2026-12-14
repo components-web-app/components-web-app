@@ -104,6 +104,11 @@ visitor 198.51.100.7 -H 'X-Forwarded-For: 198.51.100.7'
 visitor 203.0.113.9 -H 'X-Forwarded-For: 162.158.1.1' -H 'CF-Connecting-IP: 203.0.113.9'
 visitor 198.51.100.7 -H 'X-Forwarded-For: 198.51.100.7' -H 'CF-Connecting-IP: 203.0.113.9'
 visitor 198.51.100.7 -H 'X-Forwarded-For: 198.51.100.7' -H 'CWA-Visitor-IP: 6.6.6.6' -H 'CWA_VISITOR_IP: 6.6.6.6'
+# An untrusted peer is counted by its own address: rotating X-Forwarded-For or a fake CF-Connecting-IP gets no new bucket.
+start CADDY_TRUSTED_PROXIES=192.0.2.0/24
+visitor 127.0.0.1 -H 'X-Forwarded-For: 198.51.100.7'
+visitor 127.0.0.1 -H 'X-Forwarded-For: 198.51.100.8' -H 'CF-Connecting-IP: 203.0.113.9'
+start
 
 # host <sent> <want>: php sees BROWSER_SERVER_NAME for an internal host (SSR, kube probes), a public host as sent.
 host() {
