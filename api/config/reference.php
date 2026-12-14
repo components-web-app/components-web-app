@@ -2367,6 +2367,11 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             imagine?: scalar|Param|null, // For an imagine variant, which is rewritten at the same path when its filter is regenerated. // Default: "public, max-age=2592000"
  *         },
  *         image_max_pixels?: scalar|Param|null, // The pixel limit of a #[UploadedImage] constraint that sets no maxPixels, on upload and in the orphaned files report. 30 megapixels fits the default imagine memory_limit. null sets no limit. // Default: 30000000
+ *         image_max_size?: scalar|Param|null, // The size limit of a #[UploadedImage] constraint that sets no maxSize, on upload and in the orphaned files report, as Symfony's File maxSize takes it: bytes, or a number with k, M, G, Ki, Mi or Gi, such as "20M". null sets no limit. // Default: null
+ *         profiles?: array<array{ // Default: []
+ *             max_size?: scalar|Param|null, // The size limit, as Symfony's File maxSize takes it, such as "10M". null sets none. // Default: null
+ *             mime_types?: list<scalar|Param|null>,
+ *         }>,
  *     },
  *     fixtures?: array{
  *         assets?: bool|array{ // Where generate-fixtures stores uploaded files by content hash and where a scaffold loads them from. Unset, generate-fixtures writes readable copies beside the scaffold.
