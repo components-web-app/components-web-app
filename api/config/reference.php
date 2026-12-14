@@ -2256,6 +2256,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             default_minutes?: scalar|Param|null, // Minutes from 5 to 1440, or null for no default limit. // Default: 30
  *             roles?: list<scalar|Param|null>,
  *         },
+ *         session_max_age_days?: scalar|Param|null, // End a session this many days after its sign-in, however active it is: from 1 to 365, or null for no limit. // Default: 7
  *         email_verification?: bool|array{
  *             enabled?: bool|Param, // Resolved at compile time // Default: true
  *             email?: array{
