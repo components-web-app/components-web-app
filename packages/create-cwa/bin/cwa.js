@@ -313,8 +313,13 @@ function emptyDatabase() {
 
 const loadFixtures = () => symfony('The fixtures couldn\'t be loaded.', 'doctrine:fixtures:load', '--append')
 
+// The app's own install on restart can leave node_modules behind its lockfile after a remove then an add, so install first.
+const INSTALL = 'docker compose exec app pnpm install --frozen-lockfile'
+
 function restartApp() {
-  console.log('Restarting the app container...')
+  console.log('Installing the app\'s npm packages and restarting the app container...')
+  const installed = run('docker', ['compose', 'exec', '-T', 'app', 'pnpm', 'install', '--frozen-lockfile'])
+  if (!installed.ok) console.warn(`Run it yourself: ${INSTALL}\n${installed.out}`)
   const { ok, out } = run('docker', ['compose', 'restart', 'app'])
   if (!ok) console.warn(`Restart it yourself: docker compose restart app\n${out}`)
 }
@@ -411,6 +416,7 @@ async function add(target, opts) {
     }
     restartApp()
   }
+  else if (names.length && !hidden) console.log(`Then update the app's packages: ${INSTALL} && docker compose restart app`)
   console.log(`${theme.name} added.${hidden ? ' Git ignores its files here.' : ` Commit its files with ${lockFile}${theme.extension && lock.nuxtModules.length ? `, ${EXTENSIONS_JSON}` : ''}${names.length ? `, ${PACKAGE_JSON}, app/pnpm-lock.yaml` : ''}${bundleNames.length ? `, ${COMPOSER_JSON}, api/composer.lock, api/symfony.lock, api/config` : ''}.`}`)
 }
 
@@ -475,6 +481,7 @@ async function removeTheme(name, opts) {
     }
     restartApp()
   }
+  else if (packages.length) console.log(`Then update the app's packages: ${INSTALL} && docker compose restart app`)
   if (!opts['reset-database'] && !extension) console.warn('The database still has the theme\'s tables and any content you left in them. Adding the theme again brings that content back.')
   if (!hidden && lock.migration) console.log(`${lock.migration} was kept, because you may have deployed it. "doctrine:migrations:diff" now writes one that drops its tables and everything in them: don't deploy that unless you want it.`)
   console.log(`${name} removed.`)
