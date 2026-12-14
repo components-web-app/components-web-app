@@ -17,6 +17,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 - **Since bundle 2.0.0-alpha.53 (template 2.0.0-alpha.65), an admin's session ends after 30 idle minutes** (CMS and user admins; `user.idle_timeout`). A user admin can change it for the whole site in site settings (`idleTimeoutMinutes`, 5 to 1440, or `off`), and each user can shorten their own.
 - **A site with its own TipTap editor and HtmlContent components** (`TipTapHtmlEditor.vue`, `HtmlContent.vue`, `ui/AltHtmlContent.vue`, `useCustomHtmlComponent.ts`) can take the module playground's fix for page text that blanks for a moment when edit mode starts on a phone: the editor emits `ready` once it has rendered, `useCustomHtmlComponent` returns `editorReady`, and the components mount the editor hidden beside the read-only HTML until it's ready ([cwa-nuxt-module#689](https://github.com/components-web-app/cwa-nuxt-module/pull/689/files), #647). Playground code only, so it needs no particular module version. The themes repository's `base` theme doesn't have it yet; a site on it takes it from there once it's ported.
 
+### Added
+
+- `create-cwa` asks, default No, whether to send anonymous usage stats (choices, versions, OS, Docker memory band, success and duration; no names, paths or IDs), once at the end of the run. Never asked under `--yes`, `--ci`, `CI` or without a terminal; `--no-telemetry` or `DO_NOT_TRACK=1` skips it. [c16067b](https://github.com/components-web-app/components-web-app/commit/c16067b1e39e888b3c4888608bb3b6a3a1d3ffb3)
+
 ### Changed
 
 - Dependabot checks Composer, npm, Docker and GitHub Actions weekly, and `SECURITY.md` sets the time frames for fixing vulnerabilities (critical 7 days, high 30, medium 90, low the next release), as the bundle and module do. create-cwa projects don't get the Dependabot config or SECURITY.md. [49d1143](https://github.com/components-web-app/components-web-app/commit/49d1143f1dad0bea2076b74d477c223b3102add2)
