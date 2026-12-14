@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Added
+
+- Bundle 2.0.0-alpha.67: `TWO_FACTOR_SETUP_DEADLINE_ENFORCED` (default `false`; `CWA_API_TWO_FACTOR_SETUP_DEADLINE_ENFORCED` on deploys, `.env.prod` on a single server) makes the two-factor setup skip a deadline: once it passes, an admin must set up two-factor sign-in to sign in. The bundle also fixes attempt limits that could refuse an attempt under load. No migration. [1c25482](https://github.com/components-web-app/components-web-app/commit/1c25482fe45e763b42749e567ba14b9d3b964a2b)
+
 ## [2.0.0-alpha.67](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.67) - 2026-12-14
 
 ### Upgrade notes
