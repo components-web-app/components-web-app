@@ -24,6 +24,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- php's access log redacts the account and token parts of email links and secret query values, in the request URI and the `Referer` header. [01a778b](https://github.com/components-web-app/components-web-app/commit/01a778be231be695d536df7ac07a0b5ab181581c)
 - `@cwa/nuxt` 2.0.0-alpha.55: the script Content-Security-Policy, a warning before a session ends with "Sign in again now", the Language control, and restore and focus fixes. [3a80862](https://github.com/components-web-app/components-web-app/commit/3a80862968f583b54b1f558d405c4a4f580b8729)
 - Bundle 2.0.0-alpha.66: a session now ends 7 days after sign-in, however active it is (the bundle's `user.session_max_age_days`; the template keeps the default), and `/me` gives `sessionEndsAt`. No migration. A site with its own refresh token storage updates it for `RefreshTokenStorageInterface::extend()`'s optional `$notAfter` and `LiveSession::$startedAt`; the template has none. [6328045](https://github.com/components-web-app/components-web-app/commit/6328045a115efa12cc377a212cdf33b4720f449a)
 - Dependabot checks Composer, npm, Docker and GitHub Actions weekly, and `SECURITY.md` sets the time frames for fixing vulnerabilities (critical 7 days, high 30, medium 90, low the next release), as the bundle and module do. create-cwa projects don't get the Dependabot config or SECURITY.md. [49d1143](https://github.com/components-web-app/components-web-app/commit/49d1143f1dad0bea2076b74d477c223b3102add2)
