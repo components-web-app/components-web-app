@@ -23,7 +23,7 @@ import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { styleText } from 'node:util'
 import { preflight } from './preflight.js'
-import { canAsk, dockerMemoryBand, sendUsage, type FailedStep } from './telemetry.js'
+import { canAsk, componentsBand, dockerMemoryBand, sendUsage, themeBand, type FailedStep } from './telemetry.js'
 import { loadCatalogue, themeComponents, withNeeds, type Catalogue } from './themes.js'
 import type { Manifest, ManifestQuestion, Answers } from './types.js'
 
@@ -761,6 +761,8 @@ async function main(): Promise<void> {
         template: args.templateDir ? 'local' : args.refGiven ? 'ref' : 'release',
         start: setup.startDocker,
         installDeps: setup.installDeps,
+        theme: themeBand(answers.theme),
+        components: componentsBand(answers.components.length),
       },
       ok: failedStep === null,
       failedStep,

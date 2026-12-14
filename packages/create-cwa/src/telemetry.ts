@@ -12,6 +12,9 @@ export interface UsageOptions {
   template: 'release' | 'ref' | 'local'
   start: boolean
   installDeps: boolean
+  // Only these values: a private theme's name or a folder is never sent.
+  theme?: 'none' | 'essentials' | 'cheese-shop' | 'playground' | 'other'
+  components?: '0' | '1' | '2-3' | '4+'
 }
 
 export interface UsagePayload {
@@ -57,4 +60,17 @@ export async function sendUsage(payload: UsagePayload): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+const THEMES = ['essentials', 'cheese-shop', 'playground'] as const
+
+/** The theme as the stats send it: none, a theme of the themes repository, or other. */
+export function themeBand(theme: string | null): NonNullable<UsageOptions['theme']> {
+  if (!theme) return 'none'
+  return (THEMES as readonly string[]).includes(theme) ? (theme as NonNullable<UsageOptions['theme']>) : 'other'
+}
+
+/** How many components cwa adds beyond the theme's own, as a band. */
+export function componentsBand(count: number): NonNullable<UsageOptions['components']> {
+  return count === 0 ? '0' : count === 1 ? '1' : count <= 3 ? '2-3' : '4+'
 }
