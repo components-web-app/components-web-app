@@ -347,7 +347,7 @@ jobs:
       - uses: azure/setup-kubectl@v4
         with:
           version: ${{ vars.KUBERNETES_VERSION || '1.31.0' }}
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
         with:
           version: ${{ vars.HELM_VERSION || '3.19.0' }}
       - name: Set up kubeconfig
@@ -492,7 +492,7 @@ jobs:
       - uses: azure/setup-kubectl@v4
         with:
           version: ${{ vars.KUBERNETES_VERSION || '1.31.0' }}
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
         with:
           version: ${{ vars.HELM_VERSION || '3.19.0' }}
       - name: Set up kubeconfig
