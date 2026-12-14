@@ -178,8 +178,8 @@ importers:
   .:
     dependencies:
       '@cwa/nuxt':
-        specifier: ^2.0.0-alpha.55
-        version: 2.0.0-alpha.55(8ef8c2b9e03bb2c28cb9c09688ea468d)
+        specifier: ^2.0.0-alpha.56
+        version: 2.0.0-alpha.56(8ef8c2b9e03bb2c28cb9c09688ea468d)
       '@nuxt/ui':
         specifier: ^4.12.0
         version: 4.12.0(3f4081e6a8b84d0227739486669dc4fd)
@@ -810,8 +810,8 @@ packages:
     resolution: {integrity: sha512-OoKoR0f76dCY666JlcbhmVTs2drYj1GUXZTYTcbUgJjh9Nv41aFfZ21bPQTERm5+L5cBDo466NltB2lplS5GBw==}
     engines: {node: '>=20.19.0'}
 
-  '@cwa/nuxt@2.0.0-alpha.55':
-    resolution: {integrity: sha512-qiYTV9sAx6w4SE22BMH4ZUK0UhnlTQsYguyUsydKCUzLHVuQlrS6QvmPaHIaBYCChDprLf/r0HI4EZW5aE8rqA==}
+  '@cwa/nuxt@2.0.0-alpha.56':
+    resolution: {integrity: sha512-U3RLBUpHARJeJiOMNooWs5BrKLMCuXXDW4nQyMYIX9RNyI+F5Msp2Ihw4dPKhK9rP8ozm02Cl4ehjSO4soEuQg==}
     engines: {pnpm: '>=11.5.3'}
     hasBin: true
     peerDependencies:
@@ -4858,6 +4858,9 @@ packages:
   parse-css-color@0.2.1:
     resolution: {integrity: sha512-bwS/GGIFV3b6KS4uwpzCFj4w297Yl3uqnSgIPsoQkx7GMLROXfMnWvxfNkL0oh8HVhZA4hvJoEoEIqonfJ3BWg==}
 
+  parse5-sax-parser@8.0.1:
+    resolution: {integrity: sha512-6eHc4FeWwv8uBX1yMZ8Vl5zcT61k8EpK/rgRwNl/BLY4pOkUqXI1RIwGSIvxyBXzl5TGj4TvIQBJGwTU4P+ddg==}
+
   parse5@8.1.1:
     resolution: {integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==}
 
@@ -6940,7 +6943,7 @@ snapshots:
 
   '@csstools/css-tokenizer@4.0.2': {}
 
-  '@cwa/nuxt@2.0.0-alpha.55(8ef8c2b9e03bb2c28cb9c09688ea468d)':
+  '@cwa/nuxt@2.0.0-alpha.56(8ef8c2b9e03bb2c28cb9c09688ea468d)':
     dependencies:
       '@iconify-json/lucide': 1.2.165
       '@internationalized/date': 3.12.4
@@ -6967,6 +6970,7 @@ snapshots:
       nuxt-seo-utils: 9.1.2(43cc001494c22b107ed0b7cd3a00e3cf)
       nuxt-site-config: 5.1.1(45ac5fa80e58b350d5f755580a09983b)
       ofetch: 1.5.1
+      parse5-sax-parser: 8.0.1
       pinia: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3))
       reka-ui: 2.11.0(vue@3.5.47(typescript@6.0.3))
       scule: 1.3.0
@@ -11741,6 +11745,10 @@ snapshots:
     dependencies:
       color-name: 1.1.4
       hex-rgb: 4.3.0
+
+  parse5-sax-parser@8.0.1:
+    dependencies:
+      parse5: 8.1.1
 
   parse5@8.1.1:
     dependencies:
