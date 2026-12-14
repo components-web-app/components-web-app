@@ -34,15 +34,19 @@ This repository is the plain template, because `create-cwa` gives new projects e
 components and example pages live in the themes repository. With it cloned beside this one and the stack running:
 
 ```sh
-node packages/create-cwa/bin/cwa.js add ../themes/playground --reset-database
-node packages/create-cwa/bin/cwa.js remove playground --reset-database
+node packages/create-cwa/bin/cwa.js add theme ../themes/playground --reset-database
+node packages/create-cwa/bin/cwa.js add component ../themes/components/price
+node packages/create-cwa/bin/cwa.js remove theme playground --reset-database
 ```
+
+- A theme brings the components it lists, and a component the ones it needs. Components share one layer,
+  `app/themes/components/`, below the theme's, so a theme can restyle one. `--sample` also loads a component's sample content.
 
 - `--reset-database` deletes everything in the local database, then loads the example pages (or the plain home page).
   Without it `add` leaves your home page alone, and `remove` leaves content the API can't read.
 - The theme's npm packages that aren't installed yet go in `app/themes/node_modules`; `app/package.json` and the lockfile don't change.
-- A theme's files, its migration and `cwa.lock.json` are listed in `.git/info/exclude`, so git doesn't see them.
-- `remove` stops if you changed or added theme files. Copy those back to the themes repository, then pass `--force`.
+- Theme and component files, their migrations and `cwa.lock.json` are listed in `.git/info/exclude`, so git doesn't see them.
+- `remove` stops if you changed or added theme or component files. Copy those back to the themes repository, then pass `--force`.
 - A theme that installs Composer packages can't be added here, because that changes files git tracks. Make a project
   for it: `node packages/create-cwa/bin/create-cwa.js my-site --template-dir .`
 - Themes need `@cwa/nuxt` 2.0.0-alpha.45 or an edge build (cwa-nuxt-module#563).

@@ -1,56 +1,69 @@
 #!/usr/bin/env node
-// cwa add <theme> / cwa remove <theme>. No dependencies, so it runs from a checkout without a build.
+// cwa add|remove theme|component|extension <name>. No dependencies, so it runs from a checkout without a build.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { parseArgs } from 'node:util'
 
 const THEMES_REPO = 'https://github.com/components-web-app/themes.git'
 const EXTENSIONS_REPO = 'https://github.com/components-web-app/extensions.git'
+// What each kind is, where it lives in its repository, and the file that describes it.
+const KINDS = {
+  theme: { repo: THEMES_REPO, folder: name => name, json: 'theme.json' },
+  component: { repo: THEMES_REPO, folder: name => `components/${name}`, json: 'component.json' },
+  extension: { repo: EXTENSIONS_REPO, folder: name => name, json: 'extension.json' },
+}
 const LOCK = 'cwa.lock.json'
-// An extension sits beside the theme and other extensions, so each has a lock of its own.
-const lockOf = ({ name, extension }) => extension ? `cwa.${name}.lock.json` : LOCK
-const extensionLocks = () => readdirSync(root).filter(file => /^cwa\.[a-z][a-z0-9-]*\.lock\.json$/.test(file)).sort()
-// The Nuxt modules of every extension added, which nuxt.config.ts reads.
+// Before alpha.68 each extension had a lock of its own; they fold into cwa.lock.json.
+const oldExtensionLocks = () => readdirSync(root).filter(file => /^cwa\.[a-z][a-z0-9-]*\.lock\.json$/.test(file)).sort()
+// Files cwa writes from the lock, never copied from an item.
 const EXTENSIONS_JSON = 'app/extensions.json'
 const THEMES_JSON = 'app/themes/themes.json'
+const COMPONENTS = 'app/themes/components'
+const COMPONENTS_CONFIG = `${COMPONENTS}/nuxt.config.ts`
+const HIDDEN_PACKAGES = ['app/themes/package.json', 'app/themes/pnpm-workspace.yaml']
 const PACKAGE_JSON = 'app/package.json'
 const COMPOSER_JSON = 'api/composer.json'
 const FLEX_FILES = [COMPOSER_JSON, 'api/composer.lock', 'api/symfony.lock', 'api/.env', 'api/.env.dev', 'api/.env.test', 'api/.gitignore']
-// A theme's PHP, and settings for the bundles it installs.
+// A theme's or component's PHP, and settings for the bundles it installs.
 const API_FILES = /^(?:(?:src|templates|config\/serializer|tests)\/|config\/(?:packages|routes)\/(?:(?:dev|prod|test)\/)?[^/]+\.yaml$)/
+const SCAFFOLD = 'api/src/DataFixtures/Theme/ThemeScaffold.php'
+const NAME = /^[a-z][a-z0-9-]*$/
 // In the template repository only. Peers such as vue come from app/node_modules, so there's never a second copy.
 const THEME_WORKSPACE = 'packages: []\nautoInstallPeers: false\nnodeLinker: hoisted\nlockfile: false\n'
-const USAGE = `Usage: cwa add <theme or extension> [options]
-       cwa remove <theme or extension> [options]
+const USAGE = `Usage: cwa add theme|component|extension <name or folder> [options]
+       cwa remove theme|component|extension <name> [options]
 
-A name from ${THEMES_REPO} (playground) or ${EXTENSIONS_REPO} (ecommerce), or a folder (../themes/playground).
-A project has one theme, and any number of extensions.
-Run it in the project's root, with the stack running (sh bin/up).
+A project has one theme, and any number of components and extensions.
+Themes and components come from ${THEMES_REPO} (a theme such as playground,
+a component from components/), extensions from ${EXTENSIONS_REPO}; a folder (../themes/playground) uses your own copy.
+Adding a theme or component adds the components it needs first. Run it in the project's root, with the stack running (sh bin/up).
 
   --reset-database   delete everything in the local database, then load the fixtures:
-                     the theme's example pages after add, the starter home page after remove
-  --no-pages         add: leave out the example pages
+                     the example pages after add, the starter home page after remove
+  --no-pages         add theme: leave out the example pages
+  --sample           add component: also add its sample content
   --no-database      only change files
-  --ref <ref>        add: the branch or tag of the themes repository (default main)
-  --force            remove: also delete theme files you changed or added
-  -y, --yes          don't ask before changing files
+  --ref <ref>        add: the branch or tag of the repository (default main)
+  --force            remove: also delete files you changed or added
+  -y, --yes          don't ask before changing files; remove theme then keeps its components
   -h, --help         show this help`
 
-const DIFFERS = `The database already differed from your entities, so the theme's migration would include those changes too.
+const DIFFERS = `The database already differed from your entities, so the migration would include those changes too.
 "docker compose exec php bin/console doctrine:schema:update --dump-sql" lists them. A DROP deletes a table or column and everything in it:
-never run or deploy a migration with one unless you want that. Make the two match, then add the theme again.
-If they're from a theme you removed, add that theme back, or use --reset-database on a local database you don't need.`
+never run or deploy a migration with one unless you want that. Make the two match, then add it again.
+If they're from something you removed, add that back, or use --reset-database on a local database you don't need.`
 
 const root = process.cwd()
 const at = path => join(root, path)
 const sha = contents => createHash('sha256').update(contents).digest('hex')
 const list = paths => paths.map(path => `  ${path}`).join('\n')
-const run = (command, args) => {
-  const { status, stdout, stderr } = spawnSync(command, args, { cwd: root, encoding: 'utf8' })
+const json = path => JSON.parse(readFileSync(at(path), 'utf8'))
+const run = (command, args, cwd = root) => {
+  const { status, stdout, stderr } = spawnSync(command, args, { cwd, encoding: 'utf8' })
   return { ok: status === 0, stdout: (stdout ?? '').trim(), out: `${stdout ?? ''}${stderr ?? ''}`.trim() }
 }
 const php = (...args) => run('docker', ['compose', 'exec', '-T', 'php', ...args])
@@ -59,6 +72,7 @@ const symfony = (failure, ...args) => {
   if (!ok) throw new Error(`${failure}\n\n${out}`)
   return out
 }
+const label = (kind, name) => `the ${name} ${kind}`
 
 /** Runs a command in the app's image, whether or not the stack is running, then gives the files it wrote back to you. */
 function inApp(failure, command, ...written) {
@@ -70,9 +84,9 @@ function inApp(failure, command, ...written) {
 /** Changes app/package.json's dependencies and the lockfile to match, or neither. */
 function changePackages(change) {
   const before = readFileSync(at(PACKAGE_JSON), 'utf8')
-  const json = JSON.parse(before)
-  json.dependencies = Object.fromEntries(Object.entries(change({ ...json.dependencies })).sort(([a], [b]) => a < b ? -1 : 1))
-  writeFileSync(at(PACKAGE_JSON), `${JSON.stringify(json, null, 2)}\n`)
+  const pkg = JSON.parse(before)
+  pkg.dependencies = Object.fromEntries(Object.entries(change({ ...pkg.dependencies })).sort(([a], [b]) => a < b ? -1 : 1))
+  writeFileSync(at(PACKAGE_JSON), `${JSON.stringify(pkg, null, 2)}\n`)
   try {
     inApp('app/pnpm-lock.yaml couldn\'t be updated.', 'pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts', 'pnpm-lock.yaml')
   }
@@ -90,11 +104,11 @@ function composer(failure, before, ...args) {
   if (!ok) throw new Error(`${failure}\n\n${out}`)
 }
 
-/** The theme's files, and those Composer, Symfony Flex and pnpm change. Nothing else, so undoing a failure never undoes your own edits. */
-function snapshot(paths, lockFile = LOCK) {
-  const files = Object.assign(new Map(), { paths, lockFile })
+/** The items' files, and those cwa, Composer, Symfony Flex and pnpm change. Nothing else, so undoing a failure never undoes your own edits. */
+function snapshot(paths) {
+  const files = Object.assign(new Map(), { paths })
   const read = (path) => {
-    // A key file that only root can read is never a theme's.
+    // A key file that only root can read is never an item's.
     try { files.set(path, readFileSync(at(path))) }
     catch (error) { if (!['EACCES', 'ENOENT'].includes(error.code)) throw error }
   }
@@ -106,14 +120,14 @@ function snapshot(paths, lockFile = LOCK) {
       else if (entry.isDirectory() && entry.name !== 'node_modules' && path !== 'api/config/jwt') walk(path)
     }
   }
-  for (const path of [lockFile, EXTENSIONS_JSON, PACKAGE_JSON, 'app/pnpm-lock.yaml', ...FLEX_FILES, ...paths]) read(path)
+  for (const path of [LOCK, ...oldExtensionLocks(), EXTENSIONS_JSON, PACKAGE_JSON, 'app/pnpm-lock.yaml', ...FLEX_FILES, ...paths]) read(path)
   for (const dir of ['api/config', 'api/migrations', 'app/themes']) walk(dir)
   return files
 }
 
 /** Each path that differs from the snapshot, with the contents it had. */
 function changedSince(before) {
-  const now = snapshot(before.paths, before.lockFile)
+  const now = snapshot(before.paths)
   return new Map([...new Set([...before.keys(), ...now.keys()])]
     .filter(path => !(before.has(path) && now.has(path) && before.get(path).equals(now.get(path))))
     .map(path => [path, before.get(path)]))
@@ -131,7 +145,7 @@ function restore(before, withComposer) {
   if (!ok) console.warn(`api/vendor couldn't be put back. Run "docker compose exec php composer install".\n${out}`)
 }
 
-/** The template repository itself (or a fork), where a theme must stay out of git. Projects made from it aren't. */
+/** The template repository itself (or a fork), where themes and components must stay out of git. Projects made from it aren't. */
 const isTemplateRepository = () => existsSync(at('cwa-manifest.json')) && existsSync(at('bin/template/check-plain.sh'))
   && /[/:]components-web-app(?:\.git)?\/?$/m.test(run('git', ['config', '--get-regexp', '^remote\\..*\\.url$']).stdout)
 
@@ -141,7 +155,7 @@ function filesIn(dir, prefix = '') {
     const path = prefix ? `${prefix}/${entry.name}` : entry.name
     if (entry.name === '.DS_Store' || entry.name === 'node_modules') return []
     if (entry.isDirectory()) return filesIn(dir, path)
-    if (!entry.isFile()) throw new Error(`${join(dir, path)} isn't a plain file, so it can't be in a theme`)
+    if (!entry.isFile()) throw new Error(`${join(dir, path)} isn't a plain file, so cwa can't copy it`)
     return [path]
   }).sort()
 }
@@ -175,61 +189,162 @@ function hideFromGit(paths) {
   writeFileSync(file, text)
 }
 
-async function confirmed(question, yes) {
-  if (yes) return true
-  if (!process.stdin.isTTY) throw new Error(`${question} Run it in a terminal, or pass --yes.`)
+async function ask(question) {
   const prompt = createInterface({ input: process.stdin, output: process.stdout })
   const answer = await prompt.question(`${question} (y/N) `)
   prompt.close()
   return /^y(?:es)?$/i.test(answer.trim())
 }
 
-function findTheme(theme, ref) {
-  if (/[/\\.]/.test(theme)) return realpathSync(resolve(theme))
-  if (!/^[a-z][a-z0-9-]*$/.test(theme)) throw new Error(`"${theme}" isn't a theme's name or folder`)
-  for (const [repo, what] of [[THEMES_REPO, 'themes'], [EXTENSIONS_REPO, 'extensions']]) {
-    const dir = mkdtempSync(join(tmpdir(), `cwa-${what}-`))
-    const { ok, out } = run('git', ['clone', '--quiet', '--depth', '1', `--branch=${ref}`, repo, dir])
-    if (!ok) throw new Error(`Couldn't download the ${what}. Pass a theme's or extension's folder instead.\n\n${out}`)
-    if (existsSync(join(dir, theme))) return join(dir, theme)
-  }
-  throw new Error(`There's no theme or extension called ${theme}.`)
+async function confirmed(question, yes) {
+  if (yes) return true
+  if (!process.stdin.isTTY) throw new Error(`${question} Run it in a terminal, or pass --yes.`)
+  return ask(question)
 }
 
-/** The theme, then the themes it needs: the order of the Nuxt layers. */
-function readThemes(dir, found = []) {
-  const extension = existsSync(join(dir, 'extension.json'))
-  if (!extension && !existsSync(join(dir, 'theme.json'))) throw new Error(`No theme.json or extension.json in ${dir}`)
-  const theme = { ...JSON.parse(readFileSync(join(dir, extension ? 'extension.json' : 'theme.json'), 'utf8')), extension }
-  if (extension) return checkExtension(theme, dir) && [{ ...theme, dir }]
-  for (const name of [theme.name, ...theme.needs ?? []]) {
-    if (!/^[a-z][a-z0-9-]*$/.test(name ?? '')) throw new Error(`${dir}/theme.json has an invalid name: ${name}`)
+// ---- The lock ----
+
+/** cwa.lock.json, with locks from before alpha.68 folded in: {version: 2, theme?, components: {}, extensions: {}}. */
+function readLock() {
+  const lock = { version: 2, components: {}, extensions: {}, ...existsSync(at(LOCK)) ? json(LOCK) : {} }
+  lock.folded = []
+  if (lock.version === 1) {
+    // One theme, with the themes it needed as layers.
+    const old = lock
+    const layers = existsSync(at(THEMES_JSON)) ? json(THEMES_JSON) : [old.theme]
+    const declared = existsSync(at(HIDDEN_PACKAGES[0])) ? Object.keys(json(HIDDEN_PACKAGES[0]).dependencies ?? {}) : old.packages ?? []
+    const files = Object.fromEntries(Object.entries(old.files).filter(([path]) => ![THEMES_JSON, ...HIDDEN_PACKAGES].includes(path)))
+    Object.assign(lock, { version: 2, components: {}, extensions: {}, theme: { name: old.theme, layers, files, migration: old.migration, packages: declared, addedPackages: old.packages ?? [], composer: old.composer ?? [], addedComposer: old.composer ?? [], extensions: old.extensions ?? [], components: [], addedComponents: [] } })
+    for (const key of ['files', 'migration', 'packages', 'composer']) delete lock[key]
+    lock.folded.push(LOCK)
   }
+  for (const file of oldExtensionLocks()) {
+    const old = json(file)
+    lock.extensions[old.theme] = { files: old.files, migration: old.migration, needs: old.needs ?? [], nuxtModules: old.nuxtModules ?? [], packages: old.packages ?? [], addedPackages: old.packages ?? [], composer: old.composer ?? [], addedComposer: old.composer ?? [] }
+    lock.folded.push(file)
+  }
+  if (!lock.theme) delete lock.theme
+  return lock
+}
+
+/** Every item in the lock, as [kind, name, entry]. */
+const items = lock => [
+  ...lock.theme ? [['theme', lock.theme.name, lock.theme]] : [],
+  ...Object.entries(lock.components).map(([name, entry]) => ['component', name, entry]),
+  ...Object.entries(lock.extensions).map(([name, entry]) => ['extension', name, entry]),
+]
+const entryOf = (lock, kind, name) => kind === 'theme' ? (lock.theme?.name === name ? lock.theme : undefined) : lock[`${kind}s`][name]
+
+/** Writes the lock and the files cwa makes from it, and hides them all from git in the template repository. */
+function saveLock(lock, hidden) {
+  const { folded, ...data } = lock
+  const empty = !data.theme && !Object.keys(data.components).length && !Object.keys(data.extensions).length
+  if (empty) remove(LOCK)
+  else write(LOCK, `${JSON.stringify(data, null, 2)}\n`)
+  for (const file of oldExtensionLocks()) remove(file)
+  // The layers, highest first: the theme's, then the components', which the theme can restyle.
+  const layers = [...data.theme?.layers ?? [], ...Object.keys(data.components).length ? ['components'] : []]
+  if (layers.length) write(THEMES_JSON, `${JSON.stringify(layers)}\n`)
+  else remove(THEMES_JSON)
+  const configs = Object.keys(data.components).filter(name => `${COMPONENTS}/.config/${name}/nuxt.config.ts` in data.components[name].files).sort()
+  if (Object.keys(data.components).length) {
+    write(COMPONENTS_CONFIG, `// Written by cwa: the components' own Nuxt settings, each a layer of this one.\nexport default defineNuxtConfig({\n  $meta: { name: 'components' },\n  extends: [${configs.map(name => `'./.config/${name}'`).join(', ')}],\n})\n`)
+  }
+  else remove(COMPONENTS_CONFIG)
+  const modules = Object.values(data.extensions).flatMap(entry => entry.nuxtModules ?? [])
+  if (modules.length) write(EXTENSIONS_JSON, `${JSON.stringify(modules)}\n`)
+  else remove(EXTENSIONS_JSON)
+  if (hidden) {
+    const paths = items(data).flatMap(([, , entry]) => [...Object.keys(entry.files), entry.migration]).filter(path => path?.startsWith('api/'))
+    hideFromGit(empty ? [] : [LOCK, 'app/themes/', ...new Set(paths)])
+  }
+}
+
+// ---- Finding and reading items ----
+
+/** A clone of each repository and ref, made once per run, and the commit it's at. */
+const clones = new Map()
+function clone(repo, ref) {
+  const key = `${repo}#${ref}`
+  if (!clones.has(key)) {
+    const dir = mkdtempSync(join(tmpdir(), 'cwa-'))
+    const { ok, out } = run('git', ['clone', '--quiet', '--depth', '1', `--branch=${ref}`, repo, dir])
+    if (!ok) throw new Error(`Couldn't download ${repo} at ${ref}. Pass a folder instead.\n\n${out}`)
+    clones.set(key, { dir, commit: run('git', ['rev-parse', 'HEAD'], dir).stdout })
+  }
+  return clones.get(key)
+}
+
+/** Where an item came from: its repository and ref, or a folder, and the commit its files are from. */
+function sourceOf(dir, origin) {
+  if (origin) return { source: { repo: origin.repo, ref: origin.ref }, commit: origin.commit }
+  const commit = run('git', ['rev-parse', 'HEAD'], dir)
+  const dirty = commit.ok && run('git', ['status', '--porcelain', '--', '.'], dir).stdout !== ''
+  return { source: { folder: dir }, ...commit.ok ? { commit: commit.stdout } : {}, ...dirty ? { changed: true } : {} }
+}
+
+/** Reads one item's description from its folder. */
+function readItem(kind, dir, origin) {
+  const file = join(dir, KINDS[kind].json)
+  if (!existsSync(file)) throw new Error(`No ${KINDS[kind].json} in ${dir}, so it isn't a ${kind}`)
+  const item = { ...JSON.parse(readFileSync(file, 'utf8')), kind, dir, ...sourceOf(dir, origin) }
+  if (!NAME.test(item.name ?? '') || (kind === 'theme' && item.name === 'components')) throw new Error(`${file} has an invalid name: ${item.name}`)
+  for (const name of [...item.needs ?? [], ...item.components ?? [], ...item.extensions ?? []]) {
+    if (!NAME.test(name)) throw new Error(`${file} names an invalid ${kind} or component: ${name}`)
+  }
+  for (const [name, constraint] of Object.entries(item.composer ?? {})) {
+    if (!/^[a-z0-9][a-z0-9_.-]*\/[a-z0-9][a-z0-9_.-]*$/.test(name) || typeof constraint !== 'string' || !/^[\w.*^~<>=!|@, -]+$/.test(constraint)) throw new Error(`${file} has an invalid Composer package: ${name} ${constraint}`)
+  }
+  if (kind === 'extension') {
+    if (!Object.keys(item.composer ?? {}).length && !Object.keys(item.packages ?? {}).length) throw new Error(`${file} lists no Composer or npm package`)
+    for (const name of item.nuxtModules ?? []) {
+      if (!(name in (item.packages ?? {}))) throw new Error(`${file}: the Nuxt module ${name} isn't one of its npm packages`)
+    }
+  }
+  return item
+}
+
+/** The item asked for, by name from its repository or from a folder. */
+function findItem(kind, target, ref) {
+  if (/[/\\.]/.test(target)) return readItem(kind, realpathSync(resolve(target)))
+  if (!NAME.test(target)) throw new Error(`"${target}" isn't a ${kind}'s name or folder`)
+  const { repo, folder } = KINDS[kind]
+  const { dir, commit } = clone(repo, ref)
+  if (!existsSync(join(dir, folder(target)))) throw new Error(`There's no ${kind} called ${target}.`)
+  return readItem(kind, join(dir, folder(target)), { repo, ref, commit })
+}
+
+/** A theme or component the item needs, from beside it: the same clone, or the same folder of themes. */
+function sibling(item, kind, name) {
+  const top = item.kind === 'component' ? dirname(dirname(item.dir)) : dirname(item.dir)
+  const dir = join(top, KINDS[kind].folder(name))
+  if (!existsSync(dir)) throw new Error(`${label(item.kind, item.name)} needs the ${name} ${kind}, which isn't in ${top}`)
+  return readItem(kind, dir, item.source.repo ? { ...item.source, commit: item.commit } : undefined)
+}
+
+/** The theme and the themes it needs: the order of its Nuxt layers. */
+function themeLayers(theme, found = []) {
   if (!found.some(({ name }) => name === theme.name)) {
-    found.push({ ...theme, dir })
-    for (const name of theme.needs ?? []) readThemes(join(dirname(dir), name), found)
+    found.push(theme)
+    for (const name of theme.needs ?? []) themeLayers(sibling(theme, 'theme', name), found)
   }
   return found
 }
 
-/** An extension is packages, plus files in install/api/ the site then owns: settings, and classes the bundle needs, such as a product page. The extensions it needs are added first. */
-function checkExtension(extension, dir) {
-  if (!/^[a-z][a-z0-9-]*$/.test(extension.name ?? '')) throw new Error(`${dir}/extension.json has an invalid name: ${extension.name}`)
-  if (!Object.keys(extension.composer ?? {}).length && !Object.keys(extension.packages ?? {}).length) throw new Error(`${dir}/extension.json lists no Composer or npm package`)
-  for (const name of extension.nuxtModules ?? []) {
-    if (!(name in (extension.packages ?? {}))) throw new Error(`${dir}/extension.json: the Nuxt module ${name} isn't one of its npm packages`)
+/** The components these need and the project doesn't have, the ones they need first. */
+function neededComponents(lock, from, found = []) {
+  for (const owner of from) {
+    for (const name of [...owner.components ?? [], ...owner.kind === 'component' ? owner.needs ?? [] : []]) {
+      if (lock.components[name] || found.some(item => item.name === name)) continue
+      const component = sibling(owner, 'component', name)
+      neededComponents(lock, [component], found)
+      if (!found.some(item => item.name === name)) found.push(component)
+    }
   }
-  const missing = (extension.needs ?? []).filter(name => !existsSync(at(lockOf({ name, extension: true }))))
-  if (missing.length) throw new Error(`${extension.name} needs ${missing.join(', ')}. Add ${missing.length > 1 ? 'them' : 'it'} first: cwa add ${missing[0]}`)
-  return true
+  return found
 }
 
-/** Writes the Nuxt modules every extension's lock lists, or deletes the file when there are none. */
-function writeExtensionModules() {
-  const modules = extensionLocks().flatMap(file => JSON.parse(readFileSync(at(file), 'utf8')).nuxtModules ?? [])
-  if (modules.length) write(EXTENSIONS_JSON, `${JSON.stringify(modules)}\n`)
-  else remove(EXTENSIONS_JSON)
-}
+// ---- Checks ----
 
 function isOlder(version, than) {
   const [have, need] = [version, than].map(text => (text.match(/\d+/g) ?? []).map(Number))
@@ -237,18 +352,21 @@ function isOlder(version, than) {
   return differs !== -1 && (have[differs] ?? Infinity) < need[differs]
 }
 
-function checkModule(themes) {
-  const installed = JSON.parse(readFileSync(at('app/package.json'), 'utf8')).dependencies?.['@cwa/nuxt'] ?? ''
-  const lock = existsSync(at('api/composer.lock')) ? JSON.parse(readFileSync(at('api/composer.lock'), 'utf8')) : { packages: [] }
-  const bundle = lock.packages.find(({ name }) => name === 'components-web-app/api-components-bundle')?.version ?? ''
-  for (const { name, module, bundle: needed, extension } of themes) {
-    const what = extension ? `The ${name} extension` : `The ${name} theme`
-    if (module && !installed.includes('edge') && isOlder(installed, module)) throw new Error(`${what} needs @cwa/nuxt ${module} or later. This project has ${installed}.`)
-    if (needed && bundle && !bundle.startsWith('dev-') && isOlder(bundle, needed)) throw new Error(`${what} needs api-components-bundle ${needed} or later. This project has ${bundle}.`)
+function checkVersions(adding) {
+  const installed = json(PACKAGE_JSON).dependencies?.['@cwa/nuxt'] ?? ''
+  const composerLock = existsSync(at('api/composer.lock')) ? json('api/composer.lock') : { packages: [] }
+  const bundle = composerLock.packages.find(({ name }) => name === 'components-web-app/api-components-bundle')?.version ?? ''
+  for (const { kind, name, module, bundle: needed } of adding) {
+    if (module && !installed.includes('edge') && isOlder(installed, module)) throw new Error(`${label(kind, name)} needs @cwa/nuxt ${module} or later. This project has ${installed}.`)
+    if (needed && bundle && !bundle.startsWith('dev-') && isOlder(bundle, needed)) throw new Error(`${label(kind, name)} needs api-components-bundle ${needed} or later. This project has ${bundle}.`)
   }
-  const extensions = themes[0].extension ? [] : themes.flatMap(theme => theme.extensions ?? [])
-  const missing = [...new Set(extensions)].filter(name => !existsSync(at(lockOf({ name, extension: true }))))
-  if (missing.length) throw new Error(`The ${themes[0].name} theme needs the ${missing.join(', ')} extension. Add it first: cwa add ${missing[0]}`)
+}
+
+function checkExtensions(lock, adding) {
+  for (const item of adding) {
+    const missing = [...item.kind === 'extension' ? item.needs ?? [] : [], ...item.extensions ?? []].filter(name => !lock.extensions[name])
+    if (missing.length) throw new Error(`${label(item.kind, item.name)} needs the ${missing.join(', ')} extension. Add it first: cwa add extension ${missing[0]}`)
+  }
 }
 
 /** Whether app/node_modules has a package, as @nuxt/ui's TipTap is: a second copy of ProseMirror or Yjs breaks the editor. */
@@ -259,40 +377,14 @@ function isInstalled(name, range) {
   return version.split('.')[0] === range.match(/\d+/)?.[0] && !isOlder(version, range)
 }
 
-/** The npm packages the themes need and the project doesn't list, or in the template repository doesn't have installed. */
-function neededPackages(themes, hidden) {
-  if (hidden && !existsSync(at('app/node_modules/nuxt/package.json'))) throw new Error('app/node_modules is empty. Start the stack first with "sh bin/up".')
-  const { dependencies, devDependencies } = JSON.parse(readFileSync(at(PACKAGE_JSON), 'utf8'))
-  const needed = Object.assign({}, ...themes.map(theme => theme.packages ?? {}).reverse())
-  return Object.fromEntries(Object.entries(needed).filter(([name]) => !dependencies?.[name] && !devDependencies?.[name] && !(hidden && isInstalled(name, needed[name]))))
-}
+/** Each npm or Composer package these items need, with its version: the first item that names one wins. */
+const declared = (adding, key) => Object.assign({}, ...adding.map(item => item[key] ?? {}).reverse())
 
-/** The Composer packages the themes need and the project doesn't list. */
-function neededComposer(themes) {
-  const json = JSON.parse(readFileSync(at(COMPOSER_JSON), 'utf8'))
-  const needed = Object.assign({}, ...themes.map(theme => theme.composer ?? {}).reverse())
-  for (const [name, constraint] of Object.entries(needed)) {
-    if (!/^[a-z0-9][a-z0-9_.-]*\/[a-z0-9][a-z0-9_.-]*$/.test(name) || typeof constraint !== 'string' || !/^[\w.*^~<>=!|@, -]+$/.test(constraint)) throw new Error(`theme.json has an invalid Composer package: ${name} ${constraint}`)
-    if (json['require-dev']?.[name]) throw new Error(`The theme needs ${name} in production, but ${COMPOSER_JSON} has it in require-dev. Move it to require first.`)
-  }
-  return Object.fromEntries(Object.entries(needed).filter(([name]) => !json.require?.[name]))
-}
-
-function plan(themes, withPages) {
-  if (themes[0].extension) {
-    const { name, dir } = themes[0]
-    return filesIn(join(dir, 'install', 'api')).map((file) => {
-      if (!API_FILES.test(file) || file.startsWith('tests/')) throw new Error(`${name}: an extension can't add api/${file}`)
-      return { path: `api/${file}`, from: join(dir, 'install', 'api', file) }
-    })
-  }
-  return themes.flatMap(({ name, dir }) => [
-    ...filesIn(join(dir, 'app')).map(file => ({ path: `app/themes/${name}/${file}`, from: join(dir, 'app', file) })),
-    ...filesIn(join(dir, 'api')).map((file) => {
-      if (!API_FILES.test(file)) throw new Error(`${name}: a theme can't add api/${file}`)
-      return { path: `api/${file}`, from: join(dir, 'api', file) }
-    }),
-  ]).filter(({ path }) => withPages || !path.startsWith('api/src/DataFixtures/'))
+/** The npm packages and constraints of every item in the lock, from app/themes/package.json in the template repository. */
+function hiddenPackages(lock) {
+  const all = new Set(items(lock).flatMap(([, , entry]) => entry.packages ?? []))
+  const known = existsSync(at(HIDDEN_PACKAGES[0])) ? json(HIDDEN_PACKAGES[0]).dependencies ?? {} : {}
+  return Object.fromEntries(Object.entries(known).filter(([name]) => all.has(name)))
 }
 
 function checkDatabase(reset) {
@@ -324,176 +416,338 @@ function restartApp() {
   if (!ok) console.warn(`Restart it yourself: docker compose restart app\n${out}`)
 }
 
-async function add(target, opts) {
-  const themes = readThemes(findTheme(target, opts.ref))
-  const [theme] = themes
-  const lockFile = lockOf(theme)
-  if (existsSync(at(lockFile))) throw new Error(theme.extension ? `This project already has the ${theme.name} extension.` : `This project already has the ${JSON.parse(readFileSync(at(LOCK), 'utf8')).theme} theme. Remove it first.`)
-  checkModule(themes)
-  const withPages = !theme.extension && opts.pages && existsSync(at('api/src/DataFixtures/AppScaffold.php'))
-  const files = plan(themes, withPages)
-  const existing = [...files.map(({ path }) => path), ...theme.extension ? [] : [THEMES_JSON]].filter(path => existsSync(at(path)))
-  if (existing.length) throw new Error(`These files already exist, and a theme never replaces one:\n${list(existing)}`)
-  if (opts.database) checkDatabase(opts['reset-database'])
-  // Tables left by an earlier "cwa remove" differ now, and match again once the theme's classes are back.
-  const differed = opts.database && !opts['reset-database'] && !/Nothing to update/.test(symfony('Couldn\'t check the database.', 'doctrine:schema:update', '--dump-sql'))
-  const hidden = isTemplateRepository()
-  const packages = neededPackages(themes, hidden)
-  const names = Object.keys(packages)
-  const bundles = neededComposer(themes)
-  const bundleNames = Object.keys(bundles)
-  if (theme.extension && hidden) throw new Error(`An extension changes files the template repository tracks. Make a project to use it in: node packages/create-cwa/bin/create-cwa.js my-site --template-dir .`)
-  if (bundleNames.length && hidden) {
-    throw new Error(`${theme.name} installs Composer packages (${bundleNames.join(', ')}), which would change files the template repository tracks. Make a project to use it in: node packages/create-cwa/bin/create-cwa.js my-site --template-dir .`)
+/** Installs the npm packages every item in the template repository needs and app/node_modules lacks, in app/themes/node_modules. */
+function installHidden(packages) {
+  if (Object.keys(packages).length) {
+    write(HIDDEN_PACKAGES[0], `${JSON.stringify({ private: true, dependencies: packages }, null, 2)}\n`)
+    write(HIDDEN_PACKAGES[1], THEME_WORKSPACE)
+    inApp('The npm packages couldn\'t be installed.', 'cd themes && pnpm install --ignore-scripts')
   }
-  if (bundleNames.length && !opts.database && !php('true').ok) throw new Error('The stack isn\'t running, and the theme\'s Composer packages need it. Start it with "sh bin/up".')
-  console.log(`${theme.name}: ${theme.description}\nFrom ${theme.dir}\n${files.length} files, in ${theme.extension ? '' : 'app/themes/ and '}api/${hidden ? ', hidden from git in this clone' : ''}.`)
-  if (names.length) console.log(`npm packages, in ${hidden ? 'app/themes/node_modules' : PACKAGE_JSON}: ${names.join(', ')}`)
-  if (bundleNames.length) console.log(`Composer packages, in ${COMPOSER_JSON}: ${bundleNames.map(name => `${name} ${bundles[name]}`).join(', ')}`)
-  if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
-  if (!await confirmed(`Add ${theme.name}?`, opts.yes)) return console.log('Nothing was changed.')
+  else {
+    for (const path of HIDDEN_PACKAGES) remove(path)
+    if (existsSync(at('app/themes/node_modules'))) inApp('app/themes/node_modules couldn\'t be deleted.', 'rm -rf themes/node_modules')
+  }
+}
 
-  const lock = { version: 1, theme: theme.name, files: {}, ...theme.extension ? { extension: true, needs: theme.needs ?? [], nuxtModules: theme.nuxtModules ?? [] } : { extensions: [...new Set(themes.flatMap(t => t.extensions ?? []))] } }
-  const contents = files.map(({ path, from }) => ({ path, contents: readFileSync(from) }))
-  if (!theme.extension) contents.push({ path: THEMES_JSON, contents: `${JSON.stringify(themes.map(({ name }) => name))}\n` })
-  if (names.length && hidden) {
-    contents.push({ path: 'app/themes/package.json', contents: `${JSON.stringify({ private: true, dependencies: packages }, null, 2)}\n` })
-    contents.push({ path: 'app/themes/pnpm-workspace.yaml', contents: THEME_WORKSPACE })
+// ---- What an item copies ----
+
+function apiFile(item, base, file) {
+  if (!API_FILES.test(file) || (item.kind === 'extension' && file.startsWith('tests/'))) throw new Error(`${label(item.kind, item.name)} can't add api/${file}`)
+  return { path: `api/${file}`, from: join(base, file) }
+}
+
+/** The files an item copies, and where to. */
+function plan(item, { pages, sample }) {
+  const { kind, name, dir } = item
+  if (kind === 'extension') return filesIn(join(dir, 'install', 'api')).map(file => apiFile(item, join(dir, 'install', 'api'), file))
+  if (kind === 'component') {
+    const own = `${COMPONENTS}/.config/${name}/nuxt.config.ts`
+    return [
+      ...filesIn(join(dir, 'app')).map(file => ({ path: file === 'nuxt.config.ts' ? own : `${COMPONENTS}/${file}`, from: join(dir, 'app', file) })),
+      ...filesIn(join(dir, 'api')).map(file => apiFile(item, join(dir, 'api'), file)),
+      ...sample ? filesIn(join(dir, 'sample', 'api')).map((file) => {
+        if (!file.startsWith('src/DataFixtures/')) throw new Error(`${label(kind, name)}: a sample can only add api/src/DataFixtures/, not api/${file}`)
+        return apiFile(item, join(dir, 'sample', 'api'), file)
+      }) : [],
+    ]
   }
-  else if (names.length) lock.packages = names
-  if (bundleNames.length) lock.composer = bundleNames
-  for (const file of contents) lock.files[file.path] = sha(file.contents)
-  const save = () => {
-    if (hidden) hideFromGit([lockFile, 'app/themes/', ...[...Object.keys(lock.files), lock.migration].filter(path => path?.startsWith('api/'))])
-    write(lockFile, `${JSON.stringify(lock, null, 2)}\n`)
-    if (theme.extension) writeExtensionModules()
+  return [
+    ...filesIn(join(dir, 'app')).map(file => ({ path: `app/themes/${name}/${file}`, from: join(dir, 'app', file) })),
+    ...filesIn(join(dir, 'api')).map(file => apiFile(item, join(dir, 'api'), file)),
+  ].filter(({ path }) => pages || !path.startsWith('api/src/DataFixtures/'))
+}
+
+// ---- add ----
+
+async function add(kind, target, opts) {
+  const lock = readLock()
+  const item = findItem(kind, target, opts.ref)
+  const hidden = isTemplateRepository()
+  if (entryOf(lock, kind, item.name)) throw new Error(`This project already has ${label(kind, item.name)}.`)
+  if (kind === 'theme' && lock.theme) throw new Error(`This project already has the ${lock.theme.name} theme. A project has one theme: remove it first with "cwa remove theme ${lock.theme.name}".`)
+  if (kind === 'extension' && hidden) throw new Error('An extension changes files the template repository tracks. Make a project to use it in: node packages/create-cwa/bin/create-cwa.js my-site --template-dir .')
+  if (kind !== 'theme' && !opts.pages) throw new Error('--no-pages is for themes. A component adds no pages unless you pass --sample.')
+  const layers = kind === 'theme' ? themeLayers(item) : []
+  const components = kind === 'extension' ? [] : neededComponents(lock, kind === 'theme' ? layers : [item])
+  // What this add brings, the item last: its components and layers come first.
+  const adding = [...components, ...kind === 'theme' ? layers.slice().reverse() : [item]]
+  checkVersions(adding)
+  checkExtensions(lock, adding)
+  const pages = kind === 'theme' && opts.pages && existsSync(at('api/src/DataFixtures/AppScaffold.php'))
+  const sample = kind === 'component' && opts.sample
+  const files = adding.flatMap(each => plan(each, { pages, sample: sample && each === item }).map(file => ({ ...file, owner: each })))
+  const twice = files.map(({ path }) => path).filter((path, i, all) => all.indexOf(path) !== i)
+  if (twice.length) throw new Error(`Two of the items being added have the same files:\n${list([...new Set(twice)])}`)
+  const existing = files.map(({ path }) => path).filter(path => existsSync(at(path)))
+  if (existing.length) throw new Error(`These files already exist, and cwa never replaces one:\n${list(existing)}`)
+  if (sample && !existsSync(at(SCAFFOLD)) && !files.some(({ path }) => path === SCAFFOLD)) throw new Error('A sample is loaded by the theme\'s scaffold, and this project has none. Add a theme first, such as "cwa add theme essentials".')
+  if (opts.database) checkDatabase(opts['reset-database'])
+  // Tables left by an earlier "cwa remove" differ now, and match again once the classes are back.
+  const differed = opts.database && !opts['reset-database'] && !/Nothing to update/.test(symfony('Couldn\'t check the database.', 'doctrine:schema:update', '--dump-sql'))
+
+  const npmWanted = declared(adding, 'packages')
+  const { dependencies = {}, devDependencies = {} } = json(PACKAGE_JSON)
+  if (hidden && !existsSync(at('app/node_modules/nuxt/package.json')) && Object.keys(npmWanted).length) throw new Error('app/node_modules is empty. Start the stack first with "sh bin/up".')
+  const npmAdded = Object.keys(npmWanted).filter(name => !dependencies[name] && !devDependencies[name] && !(hidden && isInstalled(name, npmWanted[name])))
+  const composerWanted = declared(adding, 'composer')
+  const composerJson = json(COMPOSER_JSON)
+  for (const name of Object.keys(composerWanted)) {
+    if (composerJson['require-dev']?.[name]) throw new Error(`${name} is needed in production, but ${COMPOSER_JSON} has it in require-dev. Move it to require first.`)
   }
+  const composerAdded = Object.keys(composerWanted).filter(name => !composerJson.require?.[name])
+  if (composerAdded.length && hidden) throw new Error(`${item.name} installs Composer packages (${composerAdded.join(', ')}), which would change files the template repository tracks. Make a project to use it in: node packages/create-cwa/bin/create-cwa.js my-site --template-dir .`)
+  if (composerAdded.length && !opts.database && !php('true').ok) throw new Error('The stack isn\'t running, and the Composer packages need it. Start it with "sh bin/up".')
+
+  console.log(`${item.name}: ${item.description ?? ''}\nFrom ${item.source.repo ? `${item.source.repo} at ${item.source.ref} (${item.commit.slice(0, 7)})` : item.dir}`)
+  if (components.length) console.log(`With the components it needs: ${components.map(({ name }) => name).join(', ')}`)
+  console.log(`${files.length} files${hidden ? ', hidden from git in this clone' : ''}.`)
+  if (npmAdded.length) console.log(`npm packages, in ${hidden ? 'app/themes/node_modules' : PACKAGE_JSON}: ${npmAdded.join(', ')}`)
+  if (composerAdded.length) console.log(`Composer packages, in ${COMPOSER_JSON}: ${composerAdded.map(name => `${name} ${composerWanted[name]}`).join(', ')}`)
+  if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
+  if (!await confirmed(`Add ${label(kind, item.name)}?`, opts.yes)) return console.log('Nothing was changed.')
+
+  const contents = files.map(({ path, from, owner }) => ({ path, owner, contents: readFileSync(from) }))
+  const entry = each => ({
+    source: each.source,
+    ...each.commit ? { commit: each.commit } : {},
+    ...each.changed ? { changed: true } : {},
+    files: Object.fromEntries(contents.filter(file => file.owner === each).map(file => [file.path, sha(file.contents)])),
+    packages: Object.keys(each.packages ?? {}),
+    addedPackages: npmAdded.filter(name => name in (each.packages ?? {}) && adding.find(other => name in (other.packages ?? {})) === each),
+    composer: Object.keys(each.composer ?? {}),
+    addedComposer: composerAdded.filter(name => name in (each.composer ?? {}) && adding.find(other => name in (other.composer ?? {})) === each),
+    ...each.module ? { module: each.module } : {},
+  })
+  for (const component of components) lock.components[component.name] = { ...entry(component), needs: component.needs ?? [] }
+  if (kind === 'component') lock.components[item.name] = { ...entry(item), needs: item.needs ?? [], sample }
+  if (kind === 'extension') lock.extensions[item.name] = { ...entry(item), needs: item.needs ?? [], nuxtModules: item.nuxtModules ?? [] }
+  if (kind === 'theme') {
+    const all = layers.map(entry)
+    lock.theme = {
+      name: item.name,
+      layers: layers.map(({ name }) => name),
+      source: item.source,
+      ...item.commit ? { commit: item.commit } : {},
+      ...item.changed ? { changed: true } : {},
+      files: Object.assign({}, ...all.map(each => each.files)),
+      packages: [...new Set(all.flatMap(each => each.packages))],
+      addedPackages: [...new Set(all.flatMap(each => each.addedPackages))],
+      composer: [...new Set(all.flatMap(each => each.composer))],
+      addedComposer: [...new Set(all.flatMap(each => each.addedComposer))],
+      extensions: [...new Set(layers.flatMap(layer => layer.extensions ?? []))],
+      // The components it needs, and those this add brought, which "cwa remove theme" offers to remove.
+      components: [...new Set(layers.flatMap(layer => layer.components ?? []))],
+      addedComponents: components.map(({ name }) => name),
+    }
+  }
+  const owner = kind === 'theme' ? lock.theme : entryOf(lock, kind, item.name)
+  const save = () => saveLock(lock, hidden)
   if (hidden) console.log(run('sh', ['bin/template/check-plain.sh', '--install-hook']).out)
-  const before = snapshot(Object.keys(lock.files), lockFile)
+  const before = snapshot(contents.map(({ path }) => path))
   try {
     // The lock first, so "cwa remove" can clear an add that stopped half way.
     save()
     for (const file of contents) write(file.path, file.contents)
-    if (bundleNames.length) {
+    if (composerAdded.length) {
       console.log('Adding the Composer packages...')
-      composer('The theme\'s Composer packages couldn\'t be installed.', before, 'require', ...bundleNames.map(name => `${name}:${bundles[name]}`))
+      composer('The Composer packages couldn\'t be installed.', before, 'require', ...composerAdded.map(name => `${name}:${composerWanted[name]}`))
     }
-    if (names.length) {
+    if (npmAdded.length) {
       console.log('Adding the npm packages...')
-      if (hidden) inApp('The theme\'s npm packages couldn\'t be installed.', 'cd themes && pnpm install --ignore-scripts')
-      else changePackages(dependencies => ({ ...dependencies, ...packages }))
+      if (hidden) installHidden({ ...hiddenPackages(lock), ...Object.fromEntries(npmAdded.map(name => [name, npmWanted[name]])) })
+      else changePackages(all => ({ ...all, ...Object.fromEntries(npmAdded.map(name => [name, npmWanted[name]])) }))
     }
 
     if (opts.database) {
       if (opts['reset-database']) emptyDatabase()
-      if (!/Nothing to update/.test(symfony('Symfony couldn\'t load the theme.', 'doctrine:schema:update', '--dump-sql'))) {
+      if (!/Nothing to update/.test(symfony('Symfony couldn\'t load the new classes.', 'doctrine:schema:update', '--dump-sql'))) {
         if (differed) throw new Error(DIFFERS)
         const migrations = readdirSync(at('api/migrations'))
         symfony('The migration couldn\'t be created.', 'doctrine:migrations:diff')
         const created = readdirSync(at('api/migrations')).find(file => !migrations.includes(file))
         if (!created) throw new Error('The new migration isn\'t in api/migrations.')
-        lock.migration = `api/migrations/${created}`
-        if (process.getuid) php('chown', `${process.getuid()}:${process.getgid()}`, lock.migration.replace('api/', ''))
-        write(lock.migration, withoutDown(readFileSync(at(lock.migration), 'utf8')))
+        owner.migration = `api/migrations/${created}`
+        if (process.getuid) php('chown', `${process.getuid()}:${process.getgid()}`, owner.migration.replace('api/', ''))
+        write(owner.migration, withoutDown(readFileSync(at(owner.migration), 'utf8')))
         save()
         symfony('The migration failed.', 'app:database:migrate')
-        console.log(`Created and ran ${lock.migration}.`)
+        console.log(`Created and ran ${owner.migration}.`)
       }
     }
   }
   catch (error) {
     console.log('That failed, so the project is being put back as it was...')
-    if (existsSync(at('app/themes/node_modules'))) run('docker', ['compose', 'run', '--rm', '--no-deps', '-T', 'app', 'rm', '-rf', 'themes/node_modules'])
-    restore(before, bundleNames.length)
-    if (hidden) hideFromGit([])
+    restore(before, composerAdded.length)
+    if (hidden) {
+      saveLock(readLock(), true)
+      if (npmAdded.length) installHidden(hiddenPackages(readLock()))
+    }
     throw error
   }
 
   if (opts.database) {
-    if (withPages) {
+    if (pages || sample) {
       loadFixtures()
-      console.log(opts['reset-database'] ? 'Loaded the example pages.' : 'Loaded the example pages that were missing. Pages you already had, Home included, are unchanged.')
+      if (pages) console.log(opts['reset-database'] ? 'Loaded the example pages.' : 'Loaded the example pages that were missing. Pages you already had, Home included, are unchanged.')
+      else console.log('Loaded the sample.')
     }
     restartApp()
   }
-  else if (names.length && !hidden) console.log(`Then update the app's packages: ${INSTALL} && docker compose restart app`)
-  console.log(`${theme.name} added.${hidden ? ' Git ignores its files here.' : ` Commit its files with ${lockFile}${theme.extension && lock.nuxtModules.length ? `, ${EXTENSIONS_JSON}` : ''}${names.length ? `, ${PACKAGE_JSON}, app/pnpm-lock.yaml` : ''}${bundleNames.length ? `, ${COMPOSER_JSON}, api/composer.lock, api/symfony.lock, api/config` : ''}.`}`)
+  else if (npmAdded.length && !hidden) console.log(`Then update the app's packages: ${INSTALL} && docker compose restart app`)
+  if (lock.folded.length) console.log(`${lock.folded.filter(file => file !== LOCK).join(', ') || 'The old lock'} ${lock.folded.length > 1 ? 'are' : 'is'} now in ${LOCK}.`)
+  console.log(`${item.name} added.${hidden ? ' Git ignores its files here.' : ` Commit its files with ${LOCK}${kind === 'extension' && lock.extensions[item.name].nuxtModules.length ? `, ${EXTENSIONS_JSON}` : ''}${npmAdded.length ? `, ${PACKAGE_JSON}, app/pnpm-lock.yaml` : ''}${composerAdded.length ? `, ${COMPOSER_JSON}, api/composer.lock, api/symfony.lock, api/config` : ''}.`}`)
 }
 
-async function removeTheme(name, opts) {
-  const extension = /^[a-z][a-z0-9-]*$/.test(name) && existsSync(at(lockOf({ name, extension: true })))
-  const lockFile = lockOf({ name, extension })
-  const lock = existsSync(at(lockFile)) ? JSON.parse(readFileSync(at(lockFile), 'utf8')) : undefined
-  if (lock?.theme !== name) throw new Error(lock ? `This project has the ${lock.theme} theme, not ${name}.` : `This project has no theme or extension called ${name}.`)
-  const needing = [...extensionLocks().filter(file => file !== lockFile).map(file => JSON.parse(readFileSync(at(file), 'utf8'))), ...existsSync(at(LOCK)) && extension ? [JSON.parse(readFileSync(at(LOCK), 'utf8'))] : []]
-    .filter(other => [...other.needs ?? [], ...other.extensions ?? []].includes(name)).map(other => other.theme)
-  if (needing.length) throw new Error(`${needing.join(' and ')} ${needing.length > 1 ? 'need' : 'needs'} ${name}. Remove ${needing.length > 1 ? 'them' : 'it'} first.`)
-  const paths = Object.keys(lock.files)
-  const outside = [...paths, lock.migration ?? 'api/migrations/x'].filter(path => !/^(?:app\/themes|api)\//.test(path) || path.split('/').includes('..'))
-  if (outside.length) throw new Error(`${lockFile} lists files a theme can't have:\n${list(outside)}`)
-  const changed = paths.filter(path => existsSync(at(path)) && sha(readFileSync(at(path))) !== lock.files[path])
-  const added = extension ? [] : filesIn(at('app/themes')).map(file => `app/themes/${file}`).filter(path => !(path in lock.files))
+// ---- remove ----
+
+/** Who still needs this item, among the others in the lock. */
+function neededBy(lock, kind, name) {
+  return items(lock).filter(([otherKind, otherName, entry]) => !(otherKind === kind && otherName === name) && (
+    (kind === 'component' && (otherKind === 'component' ? entry.needs : entry.components)?.includes(name))
+    || (kind === 'extension' && ((otherKind === 'extension' && entry.needs?.includes(name)) || (otherKind === 'theme' && entry.extensions?.includes(name))))
+  )).map(([otherKind, otherName]) => label(otherKind, otherName))
+}
+
+/** How many rows a component's entities have: 0 when it has no content, undefined when that can't be told. */
+function storedContent(entry) {
+  let total = 0
+  for (const path of Object.keys(entry.files).filter(file => /^api\/src\/Entity\/[^/]+\.php$/.test(file))) {
+    if (!existsSync(at(path))) continue
+    const code = readFileSync(at(path), 'utf8')
+    const namespace = code.match(/^namespace\s+([\w\\]+);/m)?.[1]
+    const cls = code.match(/^(?:final\s+|abstract\s+|readonly\s+)*class\s+(\w+)/m)
+    if (!namespace || !cls || /abstract\s+class/.test(cls[0])) continue
+    const { ok, stdout } = php('bin/console', '--no-interaction', '--no-ansi', 'doctrine:query:dql', `SELECT COUNT(e) FROM ${namespace}\\${cls[1]} e`, '--hydrate=single_scalar')
+    const count = stdout.match(/(?:int|string)\((\d+)\)(?: "(\d+)")?/)
+    if (!ok || !count) return undefined
+    total += Number(count[2] ?? count[1])
+  }
+  return total
+}
+
+async function removeItem(kind, name, opts, lock = readLock()) {
+  const entry = entryOf(lock, kind, name)
+  if (!entry) throw new Error(kind === 'theme' && lock.theme ? `This project has the ${lock.theme.name} theme, not ${name}.` : `This project has no ${kind} called ${name}.`)
+  const needing = neededBy(lock, kind, name)
+  if (needing.length) throw new Error(`${needing.join(' and ').replace(/^the/, 'The')} ${needing.length > 1 ? 'need' : 'needs'} ${name}. Remove ${needing.length > 1 ? 'them' : 'it'} first.`)
+  // A component's sample is a part of the theme's scaffold, so Symfony can't load it once that's gone.
+  const samples = kind === 'theme' && SCAFFOLD in entry.files ? Object.keys(lock.components).filter(other => lock.components[other].sample) : []
+  if (samples.length) throw new Error(`The sample content of ${samples.join(', ')} is part of the ${name} theme's example pages. Remove ${samples.length > 1 ? 'those components' : 'that component'} first: cwa remove component ${samples[0]}`)
+  const paths = Object.keys(entry.files)
+  const outside = [...paths, entry.migration ?? 'api/migrations/x'].filter(path => !/^(?:app\/themes|api)\//.test(path) || path.split('/').includes('..'))
+  if (outside.length) throw new Error(`${LOCK} lists files ${label(kind, name)} can't have:\n${list(outside)}`)
+  const changed = paths.filter(path => existsSync(at(path)) && sha(readFileSync(at(path))) !== entry.files[path])
+  // Files you added in the theme's own folders. The components' folder is shared, so nothing there counts.
+  const added = kind === 'theme' ? entry.layers.flatMap(layer => filesIn(at(`app/themes/${layer}`)).map(file => `app/themes/${layer}/${file}`)).filter(path => !(path in entry.files)) : []
   if ((changed.length || added.length) && !opts.force) {
     throw new Error(`Nothing was removed, because you changed or added these files. Copy what you want to keep, then pass --force:\n${list([...changed, ...added])}`)
   }
   const hidden = isTemplateRepository()
-  if (opts.database) checkDatabase(opts['reset-database'])
-  const required = JSON.parse(readFileSync(at(COMPOSER_JSON), 'utf8')).require
-  const bundles = (lock.composer ?? []).filter(name => name in required)
-  if (bundles.length && !opts.database && !php('true').ok) throw new Error('The stack isn\'t running, and removing the theme\'s Composer packages needs it. Start it with "sh bin/up".')
-  if (bundles.length) console.log(`Composer packages to remove: ${bundles.join(', ')}`)
-  if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
-  else if (extension) console.log(`The tables ${name} added, and everything in them, stay in the database.`)
-  else console.log('The theme\'s tables and content stay in the database, and the API fails on content whose class is gone.\nTo keep the rest of the site working, delete the theme\'s content in the admin first.')
-  if (!await confirmed(`Remove ${name} (${paths.length + added.length} files)?`, opts.yes)) return console.log('Nothing was changed.')
+  if (opts.database && !opts.checked) checkDatabase(opts['reset-database'])
+  const others = items(lock).filter(([otherKind, otherName]) => !(otherKind === kind && otherName === name)).map(([, , other]) => other)
+  const { dependencies = {} } = json(PACKAGE_JSON)
+  const npmGone = (entry.addedPackages ?? []).filter(pkg => pkg in dependencies && !others.some(other => other.packages?.includes(pkg)))
+  const { require = {} } = json(COMPOSER_JSON)
+  const composerGone = (entry.addedComposer ?? []).filter(pkg => pkg in require && !others.some(other => other.composer?.includes(pkg)))
+  if (composerGone.length && !opts.database && !php('true').ok) throw new Error('The stack isn\'t running, and removing the Composer packages needs it. Start it with "sh bin/up".')
+  if (composerGone.length) console.log(`Composer packages to remove: ${composerGone.join(', ')}`)
+  if (!opts.quiet) {
+    if (opts['reset-database']) console.log('Everything in the local database will be deleted.')
+    else if (kind === 'extension') console.log(`The tables ${name} added, and everything in them, stay in the database.`)
+    else console.log(`The ${kind}'s tables and content stay in the database, and the API fails on content whose class is gone.\nTo keep the rest of the site working, delete that content in the admin first.`)
+  }
+  if (!opts.asked && !await confirmed(`Remove ${label(kind, name)} (${paths.length + added.length} files)?`, opts.yes)) return console.log('Nothing was changed.')
 
-  const dependencies = JSON.parse(readFileSync(at(PACKAGE_JSON), 'utf8')).dependencies ?? {}
-  const packages = (lock.packages ?? []).filter(name => name in dependencies)
-  const before = snapshot(paths, lockFile)
+  const before = snapshot(paths)
   try {
-    if (packages.length) {
-      console.log(`Removing the npm packages the ${extension ? 'extension' : 'theme'} added: ${packages.join(', ')}`)
-      changePackages(all => Object.fromEntries(Object.entries(all).filter(([name]) => !packages.includes(name))))
+    if (npmGone.length && !hidden) {
+      console.log(`Removing the npm packages it added: ${npmGone.join(', ')}`)
+      changePackages(all => Object.fromEntries(Object.entries(all).filter(([pkg]) => !npmGone.includes(pkg))))
     }
-    if (existsSync(at('app/themes/node_modules'))) inApp('app/themes/node_modules couldn\'t be deleted.', 'rm -rf themes/node_modules')
     // Before the bundles go, as Symfony can't load settings or classes for one that's missing.
     for (const path of [...paths, ...added]) remove(path)
-    if (bundles.length) {
-      console.log(`Removing the Composer packages the ${extension ? 'extension' : 'theme'} added...`)
-      composer('The theme\'s Composer packages couldn\'t be removed. Your own code may use them.', before, 'remove', ...bundles)
+    if (composerGone.length) {
+      console.log('Removing the Composer packages it added...')
+      composer('The Composer packages couldn\'t be removed. Your own code may use them.', before, 'remove', ...composerGone)
     }
     // A project may have deployed the migration, so it stays there.
-    if (hidden && lock.migration) remove(lock.migration)
-    remove(lockFile)
-    if (extension) writeExtensionModules()
+    if (hidden && entry.migration) remove(entry.migration)
+    if (kind === 'theme') delete lock.theme
+    else delete lock[`${kind}s`][name]
+    saveLock(lock, hidden)
+    if (hidden) installHidden(hiddenPackages(lock))
   }
   catch (error) {
     console.log('That failed, so the project is being put back as it was...')
-    restore(before, bundles.length)
+    restore(before, composerGone.length)
+    if (hidden) {
+      saveLock(readLock(), true)
+      installHidden(hiddenPackages(readLock()))
+    }
     throw error
   }
-  if (hidden) hideFromGit([])
+  if (!hidden && entry.migration && !opts.quiet) console.log(`${entry.migration} was kept, because you may have deployed it. "doctrine:migrations:diff" now writes one that drops its tables and everything in them: don't deploy that unless you want it.`)
+  console.log(`${name} removed.`)
+  return { npm: npmGone.length }
+}
+
+async function removeCommand(kind, name, opts) {
+  const lock = readLock()
+  const theme = kind === 'theme' ? lock.theme : undefined
+  const result = await removeItem(kind, name, opts, lock)
+  if (!result) return
+  let npm = result.npm
+  if (theme) {
+    if (opts.database && opts['reset-database']) {
+      emptyDatabase()
+      loadFixtures()
+      console.log('The database is back to the starter home page.')
+    }
+    // The components the theme added: those with content stay; the rest are yours to keep or remove.
+    for (const component of theme.addedComponents ?? []) {
+      const now = readLock()
+      const entry = now.components[component]
+      if (!entry) continue
+      const needing = neededBy(now, 'component', component)
+      if (needing.length) {
+        console.log(`Kept the ${component} component: ${needing.join(' and ')} ${needing.length > 1 ? 'need' : 'needs'} it.`)
+        continue
+      }
+      const rows = opts.database ? storedContent(entry) : undefined
+      if (rows) {
+        console.log(`Kept the ${component} component: the database has content for it.`)
+        continue
+      }
+      const why = rows === 0 ? 'nothing in the database uses it' : 'it may still be used'
+      if (opts.yes || !process.stdin.isTTY) {
+        console.log(`Kept the ${component} component (${why}). To remove it: cwa remove component ${component}`)
+        continue
+      }
+      if (await ask(`The ${theme.name} theme added the ${component} component, and ${why}. Remove it?`)) {
+        npm += (await removeItem('component', component, { ...opts, force: true, checked: true, asked: true, quiet: true }, now)).npm
+      }
+    }
+  }
   if (opts.database) {
-    if (opts['reset-database']) {
+    if (!theme && opts['reset-database']) {
       emptyDatabase()
       loadFixtures()
       console.log('The database is back to the starter home page.')
     }
     restartApp()
   }
-  else if (packages.length) console.log(`Then update the app's packages: ${INSTALL} && docker compose restart app`)
-  if (!opts['reset-database'] && !extension) console.warn('The database still has the theme\'s tables and any content you left in them. Adding the theme again brings that content back.')
-  if (!hidden && lock.migration) console.log(`${lock.migration} was kept, because you may have deployed it. "doctrine:migrations:diff" now writes one that drops its tables and everything in them: don't deploy that unless you want it.`)
-  console.log(`${name} removed.`)
+  else if (npm) console.log(`Then update the app's packages: ${INSTALL} && docker compose restart app`)
+  if (!opts['reset-database'] && kind !== 'extension') console.warn('The database still has the tables and any content you left in them. Adding them again brings that content back.')
 }
 
 async function main() {
-  const { values: opts, positionals: [command, target, ...rest] } = parseArgs({
+  const { values: opts, positionals: [command, kind, target, ...rest] } = parseArgs({
     allowPositionals: true,
     allowNegative: true,
     options: {
       'reset-database': { type: 'boolean', default: false },
       'pages': { type: 'boolean', default: true },
+      'sample': { type: 'boolean', default: false },
       'database': { type: 'boolean', default: true },
       'ref': { type: 'string', default: 'main' },
       'force': { type: 'boolean', default: false },
@@ -502,10 +756,14 @@ async function main() {
     },
   })
   if (opts.help) return console.log(USAGE)
-  if (!['add', 'remove'].includes(command) || !target || rest.length) throw new Error(USAGE)
+  if (!['add', 'remove'].includes(command) || !(kind in KINDS) || !target || rest.length) {
+    if (['add', 'remove'].includes(command) && kind && !(kind in KINDS) && !target) throw new Error(`Name what it is: cwa ${command} theme ${kind}, cwa ${command} component ${kind} or cwa ${command} extension ${kind}.\n\n${USAGE}`)
+    throw new Error(USAGE)
+  }
   if (!existsSync(at('api/composer.json')) || !existsSync(at('app/nuxt.config.ts'))) throw new Error('Run this in the root of a CWA project (the folder with api/ and app/).')
   if (opts['reset-database'] && !opts.database) throw new Error('Use --reset-database or --no-database, not both.')
-  await (command === 'add' ? add(target, opts) : removeTheme(target, opts))
+  if (opts.sample && (command !== 'add' || kind !== 'component')) throw new Error('--sample is for "cwa add component".')
+  await (command === 'add' ? add(kind, target, opts) : removeCommand(kind, target, opts))
 }
 
 main().catch((error) => {

@@ -29,7 +29,7 @@ echo "==> A step that fails puts everything back"
 echo 'broken: [' > "$THEMES/acme/api/config/packages/acme_broken.yaml"
 # Your own edit, made while it runs.
 (sleep 2; echo mine > api/src/mine.txt) &
-if node "$CWA" add "$THEMES/acme" --yes > "$THEMES/log" 2>&1; then fail "a theme with broken settings was added"; fi
+if node "$CWA" add theme "$THEMES/acme" --yes > "$THEMES/log" 2>&1; then fail "a theme with broken settings was added"; fi
 grep -q 'put back as it was' "$THEMES/log" || { cat "$THEMES/log" >&2; fail "the add didn't reach its rollback"; }
 [ "$(state)" = "$before" ] || { git status --short >&2; fail "the failed add left changes"; }
 [ ! -e cwa.lock.json ] && [ ! -e app/themes ] && [ ! -e api/src/Acme ] || fail "the failed add left files"
@@ -41,14 +41,14 @@ rm "$THEMES/acme/api/config/packages/acme_broken.yaml" api/src/mine.txt
 echo "==> A theme can't replace settings, or hide an option in a package's name"
 cp -R "$THEMES/acme" "$THEMES/security"
 echo 'security: ~' > "$THEMES/security/api/config/packages/security.yaml"
-if node "$CWA" add "$THEMES/security" --yes 2>/dev/null; then fail "a theme replaced security.yaml"; fi
+if node "$CWA" add theme "$THEMES/security" --yes 2>/dev/null; then fail "a theme replaced security.yaml"; fi
 cp -R "$THEMES/acme" "$THEMES/option"
 sed 's#acme/shop-bundle#--working-dir=/tmp/x#' "$HERE/extension/theme/theme.json" > "$THEMES/option/theme.json"
-if node "$CWA" add "$THEMES/option" --yes 2>/dev/null; then fail "an option passed as a Composer package"; fi
+if node "$CWA" add theme "$THEMES/option" --yes 2>/dev/null; then fail "an option passed as a Composer package"; fi
 [ "$(state)" = "$before" ] || fail "a refused add changed files"
 
 echo "==> Add"
-node "$CWA" add "$THEMES/acme" --yes
+node "$CWA" add theme "$THEMES/acme" --yes
 grep -q 'AcmeShopBundle::class' api/config/bundles.php || fail "the bundle isn't on"
 grep -q 'CREATE TABLE acme_order' api/migrations/*.php || fail "no migration for the bundle's table"
 [ "$(currency)" = GBP ] || fail "the bundle's route answered: $(currency)"
@@ -63,11 +63,11 @@ php bin/console dbal:run-sql 'INSERT INTO acme_order (id) VALUES (1)' > /dev/nul
 # The site's own settings use the bundle, so it can't go.
 printf 'acme_shop:\n    currency: EUR\n' > api/config/packages/site_shop.yaml
 added=$(state)
-if node "$CWA" remove acme --yes > "$THEMES/log" 2>&1; then fail "remove broke the site's own settings"; fi
+if node "$CWA" remove theme acme --yes > "$THEMES/log" 2>&1; then fail "remove broke the site's own settings"; fi
 [ "$(state)" = "$added" ] || fail "the failed remove left changes"
 [ "$(currency)" = EUR ] || fail "the site is broken after a failed remove"
 rm api/config/packages/site_shop.yaml
-node "$CWA" remove acme --yes
+node "$CWA" remove theme acme --yes
 [ "$(state)" = "$before" ] || { git status --short >&2; fail "remove left changes"; }
 [ ! -e app/themes ] && [ ! -e cwa.lock.json ] || fail "remove left files"
 php bin/console dbal:run-sql 'SELECT id FROM acme_order' | grep -q 1 || fail "remove dropped the bundle's data"
@@ -75,14 +75,14 @@ php bin/console dbal:run-sql 'SELECT id FROM acme_order' | grep -q 1 || fail "re
 echo "==> Add it again: its content is still there, and no migration drops it"
 migrations=$(ls api/migrations)
 php bin/console dbal:run-sql 'CREATE TABLE stray (id INT NOT NULL)' > /dev/null
-if node "$CWA" add "$THEMES/acme" --yes > "$THEMES/log" 2>&1; then fail "a theme was added over other database changes"; fi
+if node "$CWA" add theme "$THEMES/acme" --yes > "$THEMES/log" 2>&1; then fail "a theme was added over other database changes"; fi
 grep -q 'A DROP deletes' "$THEMES/log" || { cat "$THEMES/log" >&2; fail "the add failed for another reason"; }
 [ "$(state)" = "$before" ] && [ ! -e cwa.lock.json ] || fail "the refused add left changes"
 php bin/console dbal:run-sql 'DROP TABLE stray' > /dev/null
-node "$CWA" add "$THEMES/acme" --yes
+node "$CWA" add theme "$THEMES/acme" --yes
 [ "$(ls api/migrations)" = "$migrations" ] || fail "adding it again made a migration"
 php bin/console dbal:run-sql 'SELECT id FROM acme_order' | grep -q 1 || fail "adding it again lost the bundle's data"
-node "$CWA" remove acme --yes
+node "$CWA" remove theme acme --yes
 [ "$(state)" = "$before" ] || { git status --short >&2; fail "the second remove left changes"; }
 rm -rf "$THEMES"
 echo "extension test passed"
