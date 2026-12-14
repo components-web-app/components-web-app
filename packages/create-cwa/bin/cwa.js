@@ -446,7 +446,8 @@ function plan(item, { pages, sample }) {
       ...filesIn(join(dir, 'app')).map(file => ({ path: file === 'nuxt.config.ts' ? own : `${COMPONENTS}/${file}`, from: join(dir, 'app', file) })),
       ...filesIn(join(dir, 'api')).map(file => apiFile(item, join(dir, 'api'), file)),
       ...sample ? filesIn(join(dir, 'sample', 'api')).map((file) => {
-        if (!file.startsWith('src/DataFixtures/')) throw new Error(`${label(kind, name)}: a sample can only add api/src/DataFixtures/, not api/${file}`)
+        // Its scaffold parts, and the form types only those use.
+        if (!/^src\/(?:DataFixtures|Form)\//.test(file)) throw new Error(`${label(kind, name)}: a sample can only add api/src/DataFixtures/ and api/src/Form/, not api/${file}`)
         return apiFile(item, join(dir, 'sample', 'api'), file)
       }) : [],
     ]

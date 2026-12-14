@@ -20,9 +20,11 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomBytes } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { styleText } from 'node:util'
 import { preflight } from './preflight.js'
 import { canAsk, dockerMemoryBand, sendUsage, type FailedStep } from './telemetry.js'
+import { loadCatalogue, themeComponents, withNeeds, type Catalogue } from './themes.js'
 import type { Manifest, ManifestQuestion, Answers } from './types.js'
 
 const REPO = 'components-web-app/components-web-app'
@@ -44,6 +46,9 @@ interface CliOptions {
   pipeline?: string
   deploy?: string
   content?: string
+  theme?: string
+  components?: string[]
+  themesRef: string
   start?: boolean
   installDeps?: boolean
   noTelemetry: boolean
@@ -61,6 +66,9 @@ Options:
   --deploy <target>           with a pipeline: kubernetes, or server (one server with Docker, over SSH)
   --content <level>           home (a home page to edit) or empty (only the admin login)
   --fixtures, --no-fixtures   the same as --content home, or --content empty
+  --theme <name>              start with a theme from github.com/components-web-app/themes, or none
+  --components <a,b>          add these components too (comma separated), and the ones they need
+  --themes-ref <ref>          the themes repository's branch or tag (default main)
   --start, --no-start         run bin/up once the project is created, or not
   --install-deps, --no-install-deps
                               pnpm install in app/ on this machine (only when the stack isn't started)
@@ -72,12 +80,12 @@ Options:
 
 class UsageError extends Error {}
 
-const VALUE_FLAGS = ['--ref', '--template-dir', '--pipeline', '--deploy', '--content']
+const VALUE_FLAGS = ['--ref', '--template-dir', '--pipeline', '--deploy', '--content', '--theme', '--components', '--themes-ref']
 
 // Flags for unattended runs (#215); with none given, every question is asked as before.
 function parseArgs(argv: string[]): CliOptions {
   const args = argv.slice(2)
-  const opts: CliOptions = { ref: `v${CLI_VERSION}`, refGiven: false, yes: false, ci: false, noTelemetry: false, help: false }
+  const opts: CliOptions = { ref: `v${CLI_VERSION}`, refGiven: false, themesRef: 'main', yes: false, ci: false, noTelemetry: false, help: false }
   const positional: string[] = []
   for (let i = 0; i < args.length; i++) {
     let arg = args[i]
@@ -110,6 +118,15 @@ function parseArgs(argv: string[]): CliOptions {
         break
       case '--content':
         opts.content = value
+        break
+      case '--theme':
+        opts.theme = value
+        break
+      case '--components':
+        opts.components = (value as string).split(',').map((name) => name.trim()).filter(Boolean)
+        break
+      case '--themes-ref':
+        opts.themesRef = value as string
         break
       case '--fixtures':
       case '--no-fixtures':
@@ -329,7 +346,89 @@ async function askQuestions(manifest: Manifest, opts: CliOptions): Promise<Answe
     ) as string
   }
 
-  return { projectName: projectName.trim(), ci, deploy, content }
+  return { projectName: projectName.trim(), ci, deploy, content, ...(await askThemes(opts)) }
+}
+
+// A theme, then components (#241's kinds): cwa adds them once the stack is up. Nothing is picked by default.
+async function askThemes(opts: CliOptions): Promise<{ theme: string | null; components: string[] }> {
+  const none = { theme: null, components: [] }
+  if (opts.yes && opts.theme === undefined && opts.components === undefined) return none
+  const flagged = opts.theme !== undefined || opts.components !== undefined
+  const s = progress(opts.ci)
+  s.start('Fetching the themes and components...')
+  let catalogue: Catalogue
+  try {
+    catalogue = await loadCatalogue(opts.themesRef, join(tmpdir(), `cwa-themes-${randomBytes(6).toString('hex')}`))
+    s.stop(`${catalogue.themes.length} themes and ${catalogue.components.length} components.`)
+  } catch (err) {
+    s.stop(`Couldn't fetch the themes (${(err as Error).message}).`)
+    if (flagged) process.exit(1)
+    log.warn('Starting without a theme. Add one later with: npx -p create-cwa cwa add theme <name>')
+    return none
+  }
+  if (!catalogue.themes.length && !catalogue.components.length && !flagged) return none
+
+  let theme: string | null
+  if (opts.theme !== undefined) {
+    if (opts.theme !== 'none' && !catalogue.themes.some((t) => t.name === opts.theme)) {
+      fail(`--theme ${opts.theme}: choose none or one of ${catalogue.themes.map((t) => t.name).join(', ')}`)
+    }
+    theme = opts.theme === 'none' ? null : opts.theme
+  } else if (opts.yes) {
+    theme = null
+  } else {
+    const picked = checkCancel(
+      await select({
+        message: withHint('Start with a theme?', 'its look, page templates and example pages'),
+        options: [
+          { value: 'none', label: 'None', hint: 'the plain site' },
+          ...catalogue.themes.map((t) => ({ value: t.name, label: t.label, hint: t.description })),
+        ],
+        initialValue: 'none',
+      })
+    ) as string
+    theme = picked === 'none' ? null : picked
+  }
+
+  const included = theme ? themeComponents(catalogue, theme) : []
+  const labelOf = (name: string): string => catalogue.components.find((c) => c.name === name)?.label ?? name
+  let components: string[]
+  if (opts.components !== undefined) {
+    const unknown = opts.components.filter((name) => !catalogue.components.some((c) => c.name === name))
+    if (unknown.length) {
+      fail(`--components: no component called ${unknown.join(', ')}. ${catalogue.components.length ? `Choose from ${catalogue.components.map((c) => c.name).join(', ')}` : `There are none at ${opts.themesRef}.`}`)
+    }
+    components = opts.components
+  } else if (opts.yes) {
+    components = []
+  } else {
+    const choices = catalogue.components.filter((c) => !included.includes(c.name))
+    if (theme && included.length) log.info(`Included with ${catalogue.themes.find((t) => t.name === theme)?.label}: ${included.map(labelOf).join(', ')}`)
+    components = choices.length
+      ? (checkCancel(
+          await multiselect({
+            message: withHint('Add components?', 'space to pick, enter when done'),
+            options: choices.map((c) => ({ value: c.name, label: c.label, hint: c.description })),
+            initialValues: [],
+            required: false,
+          })
+        ) as string[])
+      : []
+  }
+  // A picked component brings what it needs.
+  const all = withNeeds(catalogue, components).filter((name) => !included.includes(name))
+  const extra = all.filter((name) => !components.includes(name))
+  if (extra.length) log.info(`Also adds ${extra.map(labelOf).join(', ')}, which ${extra.length > 1 ? 'those need' : components.length > 1 ? 'one of those needs' : `${labelOf(components[0])} needs`}.`)
+  return { theme, components: all }
+}
+
+/** The cwa commands that add the chosen theme and components, in order. */
+function themeCommands(answers: Answers, themesRef: string): string[][] {
+  const ref = themesRef === 'main' ? [] : ['--ref', themesRef]
+  return [
+    ...(answers.theme ? [['add', 'theme', answers.theme, ...ref, '--yes']] : []),
+    ...answers.components.map((name) => ['add', 'component', name, ...ref, '--yes']),
+  ]
 }
 
 // Files a download would contain: what git tracks or would track, minus export-ignore paths (GitHub's tarball honours them).
@@ -758,6 +857,18 @@ async function main(): Promise<void> {
     }
   }
 
+  const commands = themeCommands(answers, args.themesRef)
+  if (ready && commands.length) {
+    for (const command of commands) {
+      log.step(`Running: cwa ${command.slice(0, 3).join(' ')}`)
+      if (!run(process.execPath, [fileURLToPath(new URL('../bin/cwa.js', import.meta.url)), ...command], targetDir)) {
+        log.warn(`That failed (see above). Fix it, then run in the project directory: npx -p create-cwa cwa ${command.join(' ')}`)
+        if (args.ci) process.exitCode = 1
+        break
+      }
+    }
+  }
+
   const outroLines = ready
     ? [`The site is ready: sign in with the login printed above. Next time: cd ${answers.projectName} && bin/up`]
     : hasShell
@@ -770,6 +881,9 @@ async function main(): Promise<void> {
           'Then sign in at https://localhost/login as admin / admin (accept the certificate warning).',
         ]
 
+  if (!ready && commands.length) {
+    outroLines.push('', 'Once it runs, add what you picked:', ...commands.map((command) => `  npx -p create-cwa cwa ${command.filter((arg) => arg !== '--yes').join(' ')}`))
+  }
   outroLines.push(
     '',
     'Follow the dev server with: docker compose logs -f app',

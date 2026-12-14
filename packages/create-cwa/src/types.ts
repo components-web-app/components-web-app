@@ -39,4 +39,7 @@ export interface Answers {
   // kubernetes or server; none when there's no pipeline.
   deploy: string
   content: string
+  // The theme and components cwa adds once the stack is up; components include what they need.
+  theme: string | null
+  components: string[]
 }
