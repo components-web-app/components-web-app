@@ -10,6 +10,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - `cwa` names what it adds or removes: `cwa add theme <name>`, `cwa add component <name>`, `cwa add extension <name>`, and the same for `cwa remove`. A project has one theme, and any number of components and extensions. Its lock is one `cwa.lock.json`: a project's `cwa.<name>.lock.json` files and older `cwa.lock.json` fold into it the next time `cwa` runs, so commit the result. When the themes repository renames `base` to `essentials`, a site moves with `cwa remove theme base`, then `cwa add theme essentials`. [822a70b](https://github.com/components-web-app/components-web-app/commit/822a70b7a5e2bfdbd6fef9ac18923c4b6e250cac)
 
+### Changed
+
+- `@cwa/nuxt` 2.0.0-alpha.56 (needs bundle 2.0.0-alpha.67): each page's script policy also carries a fresh nonce, never in the HTML, so Cloudflare's JavaScript Detections can run (`cwa.csp.edgeNonce`, on by default; `cwa.csp.reportOnly` sends the policy report-only). `CwaUiInlineEdit` is removed: use `CwaUiInlineText`. [82483a1](https://github.com/components-web-app/components-web-app/commit/82483a1a431c3e84bd11245568e0256040c9e767)
+
 ### Added
 
 - Bundle 2.0.0-alpha.68: a link trait for components (`Silverback\ApiComponentsBundle\Entity\Utility\LinkTrait`, a page or a URL, read as `url`), and optional `uploadable.image_max_size` and `uploadable.profiles` settings, which the template leaves unset. No migration. [f6ec819](https://github.com/components-web-app/components-web-app/commit/f6ec81960dafb0b81eb9809b510ff9afb4233e1e)
