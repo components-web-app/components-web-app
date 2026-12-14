@@ -2,7 +2,8 @@
 # Regression test (#224, #225), on the real Caddyfile: SSR's API responses carry no Surrogate-Key yet stay purgeable by
 # tag, php gets the visitor Caddy resolves (CWA_VISITOR_IP), never one a request header sets, and only internal hosts
 # (dotless, .local, IPs) are rewritten to BROWSER_SERVER_NAME. Security headers (#249): defaults, php's own value wins,
-# no HSTS for localhost, none doubled on a cache hit, and the variables change or remove them. No database needed.
+# no HSTS for localhost, none doubled on a cache hit, and the variables change or remove them. The access log keeps no
+# email link account or token and no secret query value. No database needed.
 # Usage: bin/test/caddy-php-headers.sh [path-to-frankenphp] [Caddyfile]
 set -eu
 
@@ -186,5 +187,17 @@ for f in a.svg a.html a.php; do
 done
 [ "$(curl -s -H 'Host: example.com' "http://127.0.0.1:$PORT/uploads/a.php")" = '<?php echo "ran";' ] || fail "/uploads/a.php was run, not sent"
 
+# The access log never holds an email link's account or token, or a secret query value, in the URI or the Referer.
+curl -s -o /dev/null -H 'Host: example.com' -H 'Referer: https://example.com/reset-password/rp-user/rp-secret?x=1' \
+	"http://127.0.0.1:$PORT/_api/verify-email/ve-user/ve-secret"
+curl -s -o /dev/null -H 'Host: example.com' "http://127.0.0.1:$PORT/_api/confirm-email/ce-user/ce%40example.com/ce-secret"
+curl -s -o /dev/null -H 'Host: example.com' "http://127.0.0.1:$PORT/_api/c?page=2&token=qt-secret&authorization=qa-secret"
+sleep 0.5
+for secret in rp-user rp-secret ve-user ve-secret ce-user ce%40example.com ce-secret qt-secret qa-secret; do
+	! grep -q -- "$secret" "$DIR/log" || fail "the access log holds $secret"
+done
+grep -q '/_api/verify-email/REDACTED' "$DIR/log" || fail "no redacted email link in the access log"
+grep -q 'page=2&token=REDACTED&authorization=REDACTED' "$DIR/log" || fail "query not redacted as expected (other values kept)"
+
 if [ "$FAILED" -ne 0 ]; then tail -n 5 "$DIR/log"; exit 1; fi
-echo "OK: SSR's API responses carry no Surrogate-Key and stay purgeable; php gets Caddy's visitor and only internal hosts are rewritten; security headers as set; uploads sandboxed"
+echo "OK: SSR's API responses carry no Surrogate-Key and stay purgeable; php gets Caddy's visitor and only internal hosts are rewritten; security headers as set; uploads sandboxed; no secrets in the access log"

@@ -83,10 +83,16 @@ http://127.0.0.1:2080 {
 
 {$SERVER_NAME:localhost} {
 	log {
-		# Redact the authorization query parameter that can be set by Mercure
+		# Keep secrets out of the access log, in the URI and the Referer a page sends: secret query values (Mercure's
+		# authorization included) and the account and token segments of email links. Same paths as prod/monolog.yaml.
 		format filter {
-			request>uri query {
-				replace authorization REDACTED
+			request>uri multi_regexp {
+				regexp `(?i)([?&][\w.-]*(?:token|authorization|password|secret|code|key)[\w.-]*=)[^&#]*` ${1}REDACTED
+				regexp `(/(?:verify-email|confirm-email|confirm-new-email|reset-password|password/reset/request)/)[^?#]+` ${1}REDACTED
+			}
+			request>headers>Referer multi_regexp {
+				regexp `(?i)([?&][\w.-]*(?:token|authorization|password|secret|code|key)[\w.-]*=)[^&#]*` ${1}REDACTED
+				regexp `(/(?:verify-email|confirm-email|confirm-new-email|reset-password|password/reset/request)/)[^?#\s"]+` ${1}REDACTED
 			}
 		}
 	}
