@@ -13,7 +13,7 @@
   "dependencies": {
     "@cwa/nuxt": "^2.0.0-alpha.56",
     "@nuxt/ui": "^4.12.0",
-    "@nuxtjs/sitemap": "^9.1.0",
+    "@nuxtjs/sitemap": "^9.4.0",
     "@resvg/resvg-js": "^2.6.2",
     "nuxt": "^4.6.4",
     "satori": "^0.63.2"
