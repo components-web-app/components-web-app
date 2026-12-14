@@ -14,6 +14,7 @@
     ".github/assets/",
     ".github/ISSUE_TEMPLATE/",
     ".github/pull_request_template.md",
+    ".github/dependabot.yml",
     ".github/workflows/publish-create-cwa.yml",
     ".github/workflows/publish-php-base.yml",
     ".github/workflows/create-cwa-smoke.yml",
