@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Fixed
+
+- `create-cwa`'s README lists the theme and components questions, their flags, and the theme and component count the usage stats send. [6110920](https://github.com/components-web-app/components-web-app/commit/61109209c07b5a42d3ba88cd57bd0240210ae861)
+
 ## [2.0.0-alpha.68](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.68) - 2026-12-15
 
 ### Upgrade notes
