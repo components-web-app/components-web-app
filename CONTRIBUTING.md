@@ -40,7 +40,7 @@ node packages/create-cwa/bin/cwa.js remove theme playground --reset-database
 ```
 
 - A theme brings the components it lists, and a component the ones it needs. Components share one layer,
-  `app/themes/components/`, below the theme's, so a theme can restyle one. `--sample` also loads a component's sample content.
+  `app/themes/components/`, below the theme's, so a theme can restyle one. A component adds code only; content comes with a theme.
 
 - `--reset-database` deletes everything in the local database, then loads the example pages (or the plain home page).
   Without it `add` leaves your home page alone, and `remove` leaves content the API can't read.

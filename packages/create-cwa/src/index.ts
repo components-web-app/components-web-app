@@ -379,9 +379,9 @@ async function askThemes(opts: CliOptions): Promise<{ theme: string | null; comp
   } else {
     const picked = checkCancel(
       await select({
-        message: withHint('Start with a theme?', 'its look, page templates and example pages'),
+        message: withHint('Start with a theme?', 'a look, with example pages and the components they use'),
         options: [
-          { value: 'none', label: 'None', hint: 'the plain site' },
+          { value: 'none', label: 'None', hint: 'just the starter page' },
           ...catalogue.themes.map((t) => ({ value: t.name, label: t.label, hint: t.description })),
         ],
         initialValue: 'none',
@@ -407,7 +407,7 @@ async function askThemes(opts: CliOptions): Promise<{ theme: string | null; comp
     components = choices.length
       ? (checkCancel(
           await multiselect({
-            message: withHint('Add components?', 'space to pick, enter when done'),
+            message: withHint('Add components?', 'their code only, for your own pages; space to pick, enter when done'),
             options: choices.map((c) => ({ value: c.name, label: c.label, hint: c.description })),
             initialValues: [],
             required: false,

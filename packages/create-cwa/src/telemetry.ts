@@ -13,7 +13,7 @@ export interface UsageOptions {
   start: boolean
   installDeps: boolean
   // Only these values: a private theme's name or a folder is never sent.
-  theme?: 'none' | 'essentials' | 'cheese-shop' | 'playground' | 'other'
+  theme?: 'none' | 'cheese-shop' | 'playground' | 'other'
   components?: '0' | '1' | '2-3' | '4+'
 }
 
@@ -62,7 +62,7 @@ export async function sendUsage(payload: UsagePayload): Promise<boolean> {
   }
 }
 
-const THEMES = ['essentials', 'cheese-shop', 'playground'] as const
+const THEMES = ['cheese-shop', 'playground'] as const
 
 /** The theme as the stats send it: none, a theme of the themes repository, or other. */
 export function themeBand(theme: string | null): NonNullable<UsageOptions['theme']> {

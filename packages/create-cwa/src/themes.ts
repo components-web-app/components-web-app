@@ -9,7 +9,7 @@ export interface CatalogueItem {
   name: string
   label: string
   description: string
-  // Themes: the themes it's layered on. Components: the components it needs.
+  // Components: the components it needs. Themes: other themes it's layered on, if any.
   needs: string[]
   // Themes only: the components it lists.
   components: string[]
@@ -39,7 +39,7 @@ function read(dir: string, file: string): CatalogueItem | undefined {
   }
 }
 
-/** Downloads the themes repository at a ref and lists its themes (essentials first) and components. */
+/** Downloads the themes repository at a ref and lists its themes and components. */
 export async function loadCatalogue(ref: string, dir: string): Promise<Catalogue> {
   await downloadTemplate(`github:${THEMES_REPO}#${ref}`, { dir, force: true })
   const folders = (path: string): string[] =>
@@ -47,7 +47,6 @@ export async function loadCatalogue(ref: string, dir: string): Promise<Catalogue
   const themes = folders(dir)
     .map((name) => read(join(dir, name), 'theme.json'))
     .filter((item): item is CatalogueItem => item !== undefined)
-    .sort((a, b) => (a.name === 'essentials' ? -1 : b.name === 'essentials' ? 1 : 0))
   const components = folders(join(dir, 'components'))
     .map((name) => read(join(dir, 'components', name), 'component.json'))
     .filter((item): item is CatalogueItem => item !== undefined)

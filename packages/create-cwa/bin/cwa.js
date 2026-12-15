@@ -30,7 +30,6 @@ const COMPOSER_JSON = 'api/composer.json'
 const FLEX_FILES = [COMPOSER_JSON, 'api/composer.lock', 'api/symfony.lock', 'api/.env', 'api/.env.dev', 'api/.env.test', 'api/.gitignore']
 // A theme's or component's PHP, and settings for the bundles it installs.
 const API_FILES = /^(?:(?:src|templates|config\/serializer|tests)\/|config\/(?:packages|routes)\/(?:(?:dev|prod|test)\/)?[^/]+\.yaml$)/
-const SCAFFOLD = 'api/src/DataFixtures/Theme/ThemeScaffold.php'
 const NAME = /^[a-z][a-z0-9-]*$/
 // In the template repository only. Peers such as vue come from app/node_modules, so there's never a second copy.
 const THEME_WORKSPACE = 'packages: []\nautoInstallPeers: false\nnodeLinker: hoisted\nlockfile: false\n'
@@ -45,7 +44,6 @@ Adding a theme or component adds the components it needs first. Run it in the pr
   --reset-database   delete everything in the local database, then load the fixtures:
                      the example pages after add, the starter home page after remove
   --no-pages         add theme: leave out the example pages
-  --sample           add component: also add its sample content
   --no-database      only change files
   --ref <ref>        add: the branch or tag of the repository (default main)
   --force            remove: also delete files you changed or added
@@ -437,7 +435,7 @@ function apiFile(item, base, file) {
 }
 
 /** The files an item copies, and where to. */
-function plan(item, { pages, sample }) {
+function plan(item, { pages }) {
   const { kind, name, dir } = item
   if (kind === 'extension') return filesIn(join(dir, 'install', 'api')).map(file => apiFile(item, join(dir, 'install', 'api'), file))
   if (kind === 'component') {
@@ -445,11 +443,6 @@ function plan(item, { pages, sample }) {
     return [
       ...filesIn(join(dir, 'app')).map(file => ({ path: file === 'nuxt.config.ts' ? own : `${COMPONENTS}/${file}`, from: join(dir, 'app', file) })),
       ...filesIn(join(dir, 'api')).map(file => apiFile(item, join(dir, 'api'), file)),
-      ...sample ? filesIn(join(dir, 'sample', 'api')).map((file) => {
-        // Its scaffold parts, and the form types only those use.
-        if (!/^src\/(?:DataFixtures|Form)\//.test(file)) throw new Error(`${label(kind, name)}: a sample can only add api/src/DataFixtures/ and api/src/Form/, not api/${file}`)
-        return apiFile(item, join(dir, 'sample', 'api'), file)
-      }) : [],
     ]
   }
   return [
@@ -467,7 +460,7 @@ async function add(kind, target, opts) {
   if (entryOf(lock, kind, item.name)) throw new Error(`This project already has ${label(kind, item.name)}.`)
   if (kind === 'theme' && lock.theme) throw new Error(`This project already has the ${lock.theme.name} theme. A project has one theme: remove it first with "cwa remove theme ${lock.theme.name}".`)
   if (kind === 'extension' && hidden) throw new Error('An extension changes files the template repository tracks. Make a project to use it in: node packages/create-cwa/bin/create-cwa.js my-site --template-dir .')
-  if (kind !== 'theme' && !opts.pages) throw new Error('--no-pages is for themes. A component adds no pages unless you pass --sample.')
+  if (kind !== 'theme' && !opts.pages) throw new Error('--no-pages is for themes: a component never adds content.')
   const layers = kind === 'theme' ? themeLayers(item) : []
   const components = kind === 'extension' ? [] : neededComponents(lock, kind === 'theme' ? layers : [item])
   // What this add brings, the item last: its components and layers come first.
@@ -475,13 +468,11 @@ async function add(kind, target, opts) {
   checkVersions(adding)
   checkExtensions(lock, adding)
   const pages = kind === 'theme' && opts.pages && existsSync(at('api/src/DataFixtures/AppScaffold.php'))
-  const sample = kind === 'component' && opts.sample
-  const files = adding.flatMap(each => plan(each, { pages, sample: sample && each === item }).map(file => ({ ...file, owner: each })))
+  const files = adding.flatMap(each => plan(each, { pages }).map(file => ({ ...file, owner: each })))
   const twice = files.map(({ path }) => path).filter((path, i, all) => all.indexOf(path) !== i)
   if (twice.length) throw new Error(`Two of the items being added have the same files:\n${list([...new Set(twice)])}`)
   const existing = files.map(({ path }) => path).filter(path => existsSync(at(path)))
   if (existing.length) throw new Error(`These files already exist, and cwa never replaces one:\n${list(existing)}`)
-  if (sample && !existsSync(at(SCAFFOLD)) && !files.some(({ path }) => path === SCAFFOLD)) throw new Error('A sample is loaded by the theme\'s scaffold, and this project has none. Add a theme first, such as "cwa add theme essentials".')
   if (opts.database) checkDatabase(opts['reset-database'])
   // Tables left by an earlier "cwa remove" differ now, and match again once the classes are back.
   const differed = opts.database && !opts['reset-database'] && !/Nothing to update/.test(symfony('Couldn\'t check the database.', 'doctrine:schema:update', '--dump-sql'))
@@ -520,7 +511,7 @@ async function add(kind, target, opts) {
     ...each.module ? { module: each.module } : {},
   })
   for (const component of components) lock.components[component.name] = { ...entry(component), needs: component.needs ?? [] }
-  if (kind === 'component') lock.components[item.name] = { ...entry(item), needs: item.needs ?? [], sample }
+  if (kind === 'component') lock.components[item.name] = { ...entry(item), needs: item.needs ?? [] }
   if (kind === 'extension') lock.extensions[item.name] = { ...entry(item), needs: item.needs ?? [], nuxtModules: item.nuxtModules ?? [] }
   if (kind === 'theme') {
     const all = layers.map(entry)
@@ -587,10 +578,16 @@ async function add(kind, target, opts) {
   }
 
   if (opts.database) {
-    if (pages || sample) {
-      loadFixtures()
-      if (pages) console.log(opts['reset-database'] ? 'Loaded the example pages.' : 'Loaded the example pages that were missing. Pages you already had, Home included, are unchanged.')
-      else console.log('Loaded the sample.')
+    if (pages) {
+      // The theme is in and migrated by now, so a failure here leaves it installed and says what to do.
+      try {
+        loadFixtures()
+        console.log(opts['reset-database'] ? 'Loaded the example pages.' : 'Loaded the example pages that were missing. Pages you already had, Home included, are unchanged.')
+      }
+      catch (error) {
+        console.error(`${item.name} was added, but its example pages couldn't be loaded:\n\n${error.message}\n\nFix that, then run "docker compose exec php bin/console doctrine:fixtures:load --append". Or take the theme out again: cwa remove theme ${item.name}`)
+        process.exitCode = 1
+      }
     }
     restartApp()
   }
@@ -609,15 +606,26 @@ function neededBy(lock, kind, name) {
   )).map(([otherKind, otherName]) => label(otherKind, otherName))
 }
 
-/** How many rows a component's entities have: 0 when it has no content, undefined when that can't be told. */
+/** How many rows use a component: content of its types, pages and layouts on its templates, and rows of its own classes. 0 when none, undefined when that can't be told. */
 function storedContent(entry) {
-  let total = 0
+  const names = (pattern, map) => [...new Set(Object.keys(entry.files).map(path => path.match(pattern)?.[1]).filter(Boolean).map(map))]
+  // The bundle's discriminator is the class's short name in lower case, for its own classes (Collection, Form) too.
+  const types = names(/\/cwa\/components\/([A-Za-z0-9]+)\/\1\.vue$/, name => name.toLowerCase())
+  const pages = names(/\/cwa\/pages\/([A-Za-z0-9]+)\.vue$/, name => `CwaPage${name}`)
+  const layouts = names(/\/cwa\/layouts\/([A-Za-z0-9-]+)\.vue$/, name => `CwaLayout${name.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')}`)
+  const quoted = values => values.length ? values.map(value => `'${value}'`).join(', ') : 'NULL'
+  const sql = `SELECT (SELECT COUNT(*) FROM _acb_abstract_component WHERE dtype IN (${quoted(types)})) + (SELECT COUNT(*) FROM _acb_page WHERE ui_component IN (${quoted(pages)})) + (SELECT COUNT(*) FROM _acb_layout WHERE ui_component IN (${quoted(layouts)})) AS used`
+  const used = php('bin/console', '--no-interaction', '--no-ansi', 'dbal:run-sql', sql)
+  const rows = used.stdout.match(/^\s*(\d+)\s*$/m)
+  if (!used.ok || !rows) return undefined
+  let total = Number(rows[1])
+  // Classes that aren't components, such as page data.
   for (const path of Object.keys(entry.files).filter(file => /^api\/src\/Entity\/[^/]+\.php$/.test(file))) {
     if (!existsSync(at(path))) continue
     const code = readFileSync(at(path), 'utf8')
     const namespace = code.match(/^namespace\s+([\w\\]+);/m)?.[1]
     const cls = code.match(/^(?:final\s+|abstract\s+|readonly\s+)*class\s+(\w+)/m)
-    if (!namespace || !cls || /abstract\s+class/.test(cls[0])) continue
+    if (!namespace || !cls || /abstract\s+class/.test(cls[0]) || types.includes(cls[1].toLowerCase())) continue
     const { ok, stdout } = php('bin/console', '--no-interaction', '--no-ansi', 'doctrine:query:dql', `SELECT COUNT(e) FROM ${namespace}\\${cls[1]} e`, '--hydrate=single_scalar')
     const count = stdout.match(/(?:int|string)\((\d+)\)(?: "(\d+)")?/)
     if (!ok || !count) return undefined
@@ -631,9 +639,6 @@ async function removeItem(kind, name, opts, lock = readLock()) {
   if (!entry) throw new Error(kind === 'theme' && lock.theme ? `This project has the ${lock.theme.name} theme, not ${name}.` : `This project has no ${kind} called ${name}.`)
   const needing = neededBy(lock, kind, name)
   if (needing.length) throw new Error(`${needing.join(' and ').replace(/^the/, 'The')} ${needing.length > 1 ? 'need' : 'needs'} ${name}. Remove ${needing.length > 1 ? 'them' : 'it'} first.`)
-  // A component's sample is a part of the theme's scaffold, so Symfony can't load it once that's gone.
-  const samples = kind === 'theme' && SCAFFOLD in entry.files ? Object.keys(lock.components).filter(other => lock.components[other].sample) : []
-  if (samples.length) throw new Error(`The sample content of ${samples.join(', ')} is part of the ${name} theme's example pages. Remove ${samples.length > 1 ? 'those components' : 'that component'} first: cwa remove component ${samples[0]}`)
   const paths = Object.keys(entry.files)
   const outside = [...paths, entry.migration ?? 'api/migrations/x'].filter(path => !/^(?:app\/themes|api)\//.test(path) || path.split('/').includes('..'))
   if (outside.length) throw new Error(`${LOCK} lists files ${label(kind, name)} can't have:\n${list(outside)}`)
@@ -748,7 +753,6 @@ async function main() {
     options: {
       'reset-database': { type: 'boolean', default: false },
       'pages': { type: 'boolean', default: true },
-      'sample': { type: 'boolean', default: false },
       'database': { type: 'boolean', default: true },
       'ref': { type: 'string', default: 'main' },
       'force': { type: 'boolean', default: false },
@@ -763,7 +767,6 @@ async function main() {
   }
   if (!existsSync(at('api/composer.json')) || !existsSync(at('app/nuxt.config.ts'))) throw new Error('Run this in the root of a CWA project (the folder with api/ and app/).')
   if (opts['reset-database'] && !opts.database) throw new Error('Use --reset-database or --no-database, not both.')
-  if (opts.sample && (command !== 'add' || kind !== 'component')) throw new Error('--sample is for "cwa add component".')
   await (command === 'add' ? add(kind, target, opts) : removeCommand(kind, target, opts))
 }
 
