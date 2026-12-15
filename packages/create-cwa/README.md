@@ -20,9 +20,11 @@ The CLI asks for:
 - **Pipeline**: GitHub Actions, GitLab CI or None to set one up later.
 - **Deploy to** (with a pipeline): a Kubernetes cluster, or one server with Docker, which the pipeline deploys over SSH (a preview). The project's README lists the variables to set.
 - **Home page**: a home page to edit, or an empty site (only the admin login).
+- **Start with a theme?** None (the starter page) by default, or a theme from the [themes repository](https://github.com/components-web-app/themes): a look, with example pages and the components they use.
+- **Add components?** None picked by default. Components add code only, for your own pages; a theme's own components are listed as included.
 - **Start the Docker stack?** Before anything is downloaded, it checks that Docker is running and that ports 80, 443, 3001, 5432 and 8025 are free, and names whatever holds a port. If you don't start the stack now, it offers to install `app/` dependencies on your machine for editor types (default No): the app container installs its own either way.
 
-If you start the stack, the CLI runs the project's `bin/up`: it waits until the stack is healthy, loads the fixtures (which create the admin, and the home page if you chose it), pre-compiles the first pages and prints the login. Run `bin/up` again any time; it's safe to repeat. The site is at `https://localhost`, the admin signs in at `https://localhost/login` (`admin` / `admin` in dev), and Mailpit shows the emails the API sends at `http://localhost:8025`. Without a POSIX shell (Windows without WSL), the CLI prints the steps instead.
+If you start the stack, the CLI runs the project's `bin/up`: it waits until the stack is healthy, loads the fixtures (which create the admin, and the home page if you chose it), pre-compiles the first pages and prints the login. Then it adds the theme and components you picked with `cwa`; without the stack it prints those commands. Run `bin/up` again any time; it's safe to repeat. The site is at `https://localhost`, the admin signs in at `https://localhost/login` (`admin` / `admin` in dev), and Mailpit shows the emails the API sends at `http://localhost:8025`. Without a POSIX shell (Windows without WSL), the CLI prints the steps instead.
 
 ## Options
 
@@ -34,6 +36,9 @@ Each of these answers its question, so it isn't asked:
 - `--pipeline <github|gitlab|none>`: the CI/CD pipeline.
 - `--deploy <kubernetes|server>`: where the pipeline deploys; needs a pipeline.
 - `--content <home|empty>`: the starting content. `--fixtures` and `--no-fixtures` are the same as `--content home` and `--content empty`.
+- `--theme <name|none>`: the theme to add once the stack is up.
+- `--components <a,b>`: components to add besides the theme's own, comma separated, and the ones they need.
+- `--themes-ref <ref>`: the themes repository's branch or tag to read themes and components from (default `main`).
 - `--start` / `--no-start`: run `bin/up` once the project is created, or not. With `--start`, a check that fails (Docker not running, a port taken) stops the CLI before anything is created.
 - `--install-deps` / `--no-install-deps`: `pnpm install` in `app/` on this machine; only when the stack isn't started.
 
@@ -48,7 +53,7 @@ npx create-cwa my-app --ci --pipeline none --no-start
 
 ## Privacy
 
-`create-cwa` downloads the template and its manifest from GitHub. At the end of the questions it asks, default No, whether to send anonymous usage stats: one request with your choices (pipeline, deploy target, starting content, template source, start and install), the CLI and Node major versions, OS and architecture, Docker's memory band, whether it worked and how long it took. No names, paths, hostnames or IDs, and nothing is stored on your machine. It never asks with `--yes`, `--ci`, `CI` set or without a terminal, and `--no-telemetry` or `DO_NOT_TRACK=1` skips it.
+`create-cwa` downloads the template and its manifest from GitHub. At the end of the questions it asks, default No, whether to send anonymous usage stats: one request with your choices (pipeline, deploy target, starting content, template source, start and install, the theme's name if it's one of the themes repository's, and how many components you added, in bands), the CLI and Node major versions, OS and architecture, Docker's memory band, whether it worked and how long it took. No names, paths, hostnames or IDs, and nothing is stored on your machine. It never asks with `--yes`, `--ci`, `CI` set or without a terminal, and `--no-telemetry` or `DO_NOT_TRACK=1` skips it.
 
 ## Licence
 
