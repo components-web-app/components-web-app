@@ -559,6 +559,8 @@ async function add(kind, target, opts) {
         const created = readdirSync(at('api/migrations')).find(file => !migrations.includes(file))
         if (!created) throw new Error('The new migration isn\'t in api/migrations.')
         owner.migration = `api/migrations/${created}`
+        // The components this add brought have their tables in it too.
+        for (const component of components) lock.components[component.name].migration = owner.migration
         if (process.getuid) php('chown', `${process.getuid()}:${process.getgid()}`, owner.migration.replace('api/', ''))
         write(owner.migration, withoutDown(readFileSync(at(owner.migration), 'utf8')))
         save()
@@ -578,14 +580,16 @@ async function add(kind, target, opts) {
   }
 
   if (opts.database) {
-    if (pages) {
+    // An emptied database gets the fixtures back: the theme's example pages, else the starter home page.
+    if (pages || opts['reset-database']) {
       // The theme is in and migrated by now, so a failure here leaves it installed and says what to do.
       try {
         loadFixtures()
-        console.log(opts['reset-database'] ? 'Loaded the example pages.' : 'Loaded the example pages that were missing. Pages you already had, Home included, are unchanged.')
+        if (!pages) console.log('Loaded the starter home page.')
+        else console.log(opts['reset-database'] ? 'Loaded the example pages.' : 'Loaded the example pages that were missing. Pages you already had, Home included, are unchanged.')
       }
       catch (error) {
-        console.error(`${item.name} was added, but its example pages couldn't be loaded:\n\n${error.message}\n\nFix that, then run "docker compose exec php bin/console doctrine:fixtures:load --append". Or take the theme out again: cwa remove theme ${item.name}`)
+        console.error(`${item.name} was added, but the ${pages ? 'example pages' : 'fixtures'} couldn't be loaded:\n\n${error.message}\n\nFix that, then run "docker compose exec php bin/console doctrine:fixtures:load --append". Or take the theme out again: cwa remove theme ${item.name}`)
         process.exitCode = 1
       }
     }
@@ -610,7 +614,8 @@ function neededBy(lock, kind, name) {
 function storedContent(entry) {
   const names = (pattern, map) => [...new Set(Object.keys(entry.files).map(path => path.match(pattern)?.[1]).filter(Boolean).map(map))]
   // The bundle's discriminator is the class's short name in lower case, for its own classes (Collection, Form) too.
-  const types = names(/\/cwa\/components\/([A-Za-z0-9]+)\/\1\.vue$/, name => name.toLowerCase())
+  // Any file in a type's folder: the form component ships only parts and variants of the module's Form.
+  const types = names(/\/cwa\/components\/([A-Za-z0-9]+)\//, name => name.toLowerCase())
   const pages = names(/\/cwa\/pages\/([A-Za-z0-9]+)\.vue$/, name => `CwaPage${name}`)
   const layouts = names(/\/cwa\/layouts\/([A-Za-z0-9-]+)\.vue$/, name => `CwaLayout${name.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join('')}`)
   const quoted = values => values.length ? values.map(value => `'${value}'`).join(', ') : 'NULL'
@@ -626,7 +631,9 @@ function storedContent(entry) {
     const namespace = code.match(/^namespace\s+([\w\\]+);/m)?.[1]
     const cls = code.match(/^(?:final\s+|abstract\s+|readonly\s+)*class\s+(\w+)/m)
     if (!namespace || !cls || /abstract\s+class/.test(cls[0]) || types.includes(cls[1].toLowerCase())) continue
-    const { ok, stdout } = php('bin/console', '--no-interaction', '--no-ansi', 'doctrine:query:dql', `SELECT COUNT(e) FROM ${namespace}\\${cls[1]} e`, '--hydrate=single_scalar')
+    const { ok, out, stdout } = php('bin/console', '--no-interaction', '--no-ansi', 'doctrine:query:dql', `SELECT COUNT(e) FROM ${namespace}\\${cls[1]} e`, '--hydrate=single_scalar')
+    // No table, so no rows: an emptied database whose migration has gone.
+    if (!ok && /SQLSTATE\[42P01\]/.test(out)) continue
     const count = stdout.match(/(?:int|string)\((\d+)\)(?: "(\d+)")?/)
     if (!ok || !count) return undefined
     total += Number(count[2] ?? count[1])
@@ -672,12 +679,14 @@ async function removeItem(kind, name, opts, lock = readLock()) {
     }
     // Before the bundles go, as Symfony can't load settings or classes for one that's missing.
     for (const path of [...paths, ...added]) remove(path)
+    // Symfony's cache still names the files that went (serializer mappings, classes) until it's rebuilt.
+    if (paths.some(path => path.startsWith('api/'))) php('sh', '-c', 'rm -rf "var/cache/${APP_ENV:-dev}"')
     if (composerGone.length) {
       console.log('Removing the Composer packages it added...')
       composer('The Composer packages couldn\'t be removed. Your own code may use them.', before, 'remove', ...composerGone)
     }
     // A project may have deployed the migration, so it stays there.
-    if (hidden && entry.migration) remove(entry.migration)
+    if (hidden && entry.migration && !others.some(other => other.migration === entry.migration)) remove(entry.migration)
     if (kind === 'theme') delete lock.theme
     else delete lock[`${kind}s`][name]
     saveLock(lock, hidden)
@@ -710,7 +719,8 @@ async function removeCommand(kind, name, opts) {
       console.log('The database is back to the starter home page.')
     }
     // The components the theme added: those with content stay; the rest are yours to keep or remove.
-    for (const component of theme.addedComponents ?? []) {
+    // Those that need others first, so a component they needed can go too.
+    for (const component of [...theme.addedComponents ?? []].reverse()) {
       const now = readLock()
       const entry = now.components[component]
       if (!entry) continue
