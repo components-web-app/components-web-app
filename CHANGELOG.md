@@ -6,6 +6,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.68](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.68) - 2026-12-15
+
 ### Upgrade notes
 
 - `cwa` names what it adds or removes: `cwa add theme <name>`, `cwa add component <name>`, `cwa add extension <name>`, and the same for `cwa remove`. A project has one theme, and any number of components and extensions. Its lock is one `cwa.lock.json`: a project's `cwa.<name>.lock.json` files and older `cwa.lock.json` fold into it the next time `cwa` runs, so commit the result. The themes repository's `base` theme is going: a site that has it keeps working (its files are copied in), and moves with `cwa remove theme base`, then `cwa add theme <name>` or `cwa add component <name>`. [822a70b](https://github.com/components-web-app/components-web-app/commit/822a70b7a5e2bfdbd6fef9ac18923c4b6e250cac)
@@ -25,6 +27,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 ### Fixed
 
 - `cwa add` and `cwa remove` run `pnpm install --frozen-lockfile` in the app container before restarting it, so a theme removed and then added again gets its npm packages back (pages answered 500 with "Can't resolve '@tailwindcss/typography'"). With `--no-database` they print the command. [7c357ee](https://github.com/components-web-app/components-web-app/commit/7c357ee8756f75f11552fa0f2da0e56a7276e3fc)
+
+### Security
+
+- No new advisories: `pnpm audit` and `composer audit` are clean. Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`), and the two misranged Packagist advisories in `api/composer.json` (api-platform/core#8980).
 
 ## [2.0.0-alpha.67](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.67) - 2026-12-14
 

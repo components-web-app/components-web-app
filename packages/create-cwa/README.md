@@ -56,17 +56,19 @@ MIT
 
 ## Themes
 
-A new project is plain. `cwa`, installed with `create-cwa`, adds a theme with its components and example pages, and removes it again. Run it in the project's root with the stack running. It downloads the theme from the [themes repository](https://github.com/components-web-app/themes); a folder path (`../themes/playground`) uses your own copy:
+A new project is plain. `cwa`, installed with `create-cwa`, adds and removes a theme, components and extensions. A project has one theme, and any number of components and extensions. Run it in the project's root with the stack running. It downloads themes and components from the [themes repository](https://github.com/components-web-app/themes); a folder path (`../themes/playground`) uses your own copy:
 
 ```sh
-npx -p create-cwa cwa add playground
-npx -p create-cwa cwa remove playground
+npx -p create-cwa cwa add theme playground
+npx -p create-cwa cwa add component price
+npx -p create-cwa cwa remove theme playground
 ```
 
-- `add` copies the theme to `app/themes/` and its PHP classes to `api/`, then creates and runs a migration for them. It never replaces a file. The npm packages the theme needs and you don't have go in `app/package.json` and `app/pnpm-lock.yaml`. Commit it all with `cwa.lock.json`.
-- An extension (from the [extensions repository](https://github.com/components-web-app/extensions)) is added the same way, beside the theme: `cwa add ecommerce`. It installs the extension's Composer and npm packages, writes its settings to `api/config/`, adds its Nuxt module to `app/extensions.json` and creates the migration. Commit it all with `cwa.<name>.lock.json`. Updates come with `composer update` and `pnpm up`, like the bundle and module. An extension or theme that needs another extension asks you to add that first, and `cwa remove` refuses to remove one that something else needs.
+- `add theme` copies the theme to `app/themes/` and its PHP classes to `api/`, with the components it lists, then creates and runs a migration for them. It never replaces a file. The npm packages it needs and you don't have go in `app/package.json` and `app/pnpm-lock.yaml`. Commit it all with `cwa.lock.json`, which records where each item came from and the exact commit.
+- `add component` adds one component's code (never content: that comes with a theme), and the components it needs first. Components share `app/themes/components/`, below the theme, so a theme can restyle one.
+- An extension (from the [extensions repository](https://github.com/components-web-app/extensions)) is added the same way: `cwa add extension ecommerce`. It installs the extension's Composer and npm packages, writes its settings to `api/config/`, adds its Nuxt module to `app/extensions.json` and creates the migration. Updates come with `composer update` and `pnpm up`, like the bundle and module. An extension or theme that needs another extension asks you to add that first, and `cwa remove` refuses to remove one that something else needs.
 - A theme can also install an extension: its Composer packages go in `api/composer.json`, Symfony Flex switches their bundles on, and the theme's own settings go in new files in `api/config/packages/` and `api/config/routes/`. A package from a private source needs its repository in your `composer.json` first.
 - If a step fails before the migration has run, the project's files and packages are put back as they were. A database you asked to empty stays empty.
 - The example pages only fill in what's missing, so your home page stays. `--reset-database` empties the local database first, for a project with nothing in it yet.
-- `remove` deletes what `add` put in, and stops if you changed or added theme files unless you pass `--force`. Packages that were already in `app/package.json` or `api/composer.json` stay. It never drops a table, so adding the theme again brings its content back. It keeps the migration, because you may have deployed it.
+- `remove` deletes what `add` put in, and stops if you changed or added theme files unless you pass `--force`. `remove theme` then keeps the components it added that still have content, and asks about the rest. A component another one needs can't be removed first. Packages that were already in `app/package.json` or `api/composer.json` stay. It never drops a table, so adding the theme again brings its content back. It keeps the migration, because you may have deployed it.
 - Delete the theme's content in the admin before removing a theme from a site you want to keep: the API fails on content whose class is gone.
