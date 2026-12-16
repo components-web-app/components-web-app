@@ -9,6 +9,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 ### Changed
 
 - `create-cwa`'s opt-in usage stats go to `https://usage.cwa.rocks/api/usage`, which keeps only daily counts. [862235c](https://github.com/components-web-app/components-web-app/commit/862235c2cb50d78976e5011bfb3d5f5f07d73642)
+- The API's CORS headers expose `Date` and `Age`, so the module can time a scheduled go-live by the server's clock when the API is on another origin. [11d803a](https://github.com/components-web-app/components-web-app/commit/11d803a80ce5265f28bcdf2adf1cba5bd95be806)
 
 ### Fixed
 
