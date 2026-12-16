@@ -8,7 +8,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
-- `create-cwa`'s opt-in usage stats go to `https://deployments.cwa.rocks/api/usage`, which keeps only daily counts. [1a297b1](https://github.com/components-web-app/components-web-app/commit/1a297b11aafa2a1abe76657057e0437305fbfb35)
+- `create-cwa`'s opt-in usage stats go to `https://usage.cwa.rocks/api/usage`, which keeps only daily counts. [862235c](https://github.com/components-web-app/components-web-app/commit/862235c2cb50d78976e5011bfb3d5f5f07d73642)
 
 ### Fixed
 
