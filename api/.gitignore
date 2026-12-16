@@ -1,6 +1,8 @@
 /build/
 /config/database/*.pem
 /docker/db/data
+# Symfony 8.2 regenerates it beside reference.php on every container build.
+/config/schema.json
 
 ###> symfony/framework-bundle ###
 /.env.local
