@@ -1,7 +1,7 @@
 // Opt-in anonymous usage stats: one POST per run, fixed choices only, nothing stored on the machine.
 // The payload is documented on cwa.rocks ("Usage statistics"): change both together.
 
-export const USAGE_URL = 'https://cwa.rocks/api/usage'
+export const USAGE_URL = 'https://deployments.cwa.rocks/api/usage'
 
 export type FailedStep = 'download' | 'configure' | 'install-deps' | 'start'
 
