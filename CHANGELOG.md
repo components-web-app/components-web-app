@@ -14,6 +14,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - `create-cwa`'s README lists the theme and components questions, their flags, and the theme and component count the usage stats send. [6110920](https://github.com/components-web-app/components-web-app/commit/61109209c07b5a42d3ba88cd57bd0240210ae861)
 
+### Security
+
+- Symfony 8.2.2, from Symfony's 2026-12-16 security release (the API's Symfony packages move from 8.1 to 8.2). Symfony 8.2 writes `api/config/schema.json` beside `reference.php`; it's git-ignored. [925656d](https://github.com/components-web-app/components-web-app/commit/925656d3532c05f4f08d343167cc1de874bd85d8)
+
 ## [2.0.0-alpha.68](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.68) - 2026-12-15
 
 ### Upgrade notes
