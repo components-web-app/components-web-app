@@ -6,9 +6,9 @@ nelmio_cors:
         allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
         # X-CWA-Client-Id: co-editing writes (cwa-nuxt-module#429, #219); X-CWA-Background: requests that aren't idle-sign-out activity.
         allow_headers: ['Content-Type', 'Authorization', 'Preload', 'Fields', 'Path', 'X-CWA-Client-Id', 'If-Match', 'X-CWA-Background']
-        # Retry-After (#100), ETag (#219, read back as If-Match), Content-Disposition (the data export's file name):
-        # only matter when the API is on another origin.
-        expose_headers: ['Link', 'Retry-After', 'ETag', 'Content-Disposition']
+        # Retry-After (#100), ETag (#219, read back as If-Match), Content-Disposition (the data export's file name), Date and Age
+        # (the module times scheduled go-live by the server clock): only matter when the API is on another origin.
+        expose_headers: ['Link', 'Retry-After', 'ETag', 'Content-Disposition', 'Date', 'Age']
         max_age: 3600
     paths:
         '^/': null
