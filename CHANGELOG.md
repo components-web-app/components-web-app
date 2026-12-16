@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Changed
+
+- `create-cwa`'s opt-in usage stats go to `https://deployments.cwa.rocks/api/usage`, which keeps only daily counts. [1a297b1](https://github.com/components-web-app/components-web-app/commit/1a297b11aafa2a1abe76657057e0437305fbfb35)
+
 ### Fixed
 
 - `create-cwa`'s README lists the theme and components questions, their flags, and the theme and component count the usage stats send. [6110920](https://github.com/components-web-app/components-web-app/commit/61109209c07b5a42d3ba88cd57bd0240210ae861)
