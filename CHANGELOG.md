@@ -6,6 +6,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.69](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.69) - 2026-12-17
+
 ### Upgrade notes
 
 - **api-components-bundle 2.0.0-alpha.70 renames the bundle to `Cwa\ApiBundle`** (api-components-bundle#793, #794), with no aliases. In a site's own code and config: `bundles.php` → `Cwa\ApiBundle\CwaApiBundle::class`; `config/packages/silverback_api_components.yaml` → `cwa_api.yaml` with root `cwa_api:` (`handler_id: cwa_api.refresh_token.storage.doctrine`); `config/routes/silverback_api_components.yaml` → `cwa_api.yaml` (key `cwa_api`, resource `@CwaApiBundle/Resources/config/routing/all.php`), and `@CwaApiBundle/…` in `routes/mcp.yaml`; `security.yaml` `user_checker: cwa_api.security.user_checker` and `custom_authenticators: [cwa_api.mcp.sign_in.authenticator]`; `liip_imagine.yaml` `data_loader: cwa_api.liip_imagine.binary.loader`; `services.php` `cwa_api.filesystem.<alias>`; every `use Silverback\ApiComponentsBundle\…` → `Cwa\ApiBundle\…` (entities, fixtures, forms, tests), and `silverback_*` extraProperties → `cwa_api_*`. Commands are `cwa:api:*`. Tables, route names, API paths, serialization groups and cache tags are unchanged. [f790113](https://github.com/components-web-app/components-web-app/commit/f7901138ac75b100b14a82546f1af27171a794ed)
@@ -26,6 +28,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Security
 
+- `api/composer.json` no longer ignores PKSA-jms4-fggn-5mmn and PKSA-dsd6-6541-26zs: Packagist corrected their ranges (api-platform/core#8980), so `composer audit` is clean without them. [a2301ad](https://github.com/components-web-app/components-web-app/commit/a2301adb92670c30c1cca4d97ab743e2baed4577)
+- Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`). `pnpm audit`, `composer audit` and the e2e and create-cwa audits are otherwise clean.
 - Guzzle 8.8.1 (and psr7 3.7.0), for PKSA-m2sm-vwsc-j9wy (a proxy request header used as the HTTP proxy on CLI application servers). [b00646d](https://github.com/components-web-app/components-web-app/commit/b00646db4fe693ecb6d9235d80104b0dc7e5eb9d)
 - Symfony 8.2.2, from Symfony's 2026-12-16 security release (the API's Symfony packages move from 8.1 to 8.2). Symfony 8.2 writes `api/config/schema.json` beside `reference.php`; it's git-ignored. [925656d](https://github.com/components-web-app/components-web-app/commit/925656d3532c05f4f08d343167cc1de874bd85d8)
 

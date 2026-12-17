@@ -111,7 +111,8 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 
 | Template | api-components-bundle | `@cwa/nuxt` |
 |---|---|---|
-| 2.0.0-alpha.68 (latest) | 2.0.0-alpha.68 | 2.0.0-alpha.56 |
+| 2.0.0-alpha.69 (latest) | 2.0.0-alpha.70 | 2.0.0-alpha.58 |
+| 2.0.0-alpha.68 | 2.0.0-alpha.68 | 2.0.0-alpha.56 |
 | 2.0.0-alpha.67 | 2.0.0-alpha.66 | 2.0.0-alpha.55 |
 | 2.0.0-alpha.66 | 2.0.0-alpha.59 | 2.0.0-alpha.49 |
 | 2.0.0-alpha.65 | 2.0.0-alpha.54 | 2.0.0-alpha.48 |
