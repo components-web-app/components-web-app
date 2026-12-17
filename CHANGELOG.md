@@ -6,8 +6,17 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- **api-components-bundle 2.0.0-alpha.70 renames the bundle to `Cwa\ApiBundle`** (api-components-bundle#793, #794), with no aliases. In a site's own code and config: `bundles.php` → `Cwa\ApiBundle\CwaApiBundle::class`; `config/packages/silverback_api_components.yaml` → `cwa_api.yaml` with root `cwa_api:` (`handler_id: cwa_api.refresh_token.storage.doctrine`); `config/routes/silverback_api_components.yaml` → `cwa_api.yaml` (key `cwa_api`, resource `@CwaApiBundle/Resources/config/routing/all.php`), and `@CwaApiBundle/…` in `routes/mcp.yaml`; `security.yaml` `user_checker: cwa_api.security.user_checker` and `custom_authenticators: [cwa_api.mcp.sign_in.authenticator]`; `liip_imagine.yaml` `data_loader: cwa_api.liip_imagine.binary.loader`; `services.php` `cwa_api.filesystem.<alias>`; every `use Silverback\ApiComponentsBundle\…` → `Cwa\ApiBundle\…` (entities, fixtures, forms, tests), and `silverback_*` extraProperties → `cwa_api_*`. Commands are `cwa:api:*`. Tables, route names, API paths, serialization groups and cache tags are unchanged. [f790113](https://github.com/components-web-app/components-web-app/commit/f7901138ac75b100b14a82546f1af27171a794ed)
+- **Take `bin/devops/k8s.sh`, `bin/server/`, `e2e/` and the chart's templates with the bundle, never apart:** they call the `cwa:api:*` commands. `k8s.sh`'s `maintenance` and `delete review` fall back to the old names in a pod still on an older bundle. [f790113](https://github.com/components-web-app/components-web-app/commit/f7901138ac75b100b14a82546f1af27171a794ed)
+- **New migration `api/migrations/Version20261216220037.php`** rewrites the change history's stored class names; copy it with the bundle update. **Before deploying, drain any Messenger transport holding bundle messages** (the template has none): queued messages name the old classes. [f790113](https://github.com/components-web-app/components-web-app/commit/f7901138ac75b100b14a82546f1af27171a794ed)
+- **api-components-bundle 2.0.0-alpha.69:** the orphan scan is `cwa:api:check-content-health` (`scan-orphaned`, `clean-orphaned` and `scan-orphaned-files` are gone) and emails `health_check.content.notify.recipients` (was `orphaned_resources.notify.recipients`); `purge-http-cache` needs `--all` for a full flush; `warm_after_flush` is `warm_after_purge`; the audit log forwarder is `…\Helper\AuditLog\Forwarding\AuditLogForwarder`. The helm CronJobs, `k8s.sh`, `bin/server/` and `e2e/run.sh` change with it. [2159897](https://github.com/components-web-app/components-web-app/commit/21598974ad603595c948e114407ff6b42df32c33)
+- **`@cwa/nuxt` 2.0.0-alpha.58 needs bundle 2.0.0-alpha.69 or later** ("Purge all cached data" sends `{"all": true}`; the orphan reports read `/_/content_health` and `/_/uploadable_health`). Skip module alpha.57: it moved `#cwa/composables/cwa-resource`, `cwa-collection-pagination` and `cwa-query-bound-model`, which alpha.58 restores. A site using `useCwaResourceUpload` passes `{ field, label }` as an options object, and one using `<CwaAuthLoginPage>` switches to `<CwaSignIn />`. [5f94d90](https://github.com/components-web-app/components-web-app/commit/5f94d906a170fbf720d1fc9c448b7d5f9db09082)
+
 ### Changed
 
+- api-components-bundle 2.0.0-alpha.69 and 2.0.0-alpha.70, and `@cwa/nuxt` 2.0.0-alpha.58. [2159897](https://github.com/components-web-app/components-web-app/commit/21598974ad603595c948e114407ff6b42df32c33) [f790113](https://github.com/components-web-app/components-web-app/commit/f7901138ac75b100b14a82546f1af27171a794ed) [5f94d90](https://github.com/components-web-app/components-web-app/commit/5f94d906a170fbf720d1fc9c448b7d5f9db09082)
 - `create-cwa`'s opt-in usage stats go to `https://usage.cwa.rocks/api/usage`, which keeps only daily counts. [862235c](https://github.com/components-web-app/components-web-app/commit/862235c2cb50d78976e5011bfb3d5f5f07d73642)
 - The API's CORS headers expose `Date` and `Age`, so the module can time a scheduled go-live by the server's clock when the API is on another origin. [11d803a](https://github.com/components-web-app/components-web-app/commit/11d803a80ce5265f28bcdf2adf1cba5bd95be806)
 
@@ -17,6 +26,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Security
 
+- Guzzle 8.8.1 (and psr7 3.7.0), for PKSA-m2sm-vwsc-j9wy (a proxy request header used as the HTTP proxy on CLI application servers). [b00646d](https://github.com/components-web-app/components-web-app/commit/b00646db4fe693ecb6d9235d80104b0dc7e5eb9d)
 - Symfony 8.2.2, from Symfony's 2026-12-16 security release (the API's Symfony packages move from 8.1 to 8.2). Symfony 8.2 writes `api/config/schema.json` beside `reference.php`; it's git-ignored. [925656d](https://github.com/components-web-app/components-web-app/commit/925656d3532c05f4f08d343167cc1de874bd85d8)
 
 ## [2.0.0-alpha.68](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.68) - 2026-12-15
