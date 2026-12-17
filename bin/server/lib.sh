@@ -62,7 +62,7 @@ generate_image_variants() {
   echo "Generated $total image variants in $runs run(s)."
   if [ "$total" -gt 0 ]; then
     echo "➡️ Purging the HTTP cache, so cached API responses list the new variants..."
-    c exec -T php bin/console silverback:api-components:purge-http-cache
+    c exec -T php bin/console silverback:api-components:purge-http-cache --all
     warm_api
   fi
   case "$status" in

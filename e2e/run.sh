@@ -71,7 +71,7 @@ compose up -d --no-build --wait --wait-timeout 300 database gcs mailpit php app
 
 compose exec -T php curl -fs -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"name":"cwa-e2e"}' http://gcs:8000/storage/v1/b
 compose exec -T -e SKIP_MERCURE_PUBLISH=true php bin/console doctrine:fixtures:load --no-interaction
-compose exec -T php bin/console silverback:api-components:purge-http-cache --quiet
+compose exec -T php bin/console silverback:api-components:purge-http-cache --all --quiet
 
 echo "Waiting for the site..."
 tries=0
@@ -103,7 +103,7 @@ else
   echo "  skipped: media checks (no Image component in this project)"
 fi
 # The browser tests start cold, as they did before the checks.
-compose exec -T php bin/console silverback:api-components:purge-http-cache --quiet
+compose exec -T php bin/console silverback:api-components:purge-http-cache --all --quiet
 
 rm -rf playwright-report test-results
 compose --profile tests build --quiet tests

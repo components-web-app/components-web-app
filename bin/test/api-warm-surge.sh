@@ -101,7 +101,7 @@ run "CWA_CI_API_SCALED_PRODUCTION=true CWA_CI_API_WARM_SURGE=2"
 expect surge '"minReplicas":4,"maxReplicas":4'
 expect surge '"minReplicas":2,"maxReplicas":3'
 expect surge 'purge-http-cache'
-expect surge 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-http-cache'
+expect surge 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-http-cache --all'
 refuse surge 'exec -n ns deployment.apps/rel-cwa '
 # The warm runs in console Jobs through the service, never in an API pod (#229).
 expect surge '"--base-url=http://rel-cwa","--concurrency=8","--requests-per-connection=1"'

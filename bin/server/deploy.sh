@@ -81,7 +81,7 @@ case "$CADDY_CACHE_CDN_CONFIG" in
     echo "➡️ Purging everything at Cloudflare..."
     c exec -T php bin/console app:edge-cache:purge-everything || {
       echo "➡️ The edge-only purge failed: flushing the HTTP cache instead, which also purges everything at Cloudflare..."
-      c exec -T php bin/console silverback:api-components:purge-http-cache
+      c exec -T php bin/console silverback:api-components:purge-http-cache --all
     }
     ;;
 esac

@@ -48,7 +48,7 @@ fi
 # The restored database may be at an older migration than this checkout, and php migrates as it starts: restart it.
 c restart php
 c up -d --wait --no-build php
-c exec -T php bin/console silverback:api-components:purge-http-cache
+c exec -T php bin/console silverback:api-components:purge-http-cache --all
 echo "➡️ Maintenance off..."
 c exec -T php bin/console silverback:api-components:maintenance off
 echo "✅ Restored backup $stamp."

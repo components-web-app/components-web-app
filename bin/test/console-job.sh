@@ -106,7 +106,7 @@ exited load 0
 expect load '"value":["bin/console","doctrine:fixtures:load","--append","--no-interaction"]'
 expect load '{"name":"SKIP_MERCURE_PUBLISH","value":"true"}'
 refuse load 'doctrine:fixtures:load --append'
-expect load 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-http-cache'
+expect load 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-http-cache --all'
 expect load 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:warm-http-cache --base-url=http://localhost'
 order load 'rollout status' 'create job'
 order load 'create -n ns -f ' 'purge-http-cache'
@@ -133,7 +133,7 @@ said load-failed-github '::error title=Fixtures not loaded::'
 # Scaled mode: the warm goes through the Service from two Jobs (gzip, then br), never an exec in an API pod.
 run rel 'load_fixtures' "CWA_CI_API_SCALED_PRODUCTION=true"
 exited scaled 0
-expect scaled 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-http-cache'
+expect scaled 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-http-cache --all'
 expect scaled '"silverback:api-components:warm-http-cache","--base-url=http://rel-cwa","--concurrency=4","--requests-per-connection=1","--max-time=60","--no-interaction"]'
 expect scaled '"--requests-per-connection=1","--accept-encoding=br","--max-time=60"'
 refuse scaled 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:warm-http-cache'

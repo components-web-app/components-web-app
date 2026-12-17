@@ -1687,12 +1687,12 @@ flush_http_cache() {
       echo "!!!! SCALED MODE: REDIS WAS NOT FLUSHED: the shared cache may still hold the previous build's responses !!!!"
       echo "Redis pod: '${redis_pod}'; reply: '${reply}'. Flush it by hand: kubectl exec -n $KUBE_NAMESPACE <redis pod> -- sh -c 'redis-cli -a \"\$REDIS_PASSWORD\" --no-auth-warning FLUSHDB ASYNC'"
       [ "${GITHUB_ACTIONS:-}" = "true" ] && echo "::error title=Redis not flushed::the scaled-mode cache flush failed; see the step log"
-      kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console silverback:api-components:purge-http-cache
+      kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console silverback:api-components:purge-http-cache --all
       return 1
     fi
     echo "Scaled mode: Redis flushed."
   fi
-  kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console silverback:api-components:purge-http-cache
+  kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console silverback:api-components:purge-http-cache --all
 }
 
 # Waits (up to 120s) until no API pod is terminating. Right after a rollout the service still sends some connections to

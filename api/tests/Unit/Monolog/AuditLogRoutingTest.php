@@ -9,7 +9,7 @@ use Monolog\Formatter\RedactingFormatter;
 use Monolog\Level;
 use Monolog\LogRecord;
 use PHPUnit\Framework\TestCase;
-use Silverback\ApiComponentsBundle\AuditLog\Forwarding\AuditLogForwarder;
+use Silverback\ApiComponentsBundle\Helper\AuditLog\Forwarding\AuditLogForwarder;
 use Symfony\Component\Yaml\Yaml;
 
 /**

@@ -2198,6 +2198,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     realtime?: bool|array{ // The admin real-time channel, POST /_/realtime. Disabled, the endpoint is a 404 and no subscriber cookie grants its topic. Fixed when the container is compiled: `enabled` must be a literal boolean, never an environment variable.
  *         enabled?: bool|Param, // Resolved at compile time // Default: true
+ *         hub?: scalar|Param|null, // The mercure-bundle hub the channel publishes through. Unset, the bundle adds a `cwa_realtime` hub copying `mercure.hub_name`, else the default hub, whose HTTP client gives up after 1 second with no retries. Fixed when the container is compiled. // Default: null
  *         ...<string, mixed>
  *     },
  *     mcp?: bool|array{ // Experimental. MCP tools that let an admin's assistant read the site and prepare content as drafts, with that admin's permissions. Needs symfony/mcp-bundle, mcp/sdk, symfony/html-sanitizer, symfony/object-mapper and a PSR-17 implementation. Fixed when the container is compiled: `enabled` must be a literal boolean, never an environment variable.
@@ -2392,11 +2393,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             },
  *         },
  *     },
- *     http_cache?: array{ // Cache-safety headers for responses that vary by the authenticated session, and the resource classes whose writes invalidate the front end's rendered HTML.
- *         personalised_resource_classes?: list<scalar|Param|null>,
+ *     http_cache?: array{ // Cache lifetimes for anonymous responses, and the resource classes whose writes invalidate the front end's rendered HTML. A response to a signed-in caller is always `private, no-store`, unless its operation sets the extra property `cwa_authenticated_shared_cache` to true.
  *         scheduled_expiry_resource_classes?: list<scalar|Param|null>,
  *         purge_rendered_html_classes?: list<scalar|Param|null>,
- *         warm_after_flush?: bool|array{ // After a successful flush of the whole HTTP cache (the purge endpoint with no body, `purge-http-cache` with no options, a fixture load), dispatch a bounded warm of the public routes, shortest first, once with `Accept-Encoding: gzip` and once with `br`, as `Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage` messages on `messenger.default_bus`. Route that message to an async transport: without one the warm runs inside the request or command that flushed.
+ *         warm_after_purge?: bool|array{ // After a successful purge of the whole HTTP cache (`POST /_/http_cache/purge` with `{"all": true}`, `purge-http-cache --all`, a fixture load), and never after a purge of given paths or tags, dispatch a bounded warm of the public routes, shortest first, once with `Accept-Encoding: gzip` and once with `br`, as `Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage` messages on `messenger.default_bus`. Route that message to an async transport: without one the warm runs inside the request or command that purged.
  *             enabled?: bool|Param, // Resolved at compile time // Default: false
  *             base_url?: scalar|Param|null, // The URL of the HTTP cache in front of the API, as `warm-http-cache --base-url`. // Default: "http://localhost"
  *             max_time?: float|Param, // Seconds after which each warm stops starting requests; requests in flight still finish, so a warm can run up to max_time + timeout. // Default: 60.0
@@ -2406,16 +2406,18 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             requests_per_connection?: scalar|Param|null, // Send `Connection: close` on every Nth warm request, as `warm-http-cache --requests-per-connection`, so a Kubernetes Service, which balances per connection, spreads the warm across its pods; 1 opens a new connection for every request; null keeps connections alive. // Default: null
  *         },
  *     },
- *     orphaned_resources?: array{
- *         notify?: array{ // Emails sent by `silverback:api-components:scan-orphaned` when its result differs from the last stored report. No recipients means no emails.
- *             recipients?: mixed, // Email addresses, bare or `Name <address>`: a list, or one comma-separated string so that an environment variable can supply them. Quote a name containing a comma. // Default: []
- *             admin_page_path?: scalar|Param|null, // The front-end path of the admin page listing orphaned resources, linked from the email on the `user.email_links.default_origin`. // Default: "/_cwa/orphaned"
- *             subject?: scalar|Param|null, // Default: "Orphaned resources changed on {{ website_name }}"
+ *     health_check?: array{
+ *         content?: array{
+ *             notify?: array{ // Emails sent by `silverback:api-components:check-content-health` when its result differs from the last stored report. No recipients means no emails.
+ *                 recipients?: mixed, // Email addresses, bare or `Name <address>`: a list, or one comma-separated string so that an environment variable can supply them. Quote a name containing a comma. // Default: []
+ *                 admin_page_path?: scalar|Param|null, // The front-end path of the admin page listing orphaned resources, linked from the email on the `user.email_links.default_origin`. // Default: "/_cwa/orphaned"
+ *                 subject?: scalar|Param|null, // Default: "Orphaned resources changed on {{ website_name }}"
+ *             },
  *         },
- *     },
- *     orphaned_files?: array{ // The orphaned files report: stored files under an uploadable field's filesystem and prefix that no uploadable row references.
- *         minimum_age?: int|Param, // Seconds since a file was last modified before it can be reported. An upload is stored before its row is flushed, so a younger file may be one being uploaded now. // Default: 3600
- *         excluded_paths?: list<scalar|Param|null>,
+ *         uploadable?: array{ // The orphaned files report: stored files under an uploadable field's filesystem and prefix that no uploadable row references.
+ *             minimum_age?: int|Param, // Seconds since a file was last modified before it can be reported. An upload is stored before its row is flushed, so a younger file may be one being uploaded now. // Default: 3600
+ *             excluded_paths?: list<scalar|Param|null>,
+ *         },
  *     },
  *     imagine?: array{
  *         memory_limit?: scalar|Param|null, // The PHP memory limit an imagine filter is generated under, raised only for the generation and restored after it, in PHP shorthand (e.g. "512M"). A filter whose estimated cost does not fit under it is skipped and logged. A higher memory_limit is kept; null generates under the current limit. // Default: "320M"
