@@ -1,5 +1,6 @@
 api/config/packages/api_platform.yaml
 api/config/packages/cache.yaml
+api/config/packages/cwa_api.yaml
 api/config/packages/debug.yaml
 api/config/packages/dev/debug.yaml
 api/config/packages/dev/monolog.yaml
@@ -20,7 +21,6 @@ api/config/packages/prod/monolog.yaml
 api/config/packages/prod/routing.yaml
 api/config/packages/routing.yaml
 api/config/packages/security.yaml
-api/config/packages/silverback_api_components.yaml
 api/config/packages/test/framework.yaml
 api/config/packages/test/monolog.yaml
 api/config/packages/test/routing.yaml
@@ -31,11 +31,11 @@ api/config/packages/twig.yaml
 api/config/packages/validator.yaml
 api/config/routes/api_platform.yaml
 api/config/routes/attributes.yaml
+api/config/routes/cwa_api.yaml
 api/config/routes/dev/framework.yaml
 api/config/routes/dev/twig.yaml
 api/config/routes/dev/web_profiler.yaml
 api/config/routes/mcp.yaml
-api/config/routes/silverback_api_components.yaml
 api/config/serializer/Route.yaml
 api/migrations/Version20260620002745.php
 api/migrations/Version20260921141436.php
@@ -59,6 +59,7 @@ api/migrations/Version20261208101620.php
 api/migrations/Version20261210001138.php
 api/migrations/Version20261211003757.php
 api/migrations/Version20261211155734.php
+api/migrations/Version20261216220037.php
 api/src/DataFixtures/AppScaffold.php
 api/src/DataFixtures/ScaffoldInterface.php
 api/src/DataFixtures/UsersFixture.php

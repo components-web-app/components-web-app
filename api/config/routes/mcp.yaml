@@ -3,4 +3,4 @@ mcp:
   type: mcp
   prefix: /_api
 assistant_discovery:
-  resource: "@SilverbackApiComponentsBundle/Resources/config/routing/root/assistant_discovery.php"
+  resource: "@CwaApiBundle/Resources/config/routing/root/assistant_discovery.php"

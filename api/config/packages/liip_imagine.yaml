@@ -2,7 +2,7 @@ liip_imagine:
   # libvips (#141), which reads AVIF through libheif. gd stays installed with AVIF (Debian's libavif), so switching needs no rebuild:
   # driver: gd
   driver: vips
-  data_loader: silverback.api_components.liip_imagine.binary.loader
+  data_loader: cwa_api.liip_imagine.binary.loader
   cache: in_memory_cache_resolver
   # Every variant is WebP whatever the upload's format (#149); vips always saves WebP at 80, quality sets gd's to match.
   filter_sets:

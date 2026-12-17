@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
-use Silverback\ApiComponentsBundle\Entity\Core\Route;
+use Cwa\ApiBundle\Entity\Core\Route;
 
 class RoutesTest extends FunctionalTestCase
 {

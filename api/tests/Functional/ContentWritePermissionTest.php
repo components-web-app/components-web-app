@@ -8,11 +8,11 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Lexik\Bundle\JWTAuthenticationBundle\Services\JWTTokenManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Silverback\ApiComponentsBundle\Entity\Component\Collection;
+use Cwa\ApiBundle\Entity\Component\Collection;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * Only admins write CWA content (#228): publishable.permission in silverback_api_components.yaml.
+ * Only admins write CWA content (#228): publishable.permission in cwa_api.yaml.
  * A signed-in user without ROLE_ADMIN (registration, a members area) gets a 403 on every write.
  */
 class ContentWritePermissionTest extends FunctionalTestCase

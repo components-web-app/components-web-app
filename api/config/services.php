@@ -9,8 +9,8 @@ use App\Flysystem\MediaAdapterFactory;
 use App\Mercure\SkipAwareMercureHub;
 use League\Flysystem\FilesystemAdapter;
 use League\Flysystem\Local\LocalFilesystemAdapter;
-use Silverback\ApiComponentsBundle\Flysystem\FilesystemProvider;
-use Silverback\ApiComponentsBundle\Imagine\FlysystemCacheResolver;
+use Cwa\ApiBundle\Flysystem\FilesystemProvider;
+use Cwa\ApiBundle\Imagine\FlysystemCacheResolver;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ReferenceConfigurator;
 use Symfony\Component\DependencyInjection\Reference;
@@ -93,7 +93,7 @@ return static function (ContainerConfigurator $configurator) {
     $services
         ->set(FlysystemCacheResolver::class)
         ->args([
-            '$filesystem' => new Reference("api_components.filesystem.gcloud"),
+            '$filesystem' => new Reference("cwa_api.filesystem.gcloud"),
             '$rootUrl' => '%app.media_public_url%',
             '$cachePrefix' => 'cache',
             '$visibility' => 'public'

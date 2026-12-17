@@ -11,7 +11,7 @@ pass() { echo "  ok: $*"; }
 fail() { echo "  FAILED: $*" >&2; failures=$((failures + 1)); }
 
 # Every page cold, whatever run.sh's wait for the site cached.
-php bin/console silverback:api-components:purge-rendered-html --quiet
+php bin/console cwa:api:purge-rendered-html --quiet
 
 # A visitor's GET of path $1 (with Accept $2, default text/html): prints the status and keeps the headers.
 get() { curl -sk -o /dev/null -D "$headers" -w '%{http_code}' -H "Accept: ${2:-text/html}" "$base$1"; }
@@ -76,7 +76,7 @@ done
 if [ -z "$tag" ]; then
   fail "no Surrogate-Key on $page_a that $page_b doesn't also have"
 else
-  php bin/console silverback:api-components:purge-http-cache --tag="$tag" --quiet
+  php bin/console cwa:api:purge-http-cache --tag="$tag" --quiet
   expect "$page_a" "200 stored" "purged page renders again ($tag)"
   expect "$page_b" "200 hit" "the other page stays cached"
 fi
@@ -85,7 +85,7 @@ fi
 echo "purge-rendered-html drops every page (cwa-html) and leaves the API cached:"
 get "$api" application/ld+json >/dev/null
 expect "$api" "200 hit" "API cached" application/ld+json
-php bin/console silverback:api-components:purge-rendered-html --quiet
+php bin/console cwa:api:purge-rendered-html --quiet
 for page in "$@"; do expect "$page" "200 stored" "after purge-rendered-html"; done
 expect "$api" "200 hit" "API still cached" application/ld+json
 

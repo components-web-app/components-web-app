@@ -33,12 +33,12 @@ fi
 
 c up -d --wait --no-build database php
 echo "➡️ Maintenance on..."
-c exec -T php bin/console silverback:api-components:maintenance on
+c exec -T php bin/console cwa:api:maintenance on
 echo "➡️ Restoring the database..."
 c exec -T database sh -c 'exec pg_restore -U "$POSTGRES_USER" -d "${POSTGRES_DB:-$POSTGRES_USER}" --clean --if-exists --no-owner --single-transaction' \
   < "$dir/$stamp-database.dump"
 # Maintenance mode is a site setting, so the restored database brought the backup's back: turn it on again.
-c exec -T php bin/console silverback:api-components:maintenance on
+c exec -T php bin/console cwa:api:maintenance on
 echo "➡️ Restoring media..."
 c exec -T php sh -c 'find /app/public/uploads -mindepth 1 -delete && exec tar -xzf - -C /app/public/uploads' < "$dir/$stamp-media.tar.gz"
 if [ "$certificates" = "true" ]; then
@@ -48,7 +48,7 @@ fi
 # The restored database may be at an older migration than this checkout, and php migrates as it starts: restart it.
 c restart php
 c up -d --wait --no-build php
-c exec -T php bin/console silverback:api-components:purge-http-cache --all
+c exec -T php bin/console cwa:api:purge-http-cache --all
 echo "➡️ Maintenance off..."
-c exec -T php bin/console silverback:api-components:maintenance off
+c exec -T php bin/console cwa:api:maintenance off
 echo "✅ Restored backup $stamp."

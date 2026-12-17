@@ -364,16 +364,16 @@
         },
         {
             "name": "components-web-app/api-components-bundle",
-            "version": "2.0.0-alpha.69",
+            "version": "2.0.0-alpha.70",
             "source": {
                 "type": "git",
                 "url": "https://github.com/components-web-app/api-components-bundle.git",
-                "reference": "33737de88f70c8dddd38bd1a93586fc2e7756a49"
+                "reference": "da9cb4c7a60a434cb3d05b0f4f59d63444496bfc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/33737de88f70c8dddd38bd1a93586fc2e7756a49",
-                "reference": "33737de88f70c8dddd38bd1a93586fc2e7756a49",
+                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/da9cb4c7a60a434cb3d05b0f4f59d63444496bfc",
+                "reference": "da9cb4c7a60a434cb3d05b0f4f59d63444496bfc",
                 "shasum": ""
             },
             "require": {
@@ -467,8 +467,8 @@
                 "ext-pdo_mysql": "To use MySQL 8.0 or above, or MariaDB 10.10 or above",
                 "ext-pdo_pgsql": "To use PostgreSQL 12 or above",
                 "ext-pdo_sqlite": "To use SQLite 3.8.3 or above",
-                "league/oauth2-server": "For assistants to sign in to the experimental MCP tools (silverback_api_components.mcp.sign_in), ^9.5",
-                "mcp/sdk": "For the experimental MCP tools (silverback_api_components.mcp), ^0.9",
+                "league/oauth2-server": "For assistants to sign in to the experimental MCP tools (cwa_api.mcp.sign_in), ^9.5",
+                "mcp/sdk": "For the experimental MCP tools (cwa_api.mcp), ^0.9",
                 "nyholm/psr7": "For the experimental MCP tools, or another PSR-17 implementation",
                 "symfony/maker-bundle": "For make:api-component, make:page-data, make:cwa-scaffold and make:rename-component, ^1.68",
                 "symfony/mcp-bundle": "For the experimental MCP tools, ^0.15",
@@ -487,7 +487,7 @@
             },
             "autoload": {
                 "psr-4": {
-                    "Silverback\\ApiComponentsBundle\\": "src/"
+                    "Cwa\\ApiBundle\\": "src/"
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
@@ -505,10 +505,10 @@
             "homepage": "https://cwa.rocks",
             "support": {
                 "issues": "https://github.com/components-web-app/api-components-bundle/issues",
-                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-alpha.69"
+                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-alpha.70"
             },
-            "time": "2026-12-16T14:43:35+00:00",
-            "published-time": "2026-12-16T14:43:41+00:00"
+            "time": "2026-12-16T22:03:14+00:00",
+            "published-time": "2026-12-16T22:03:20+00:00"
         },
         {
             "name": "composer/semver",

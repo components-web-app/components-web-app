@@ -31,9 +31,9 @@ warm_api() {
   local max_time="${CWA_SERVER_WARM_HTTP_CACHE_MAX_TIME:-60}"
   [ "$max_time" != "0" ] || return 0
   echo "➡️ Warming /_api (gzip, then br, at most ${max_time}s each)..."
-  c exec -T php bin/console silverback:api-components:warm-http-cache --base-url=http://php.local --max-time="$max_time" --no-interaction \
+  c exec -T php bin/console cwa:api:warm-http-cache --base-url=http://php.local --max-time="$max_time" --no-interaction \
     || echo "WARNING: the gzip /_api warm failed; first requests render cold." >&2
-  c exec -T php bin/console silverback:api-components:warm-http-cache --base-url=http://php.local --accept-encoding=br --max-time="$max_time" --no-interaction \
+  c exec -T php bin/console cwa:api:warm-http-cache --base-url=http://php.local --accept-encoding=br --max-time="$max_time" --no-interaction \
     || echo "WARNING: the br /_api warm failed; first requests render cold." >&2
 }
 
@@ -47,7 +47,7 @@ generate_image_variants() {
     runs=$((runs + 1))
     name="cwa-image-variants-$$-$runs"
     c run -d --name "$name" --no-deps -e SKIP_MIGRATIONS=true php \
-      bin/console silverback:api-components:imagine:generate -v --max-memory="${CWA_SERVER_IMAGE_VARIANTS_MAX_MEMORY:-1G}" >/dev/null
+      bin/console cwa:api:imagine:generate -v --max-memory="${CWA_SERVER_IMAGE_VARIANTS_MAX_MEMORY:-1G}" >/dev/null
     # The cap lands while the kernel boots, before any image is decoded.
     docker update --memory "${CWA_SERVER_IMAGE_VARIANTS_MEMORY:-1536m}" --memory-swap "${CWA_SERVER_IMAGE_VARIANTS_MEMORY:-1536m}" "$name" >/dev/null
     status=$(docker wait "$name")
@@ -62,7 +62,7 @@ generate_image_variants() {
   echo "Generated $total image variants in $runs run(s)."
   if [ "$total" -gt 0 ]; then
     echo "➡️ Purging the HTTP cache, so cached API responses list the new variants..."
-    c exec -T php bin/console silverback:api-components:purge-http-cache --all
+    c exec -T php bin/console cwa:api:purge-http-cache --all
     warm_api
   fi
   case "$status" in

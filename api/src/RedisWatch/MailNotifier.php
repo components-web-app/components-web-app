@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\RedisWatch;
 
 use Psr\Log\LoggerInterface;
-use Silverback\ApiComponentsBundle\Utility\EmailRecipientList;
+use Cwa\ApiBundle\Utility\EmailRecipientList;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Address;

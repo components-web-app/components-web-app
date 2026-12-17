@@ -1,7 +1,7 @@
-silverback_api_components:
+cwa_api:
     website_name: '%env(WEBSITE_NAME)%'
     refresh_token:
-        handler_id: silverback.api_components.refresh_token.storage.doctrine
+        handler_id: cwa_api.refresh_token.storage.doctrine
         options:
             class: App\Entity\RefreshToken
         cookie_name: api_component

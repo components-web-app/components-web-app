@@ -74,14 +74,14 @@ fi
 
 # Cached pages reference the old /_nuxt files (#71).
 echo "➡️ Purging rendered HTML..."
-c exec -T php bin/console silverback:api-components:purge-rendered-html
+c exec -T php bin/console cwa:api:purge-rendered-html
 # Cloudflare also holds /_nuxt and /_api from earlier builds (#218, #230); a full flush also purges the whole zone.
 case "$CADDY_CACHE_CDN_CONFIG" in
   *"provider cloudflare"*)
     echo "➡️ Purging everything at Cloudflare..."
     c exec -T php bin/console app:edge-cache:purge-everything || {
       echo "➡️ The edge-only purge failed: flushing the HTTP cache instead, which also purges everything at Cloudflare..."
-      c exec -T php bin/console silverback:api-components:purge-http-cache --all
+      c exec -T php bin/console cwa:api:purge-http-cache --all
     }
     ;;
 esac

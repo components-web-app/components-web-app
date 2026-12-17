@@ -101,11 +101,11 @@ run "CWA_CI_API_SCALED_PRODUCTION=true CWA_CI_API_WARM_SURGE=2"
 expect surge '"minReplicas":4,"maxReplicas":4'
 expect surge '"minReplicas":2,"maxReplicas":3'
 expect surge 'purge-http-cache'
-expect surge 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-http-cache --all'
+expect surge 'exec -n ns pod/rel-cwa-new -- php bin/console cwa:api:purge-http-cache --all'
 refuse surge 'exec -n ns deployment.apps/rel-cwa '
 # The warm runs in console Jobs through the service, never in an API pod (#229).
 expect surge '"--base-url=http://rel-cwa","--concurrency=8","--requests-per-connection=1"'
-refuse surge 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:warm-http-cache'
+refuse surge 'exec -n ns pod/rel-cwa-new -- php bin/console cwa:api:warm-http-cache'
 order surge '"minReplicas":4' 'purge-http-cache'
 order surge 'deletionTimestamp' 'purge-http-cache'
 order surge 'purge-http-cache' '--base-url=http://rel-cwa'
@@ -165,7 +165,7 @@ expect surge-concurrency '"--base-url=http://rel-cwa","--concurrency=12"'
 
 run ""
 expect single 'purge-rendered-html'
-expect single 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-rendered-html'
+expect single 'exec -n ns pod/rel-cwa-new -- php bin/console cwa:api:purge-rendered-html'
 refuse single 'purge-http-cache'
 refuse single 'FLUSHDB'
 refuse single 'patch hpa'
@@ -190,7 +190,7 @@ warm_time canary 90 CWA_CI_API_WARM_HTTP_CACHE_MAX_TIME_CANARY=90
 
 # One pod with Cloudflare (#218): rendered HTML locally, then the edge only; the pod keeps its postStart warm.
 run "CDN_CLOUDFLARE=1"
-expect cloudflare-single 'exec -n ns pod/rel-cwa-new -- php bin/console silverback:api-components:purge-rendered-html'
+expect cloudflare-single 'exec -n ns pod/rel-cwa-new -- php bin/console cwa:api:purge-rendered-html'
 expect cloudflare-single 'exec -n ns pod/rel-cwa-new -- php bin/console app:edge-cache:purge-everything'
 refuse cloudflare-single 'purge-http-cache'
 refuse cloudflare-single 'warm-http-cache'

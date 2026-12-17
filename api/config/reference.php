@@ -2179,16 +2179,16 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     regexp?: scalar|Param|null,
  *     rulesets?: list<scalar|Param|null>,
  * }
- * @psalm-type SilverbackApiComponentsConfig = array{
+ * @psalm-type CwaApiConfig = array{
  *     website_name?: scalar|Param|null,
  *     table_prefix?: scalar|Param|null, // Default: "_acb_"
  *     metadata_key?: scalar|Param|null, // Default: "_metadata"
  *     emails?: array{
  *         from?: scalar|Param|null, // The sender, bare or `Name <address>`, of every email sent with no From of its own, the application's included. Null sets none. // Default: "%env(default::MAILER_EMAIL)%"
- *         logo?: scalar|Param|null, // The Twig path of the logo at the top of every email the bundle sends. // Default: "@SilverbackApiComponents/assets/images/email_logo.png"
+ *         logo?: scalar|Param|null, // The Twig path of the logo at the top of every email the bundle sends. // Default: "@CwaApi/assets/images/email_logo.png"
  *         logo_width?: scalar|Param|null, // The width in pixels the logo is shown at, so a 2x image renders sharp. Null shows it at its own width. // Default: null
  *     },
- *     client_address_resolver?: scalar|Param|null, // The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the assistant sign-in and two-factor limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards. // Default: "silverback.api_components.security.client_ip_address_resolver"
+ *     client_address_resolver?: scalar|Param|null, // The id of a service implementing ClientAddressResolverInterface, which gives the visitor address the assistant sign-in and two-factor limits count by. The default is the client IP Symfony trusts, so `framework.trusted_proxies` must be right; behind a CDN whose edge addresses many visitors share, name a service that reads the visitor address the CDN forwards. // Default: "cwa_api.security.client_ip_address_resolver"
  *     mercure?: array{
  *         hub_name?: scalar|Param|null, // Default: null
  *         secure_subscriptions?: bool|Param, // When true, subscriber JWT tokens only include topics for resources the current user can access. Requires class-level security expressions (i.e. no "object" variable) on API operations to be evaluated at subscription time. // Default: false
@@ -2396,7 +2396,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     http_cache?: array{ // Cache lifetimes for anonymous responses, and the resource classes whose writes invalidate the front end's rendered HTML. A response to a signed-in caller is always `private, no-store`, unless its operation sets the extra property `cwa_authenticated_shared_cache` to true.
  *         scheduled_expiry_resource_classes?: list<scalar|Param|null>,
  *         purge_rendered_html_classes?: list<scalar|Param|null>,
- *         warm_after_purge?: bool|array{ // After a successful purge of the whole HTTP cache (`POST /_/http_cache/purge` with `{"all": true}`, `purge-http-cache --all`, a fixture load), and never after a purge of given paths or tags, dispatch a bounded warm of the public routes, shortest first, once with `Accept-Encoding: gzip` and once with `br`, as `Silverback\ApiComponentsBundle\Message\WarmHttpCacheMessage` messages on `messenger.default_bus`. Route that message to an async transport: without one the warm runs inside the request or command that purged.
+ *         warm_after_purge?: bool|array{ // After a successful purge of the whole HTTP cache (`POST /_/http_cache/purge` with `{"all": true}`, `purge-http-cache --all`, a fixture load), and never after a purge of given paths or tags, dispatch a bounded warm of the public routes, shortest first, once with `Accept-Encoding: gzip` and once with `br`, as `Cwa\ApiBundle\Message\WarmHttpCacheMessage` messages on `messenger.default_bus`. Route that message to an async transport: without one the warm runs inside the request or command that purged.
  *             enabled?: bool|Param, // Resolved at compile time // Default: false
  *             base_url?: scalar|Param|null, // The URL of the HTTP cache in front of the API, as `warm-http-cache --base-url`. // Default: "http://localhost"
  *             max_time?: float|Param, // Seconds after which each warm stops starting requests; requests in flight still finish, so a warm can run up to max_time + timeout. // Default: 60.0
@@ -2408,7 +2408,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     },
  *     health_check?: array{
  *         content?: array{
- *             notify?: array{ // Emails sent by `silverback:api-components:check-content-health` when its result differs from the last stored report. No recipients means no emails.
+ *             notify?: array{ // Emails sent by `cwa:api:check-content-health` when its result differs from the last stored report. No recipients means no emails.
  *                 recipients?: mixed, // Email addresses, bare or `Name <address>`: a list, or one comma-separated string so that an environment variable can supply them. Quote a name containing a comma. // Default: []
  *                 admin_page_path?: scalar|Param|null, // The front-end path of the admin page listing orphaned resources, linked from the email on the `user.email_links.default_origin`. // Default: "/_cwa/orphaned"
  *                 subject?: scalar|Param|null, // Default: "Orphaned resources changed on {{ website_name }}"
@@ -2720,7 +2720,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     lexik_jwt_authentication?: LexikJwtAuthenticationConfig,
  *     monolog?: MonologConfig,
  *     cocur_slugify?: CocurSlugifyConfig,
- *     silverback_api_components?: SilverbackApiComponentsConfig,
+ *     cwa_api?: CwaApiConfig,
  *     liip_imagine?: LiipImagineConfig,
  *     mcp?: McpConfig,
  *     "when@dev"?: array{
@@ -2755,7 +2755,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         lexik_jwt_authentication?: LexikJwtAuthenticationConfig,
  *         monolog?: MonologConfig,
  *         cocur_slugify?: CocurSlugifyConfig,
- *         silverback_api_components?: SilverbackApiComponentsConfig,
+ *         cwa_api?: CwaApiConfig,
  *         liip_imagine?: LiipImagineConfig,
  *         debug?: DebugConfig,
  *         mcp?: McpConfig,
@@ -2790,7 +2790,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         lexik_jwt_authentication?: LexikJwtAuthenticationConfig,
  *         monolog?: MonologConfig,
  *         cocur_slugify?: CocurSlugifyConfig,
- *         silverback_api_components?: SilverbackApiComponentsConfig,
+ *         cwa_api?: CwaApiConfig,
  *         liip_imagine?: LiipImagineConfig,
  *         mcp?: McpConfig,
  *     },
@@ -2825,7 +2825,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         lexik_jwt_authentication?: LexikJwtAuthenticationConfig,
  *         monolog?: MonologConfig,
  *         cocur_slugify?: CocurSlugifyConfig,
- *         silverback_api_components?: SilverbackApiComponentsConfig,
+ *         cwa_api?: CwaApiConfig,
  *         liip_imagine?: LiipImagineConfig,
  *         mcp?: McpConfig,
  *     },

@@ -11,7 +11,7 @@ The pipeline's fixtures create one from `ADMIN_USERNAME`, `ADMIN_EMAIL` and `ADM
 
 ```sh
 # asks for the username, email and password; --admin gives access to /_cwa
-docker compose exec php bin/console silverback:api-components:user:create --admin
+docker compose exec php bin/console cwa:api:user:create --admin
 ```
 
 ## Built on API Platform

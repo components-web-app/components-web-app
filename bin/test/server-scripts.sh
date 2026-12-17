@@ -70,7 +70,7 @@ c exec -T php sh -c "echo test > public$path" && [ "$(site "$path")" = 200 ] || 
 if server sh bin/server/restore.sh --yes > "$log" 2>&1; then pass "restore"; else fail "restore: $(tail -n 30 "$log")"; fi
 [ "$(site "$path")" = 404 ] && pass "the restore removed the file added after the backup" || fail "after the restore $path answered $(site "$path")"
 [ "$(site /)" = 200 ] && pass "the home page answers after the restore" || fail "after the restore the home page answered $(site /)"
-c exec -T php bin/console silverback:api-components:maintenance status 2>&1 | grep -qi 'off' \
+c exec -T php bin/console cwa:api:maintenance status 2>&1 | grep -qi 'off' \
   && pass "maintenance is off after the restore" || fail "maintenance isn't off after the restore"
 
 # 4. Deploying again, on pulled images as CI's deploy does, changes nothing it shouldn't: no pending migrations.

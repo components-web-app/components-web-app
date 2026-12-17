@@ -41,7 +41,7 @@ spec:
               image: "{{ .Values.php.image.repository }}:{{ .Values.php.image.tag | default .Chart.AppVersion }}"
               imagePullPolicy: {{ .Values.php.image.pullPolicy }}
               # Through the image's entrypoint, like the orphan scan; exit 3 means stopped at --max-memory with variants still missing.
-              args: ["bin/console", "silverback:api-components:imagine:generate", "-v", "--max-memory={{ .Values.cronjobs.imageVariants.maxMemory }}"]
+              args: ["bin/console", "cwa:api:imagine:generate", "-v", "--max-memory={{ .Values.cronjobs.imageVariants.maxMemory }}"]
               env:
                 {{- include "cwa.phpEnv" . | nindent 16 }}
               {{- with include "cwa.siteEnvFrom" (dict "ctx" . "side" "api") }}

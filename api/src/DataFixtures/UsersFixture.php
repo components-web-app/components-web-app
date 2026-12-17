@@ -6,7 +6,7 @@ namespace App\DataFixtures;
 
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
-use Silverback\ApiComponentsBundle\Factory\User\UserFactory;
+use Cwa\ApiBundle\Factory\User\UserFactory;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**

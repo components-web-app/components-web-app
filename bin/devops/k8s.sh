@@ -1687,12 +1687,12 @@ flush_http_cache() {
       echo "!!!! SCALED MODE: REDIS WAS NOT FLUSHED: the shared cache may still hold the previous build's responses !!!!"
       echo "Redis pod: '${redis_pod}'; reply: '${reply}'. Flush it by hand: kubectl exec -n $KUBE_NAMESPACE <redis pod> -- sh -c 'redis-cli -a \"\$REDIS_PASSWORD\" --no-auth-warning FLUSHDB ASYNC'"
       [ "${GITHUB_ACTIONS:-}" = "true" ] && echo "::error title=Redis not flushed::the scaled-mode cache flush failed; see the step log"
-      kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console silverback:api-components:purge-http-cache --all
+      kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console cwa:api:purge-http-cache --all
       return 1
     fi
     echo "Scaled mode: Redis flushed."
   fi
-  kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console silverback:api-components:purge-http-cache --all
+  kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console cwa:api:purge-http-cache --all
 }
 
 # Waits (up to 120s) until no API pod is terminating. Right after a rollout the service still sends some connections to
@@ -1869,7 +1869,7 @@ purge_rendered_html() {
     case "${CADDY_CACHE_CDN_CONFIG:-}" in
       *"provider cloudflare"*)
         echo "Purging rendered HTML, then everything at Cloudflare (the new API pod's cache is already this build's)..."
-        if kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console silverback:api-components:purge-rendered-html \
+        if kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console cwa:api:purge-rendered-html \
           && kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" -- php bin/console app:edge-cache:purge-everything; then
           return 0
         fi
@@ -1898,7 +1898,7 @@ purge_rendered_html() {
     *)
       echo "Purging rendered HTML..."
       kubectl exec -n "$KUBE_NAMESPACE" "$api_pod" \
-        -- php bin/console silverback:api-components:purge-rendered-html
+        -- php bin/console cwa:api:purge-rendered-html
       ;;
   esac
 }
@@ -1948,17 +1948,17 @@ warm_api_cache() {
   echo "Warming /_api through ${base_url} (gzip, then br; ${concurrency} at a time, at most ${max_time}s each)..."
   # Through the Service (scaled mode) from console Jobs, not an API pod (#229); http://localhost is only Souin inside the pod.
   if [ "$base_url" != "http://localhost" ]; then
-    run_console_job "${track:-stable}" silverback:api-components:warm-http-cache --base-url="$base_url" --concurrency="$concurrency" ${spread} --max-time="$max_time" --no-interaction \
+    run_console_job "${track:-stable}" cwa:api:warm-http-cache --base-url="$base_url" --concurrency="$concurrency" ${spread} --max-time="$max_time" --no-interaction \
       || echo "WARNING: the gzip /_api warm failed; visitors' first requests render cold." >&2
-    run_console_job "${track:-stable}" silverback:api-components:warm-http-cache --base-url="$base_url" --concurrency="$concurrency" ${spread} --accept-encoding=br --max-time="$max_time" --no-interaction \
+    run_console_job "${track:-stable}" cwa:api:warm-http-cache --base-url="$base_url" --concurrency="$concurrency" ${spread} --accept-encoding=br --max-time="$max_time" --no-interaction \
       || echo "WARNING: the br /_api warm failed; visitors' first requests render cold." >&2
     return 0
   fi
   kubectl exec -n "$KUBE_NAMESPACE" "$api_deploy" \
-    -- php bin/console silverback:api-components:warm-http-cache --base-url="$base_url" --concurrency="$concurrency" ${spread} --max-time="$max_time" --no-interaction \
+    -- php bin/console cwa:api:warm-http-cache --base-url="$base_url" --concurrency="$concurrency" ${spread} --max-time="$max_time" --no-interaction \
     || echo "WARNING: the gzip /_api warm failed; visitors' first requests render cold." >&2
   kubectl exec -n "$KUBE_NAMESPACE" "$api_deploy" \
-    -- php bin/console silverback:api-components:warm-http-cache --base-url="$base_url" --concurrency="$concurrency" ${spread} --accept-encoding=br --max-time="$max_time" --no-interaction \
+    -- php bin/console cwa:api:warm-http-cache --base-url="$base_url" --concurrency="$concurrency" ${spread} --accept-encoding=br --max-time="$max_time" --no-interaction \
     || echo "WARNING: the br /_api warm failed; visitors' first requests render cold." >&2
 }
 
@@ -2523,12 +2523,17 @@ database_backup() {
   echo "Database backup: $DATABASE_BACKUP"
 }
 
-# Runs `silverback:api-components:maintenance <on|off|status>` in release $1's API pod.
+# In-pod sh: sets $c to the bundle command $1 under its cwa:api: name, or under the silverback:api-components: name
+# a pod on a bundle from before the rename still has; maintenance runs before helm, delete-stored-files on old review apps.
+BUNDLE_COMMAND_NAME='c="cwa:api:$1"; php bin/console list --raw 2>/dev/null | grep -Eq "^$c( |\$)" || c="silverback:api-components:$1"'
+
+# Runs `cwa:api:maintenance <on|off|status>` in release $1's API pod.
 maintenance_command() {
   local deploy
   deploy=$(kubectl get deploy -n "$KUBE_NAMESPACE" -l "app.kubernetes.io/name=cwa,app.kubernetes.io/instance=$1" -o name | sed -n 1p)
   [ -n "$deploy" ] || { echo "No API deployment for release '$1'." >&2; return 1; }
-  kubectl exec -n "$KUBE_NAMESPACE" "$(api_ready_pod "$1" "$deploy")" -- php bin/console silverback:api-components:maintenance "$2"
+  kubectl exec -n "$KUBE_NAMESPACE" "$(api_ready_pod "$1" "$deploy")" -- \
+    sh -c "$BUNDLE_COMMAND_NAME"'; exec php bin/console "$c" "$2"' sh maintenance "$2"
 }
 
 # What to do while maintenance is left on; the deploy job's after_script prints it if the job fails (#180).
@@ -2552,7 +2557,7 @@ write_maintenance_notice() {
     echo "Fix forward and deploy again: any production deploy ends the window, with or without CWA_CI_MAINTENANCE_DURING_MIGRATIONS."
     echo "Or turn it off by hand in a Ready API pod (not one that is Terminating), then remove the window's marker:"
     echo "  kubectl get pods -n $KUBE_NAMESPACE -l app.kubernetes.io/name=cwa,app.kubernetes.io/instance=$name"
-    echo "  kubectl exec -n $KUBE_NAMESPACE <ready pod> -- php bin/console silverback:api-components:maintenance off"
+    echo "  kubectl exec -n $KUBE_NAMESPACE <ready pod> -- php bin/console cwa:api:maintenance off"
     echo "  kubectl delete configmap -n $KUBE_NAMESPACE $(maintenance_window_marker "$name")"
   } > "$MAINTENANCE_NOTICE"
 }
@@ -2612,7 +2617,7 @@ database_guard() {
   if [ "$maintenance" = "true" ]; then
     # Already on: a retry of this window, which this deploy now finishes.
     state=$(maintenance_command "$name" status 2>&1) || {
-      echo "❌ The live API can't run silverback:api-components:maintenance, so the window can't start: $state" >&2
+      echo "❌ The live API can't run cwa:api:maintenance, so the window can't start: $state" >&2
       echo "   Deploy once without CWA_CI_MAINTENANCE_DURING_MIGRATIONS (or with an API image that has the command)." >&2
       return 1
     }
@@ -2677,7 +2682,7 @@ finish_maintenance_window() {
 }
 
 # Runs in the pod, so the guard checks the prefix the pod really has: an app deployed before #166 has none.
-DELETE_REVIEW_STORAGE='exec php bin/console silverback:api-components:delete-stored-files gcloud --all --only-if-value="$GCLOUD_PATH_PREFIX" --matching="~(^|/)review/[^/]+/\$~"'
+DELETE_REVIEW_STORAGE="set -- delete-stored-files; $BUNDLE_COMMAND_NAME"'; exec php bin/console "$c" gcloud --all --only-if-value="$GCLOUD_PATH_PREFIX" --matching="~(^|/)review/[^/]+/\$~"'
 
 delete_review_storage() {
   local deploy

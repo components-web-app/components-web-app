@@ -3,12 +3,12 @@ security:
     ROLE_ADMIN:       ROLE_USER
     ROLE_SUPER_ADMIN: [ROLE_ADMIN, ROLE_ALLOWED_TO_SWITCH]
   password_hashers:
-    Silverback\ApiComponentsBundle\Entity\User\AbstractUser:
+    Cwa\ApiBundle\Entity\User\AbstractUser:
       algorithm: auto
   providers:
     database:
       entity:
-        class: Silverback\ApiComponentsBundle\Entity\User\AbstractUser
+        class: Cwa\ApiBundle\Entity\User\AbstractUser
     jwt:
       lexik_jwt:
         class: App\Entity\User
@@ -23,7 +23,7 @@ security:
       pattern:  ^/_api/login
       stateless: true
       provider: database
-      user_checker: Silverback\ApiComponentsBundle\Security\UserChecker
+      user_checker: cwa_api.security.user_checker
       json_login:
         check_path: /_api/login
         success_handler: lexik_jwt_authentication.handler.authentication_success
@@ -33,7 +33,7 @@ security:
       pattern: ^/_api/mcp$
       stateless: true
       provider: database
-      custom_authenticators: [silverback.api_components.mcp.sign_in.authenticator]
+      custom_authenticators: [cwa_api.mcp.sign_in.authenticator]
     main:
       pattern:   ^/
       stateless: true

@@ -1,0 +1,3 @@
+cwa_api:
+  resource: "@CwaApiBundle/Resources/config/routing/all.php"
+  prefix: /_api

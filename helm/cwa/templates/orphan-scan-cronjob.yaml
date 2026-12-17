@@ -46,7 +46,7 @@ spec:
               # Through the image's entrypoint, like the API: it writes the
               # database certificates and waits for the database. Its migrate is a
               # no-op once the API has migrated.
-              args: ["bin/console", "silverback:api-components:check-content-health"]
+              args: ["bin/console", "cwa:api:check-content-health"]
               env:
                 {{- include "cwa.phpEnv" . | nindent 16 }}
               {{- with include "cwa.siteEnvFrom" (dict "ctx" . "side" "api") }}
