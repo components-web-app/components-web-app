@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Changed
+
+- api-components-bundle 2.0.0-alpha.72: pages and page data sort by modified date and route path, layouts by modified date and page count, and these lists no longer repeat or miss rows between pages of results. No migration. [1ec83d0](https://github.com/components-web-app/components-web-app/commit/1ec83d0aceeb4d870c9b4af5fe41b2dbbc804332)
+
 ### Added
 
 - `app:database:migrate` and the deploy's migrations plan refuse a pending migration that would create CWA's tables in a database that already has them, change nothing and say what to do. It prepares for the single baseline migration at beta, which only new projects use; a new functional test also checks the migrations match the entities. [fee2cd0](https://github.com/components-web-app/components-web-app/commit/fee2cd082199c4df4a2ab90a19acb2e33e33ef53) [b1b32e1](https://github.com/components-web-app/components-web-app/commit/b1b32e1a84fda2ebf991087c5ccc8951a3266999)
