@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Database\BaselineMigrationGuard;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
 use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
@@ -26,8 +27,10 @@ final class MigrateDatabaseCommand extends Command
 {
     public const string LOCK_NAME = 'cwa-database-migrate';
 
-    public function __construct(private readonly Connection $connection)
-    {
+    public function __construct(
+        private readonly Connection $connection,
+        private readonly BaselineMigrationGuard $baselineGuard,
+    ) {
         parent::__construct();
     }
 
@@ -51,6 +54,12 @@ final class MigrateDatabaseCommand extends Command
         }
 
         try {
+            if (null !== $refusal = $this->baselineGuard->refusal()) {
+                $output->writeln('<error>The migrations were not run.</error>');
+                $output->writeln($refusal, OutputInterface::OUTPUT_RAW);
+
+                return Command::FAILURE;
+            }
             $migrate = $this->getApplication()?->find('doctrine:migrations:migrate');
             if (null === $migrate) {
                 throw new \LogicException('doctrine:migrations:migrate is not registered.');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Database\BaselineMigrationGuard;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Driver\Exception as DriverException;
 use Doctrine\Migrations\DependencyFactory;
@@ -30,6 +31,7 @@ final class MigrationsPlanCommand extends Command
         private readonly Connection $connection,
         #[Autowire(service: 'doctrine.migrations.dependency_factory')]
         private readonly DependencyFactory $dependencyFactory,
+        private readonly BaselineMigrationGuard $baselineGuard,
     ) {
         parent::__construct();
     }
@@ -39,6 +41,12 @@ final class MigrationsPlanCommand extends Command
         $this->connection->executeStatement('SET SESSION CHARACTERISTICS AS TRANSACTION READ ONLY');
         if (!\in_array($this->connection->fetchOne('SHOW transaction_read_only'), ['on', true, 't'], true)) {
             $output->writeln('<error>Could not make the database session read-only, so no plan was made.</error>');
+
+            return Command::FAILURE;
+        }
+        if (null !== $refusal = $this->baselineGuard->refusal()) {
+            $output->writeln('<error>These migrations cannot run, so no plan was made.</error>');
+            $output->writeln($refusal, OutputInterface::OUTPUT_RAW);
 
             return Command::FAILURE;
         }

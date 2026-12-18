@@ -75,6 +75,8 @@ The CLI lives in `packages/create-cwa/`. It is published manually via a git tag;
 
 **Migrations are upward-only (Daniel, 2026-10-08).** Delete the generated `down()` from every new migration; Doctrine's inherited `down()` then aborts (`No down() migration implemented`). A schema change is undone by a new forward migration, never by migrating down.
 
+**One baseline at beta (#192; not squashed yet, it waits for Daniel):** new projects then start from a single migration; existing sites keep their own files and never copy it. `BaselineMigrationGuard` makes `app:database:migrate` and `app:database:migrations-plan` (so the deploy, before the rollout) refuse a pending migration that creates CWA's tables in a database that already has them. `tests/Functional/BaselineMigrationTest.php` also fails when the migrations don't match the entities. The baseline keeps the first migration's version number: it must sort before every theme's migration (trycwa builds its databases from both).
+
 **Updating the module / front-end deps:** on the host use `pnpm up/remove/dedupe --lockfile-only` (a plain host `pnpm up` fails with `ERR_PNPM_UNEXPECTED_STORE`, because host `node_modules` comes from the container's store), then `docker compose restart app`. Then `pnpm run build` (runs `vue-tsc` via `typescript.typeCheck: true`) and a real-browser hydration check (see *Front end*).
 
 **Check after every dependency change:**
