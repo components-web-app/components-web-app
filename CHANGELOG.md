@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Fixed
+
+- `create-cwa`'s extension test no longer fails when a PHP security release is newer than the php base image's PHP (template CI only; `cwa add` was never affected). [e42ec17](https://github.com/components-web-app/components-web-app/commit/e42ec17031184bac7b3993eb1c6cfca9f1f0f454)
+
 ## [2.0.0-alpha.70](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.70) - 2026-12-18
 
 ### Upgrade notes
