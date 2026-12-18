@@ -360,6 +360,36 @@ function checkVersions(adding) {
   }
 }
 
+/** Stops when a component the project has is older than the one these items need, and says how to replace it. `module` is its version: a component raises it when what it offers changes. */
+function checkInstalledComponents(lock, adding, item) {
+  const old = new Map()
+  for (const owner of adding) {
+    for (const name of [...owner.components ?? [], ...owner.kind === 'component' ? owner.needs ?? [] : []]) {
+      const entry = lock.components[name]
+      if (!entry || old.has(name)) continue
+      const { module } = sibling(owner, 'component', name)
+      if (module && isOlder(entry.module ?? '0', module)) old.set(name, `${label(owner.kind, owner.name)} needs a newer ${name} component: yours is for @cwa/nuxt ${entry.module ?? 'an older version'}, the new one for ${module}`)
+    }
+  }
+  if (!old.size) return
+  // What uses them has to go first, and come back last.
+  const going = []
+  const visit = (kind, name) => {
+    if (going.some(other => other.kind === kind && other.name === name)) return
+    for (const [otherKind, otherName] of usersOf(lock, kind, name)) visit(otherKind, otherName)
+    going.push({ kind, name })
+  }
+  for (const name of old.keys()) visit('component', name)
+  const top = item.kind === 'component' ? dirname(dirname(item.dir)) : dirname(item.dir)
+  const from = (kind, name) => item.source.repo ? `${name}${item.source.ref === 'main' ? '' : ` --ref ${item.source.ref}`}` : join(top, KINDS[kind].folder(name))
+  const back = [...going].reverse().filter(({ kind, name }) => !(kind === item.kind && name === item.name))
+  const commands = [
+    ...going.map(({ kind, name }) => `cwa remove ${kind} ${name} --no-database`),
+    ...[...back, item].map(({ kind, name }) => `cwa add ${kind} ${from(kind, name)} --no-database`),
+  ]
+  throw new Error(`${[...old.values()].join('\n')}\nNothing was changed. Commit your work, then replace them in this order. Your content stays in the database:\n${list(commands)}\nThen, with the stack running, "docker compose exec php bin/console doctrine:migrations:diff" writes a migration if their tables changed. Read it before you run it.`)
+}
+
 function checkExtensions(lock, adding) {
   for (const item of adding) {
     const missing = [...item.kind === 'extension' ? item.needs ?? [] : [], ...item.extensions ?? []].filter(name => !lock.extensions[name])
@@ -466,6 +496,7 @@ async function add(kind, target, opts) {
   // What this add brings, the item last: its components and layers come first.
   const adding = [...components, ...kind === 'theme' ? layers.slice().reverse() : [item]]
   checkVersions(adding)
+  checkInstalledComponents(lock, adding, item)
   checkExtensions(lock, adding)
   const pages = kind === 'theme' && opts.pages && existsSync(at('api/src/DataFixtures/AppScaffold.php'))
   const files = adding.flatMap(each => plan(each, { pages }).map(file => ({ ...file, owner: each })))
@@ -603,12 +634,14 @@ async function add(kind, target, opts) {
 // ---- remove ----
 
 /** Who still needs this item, among the others in the lock. */
-function neededBy(lock, kind, name) {
+function usersOf(lock, kind, name) {
   return items(lock).filter(([otherKind, otherName, entry]) => !(otherKind === kind && otherName === name) && (
     (kind === 'component' && (otherKind === 'component' ? entry.needs : entry.components)?.includes(name))
     || (kind === 'extension' && ((otherKind === 'extension' && entry.needs?.includes(name)) || (otherKind === 'theme' && entry.extensions?.includes(name))))
-  )).map(([otherKind, otherName]) => label(otherKind, otherName))
+  ))
 }
+
+const neededBy = (lock, kind, name) => usersOf(lock, kind, name).map(([otherKind, otherName]) => label(otherKind, otherName))
 
 /** How many rows use a component: content of its types, pages and layouts on its templates, and rows of its own classes. 0 when none, undefined when that can't be told. */
 function storedContent(entry) {

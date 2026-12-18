@@ -73,6 +73,7 @@ if [ "$CONTENT" != empty ]; then
   echo "$home" | grep -q 'Welcome to CWA' || fail "the home page has no 'Welcome to CWA' title"
 fi
 
+sh "$ROOT/packages/create-cwa/test/stale-component.sh" || fail "a component older than one that needs it (output above)"
 sh "$ROOT/packages/create-cwa/test/extension.sh" "$PROJECT" || fail "a theme with an extension (output above)"
 
 echo "create-cwa smoke passed: content $CONTENT"
