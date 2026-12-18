@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Added
+
+- `app:database:migrate` and the deploy's migrations plan refuse a pending migration that would create CWA's tables in a database that already has them, change nothing and say what to do. It prepares for the single baseline migration at beta, which only new projects use; a new functional test also checks the migrations match the entities. [fee2cd0](https://github.com/components-web-app/components-web-app/commit/fee2cd082199c4df4a2ab90a19acb2e33e33ef53)
+
 ### Fixed
 
 - `create-cwa`'s extension test no longer fails when a PHP security release is newer than the php base image's PHP (template CI only; `cwa add` was never affected). [e42ec17](https://github.com/components-web-app/components-web-app/commit/e42ec17031184bac7b3993eb1c6cfca9f1f0f454)
