@@ -8,6 +8,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- `@cwa/nuxt` 2.0.0-alpha.60, which the new editor package `@cwa/nuxt-tiptap` needs, and TipTap 3.35.3 (installed by `@nuxt/ui`) to match it. The template itself has no editor. [6b1180c](https://github.com/components-web-app/components-web-app/commit/6b1180c97318553f293b65513f0c702e3f8e7757)
 - api-components-bundle 2.0.0-alpha.72: pages and page data sort by modified date and route path, layouts by modified date and page count, and these lists no longer repeat or miss rows between pages of results. No migration. [1ec83d0](https://github.com/components-web-app/components-web-app/commit/1ec83d0aceeb4d870c9b4af5fe41b2dbbc804332)
 
 ### Added
