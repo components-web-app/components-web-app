@@ -6,17 +6,25 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.70](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.70) - 2026-12-18
+
 ### Upgrade notes
 
 - **New migration `api/migrations/Version20261218104645.php`: copy it.** It rewrites `_acb_form.form_type` to `Cwa\ApiBundle\…`, which alpha.69's rename migration missed. A form stored with one of the bundle's own form types (sign-up, password reset) fails with "Could not load type" until it runs. Sites whose forms use only `App\` types are unaffected. [80b9b60](https://github.com/components-web-app/components-web-app/commit/80b9b60e34a0720ccf9c417a7adf83edf8b75d14)
 
 ### Changed
 
+- api-components-bundle 2.0.0-alpha.71: a submit to a form that doesn't exist is a 404 on POST and PATCH (POST used to answer 201). [be570c3](https://github.com/components-web-app/components-web-app/commit/be570c3cb9a2c2cf7108a34ae15b6c6701c5e153)
 - `@cwa/nuxt` 2.0.0-alpha.59: phone edit mode, and fixes to scheduled drafts' timing; it needs no newer bundle. [085eb2e](https://github.com/components-web-app/components-web-app/commit/085eb2ecd363bfcfa0a40d047110dac36a60f985)
 
 ### Fixed
 
 - Forms stored with one of the bundle's own form types work again after the bundle rename: a new migration rewrites `_acb_form.form_type`. [80b9b60](https://github.com/components-web-app/components-web-app/commit/80b9b60e34a0720ccf9c417a7adf83edf8b75d14)
+
+### Security
+
+- The release's php base has PHP 8.5.14 (released 2026-12-17), which fixes OPcache type confusion crashing workers (GHSA-846w-7xwm-8x7c), temporary files of aborted requests filling the disk (GHSA-626f-5vcj-8h2p) and JIT memory corruption (GHSA-72xx-jh52-448m), among others. A site that can't take this release yet sets `CWA_CI_PHP_BASE_IMAGE` to the alpha.69 rebuild, `ghcr.io/components-web-app/cwa-php-base:2.0.0-alpha.69-r20261218`.
+- Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`). `pnpm audit`, `composer audit` and the e2e and create-cwa audits are otherwise clean.
 
 ## [2.0.0-alpha.69](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.69) - 2026-12-17
 
