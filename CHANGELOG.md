@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Changed
+
+- `@cwa/nuxt` 2.0.0-alpha.59: phone edit mode, and fixes to scheduled drafts' timing; it needs no newer bundle. [085eb2e](https://github.com/components-web-app/components-web-app/commit/085eb2ecd363bfcfa0a40d047110dac36a60f985)
+
 ## [2.0.0-alpha.69](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.69) - 2026-12-17
 
 ### Upgrade notes
