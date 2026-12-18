@@ -2446,7 +2446,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     uuid_uri_variables?: array{
  *         accept_any_identifier?: list<scalar|Param|null>,
  *     },
- *     change_history?: bool|array{ // A site-wide history of content changes, readable and restorable by whoever may publish. On by default and needs a migration for its table. `enabled` is fixed when the container is compiled, so it must be a literal boolean.
+ *     change_history?: bool|array{ // A site-wide history of content changes, readable by whoever may edit drafts; a restore needs the permission of the write it makes. On by default and needs a migration for its table. `enabled` is fixed when the container is compiled, so it must be a literal boolean.
  *         enabled?: bool|Param, // Resolved at compile time // Default: true
  *         max_age_days?: int|Param, // Days an entry is kept before the purge command removes it, from 1 to 60. // Default: 30
  *         max_entries?: int|Param, // The most entries the purge command keeps, oldest removed first, from 100 to 50000. The latest publish of each component is always kept, so the history can exceed it by one entry per published component. // Default: 10000
