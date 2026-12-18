@@ -20,7 +20,8 @@ THEMES=$(mktemp -d)
 cp -R "$HERE/extension/theme" "$THEMES/acme"
 php composer config repositories.acme '{"type": "path", "url": "acme-bundle", "options": {"symlink": false}}'
 # Composer's lock hash and Symfony's generated reference.php, up to date before the comparison.
-php composer update --lock --no-interaction --quiet
+# Never `--lock`: it refetches roave/security-advisories, which refuses the image's PHP after each PHP security release.
+php composer update acme/shop-bundle --no-interaction || fail "composer couldn't refresh the lock's hash"
 php bin/console cache:clear --quiet
 [ -d .git ] || git init -q
 before=$(state)
