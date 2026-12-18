@@ -6,9 +6,17 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- **New migration `api/migrations/Version20261218104645.php`: copy it.** It rewrites `_acb_form.form_type` to `Cwa\ApiBundle\…`, which alpha.69's rename migration missed. A form stored with one of the bundle's own form types (sign-up, password reset) fails with "Could not load type" until it runs. Sites whose forms use only `App\` types are unaffected. [80b9b60](https://github.com/components-web-app/components-web-app/commit/80b9b60e34a0720ccf9c417a7adf83edf8b75d14)
+
 ### Changed
 
 - `@cwa/nuxt` 2.0.0-alpha.59: phone edit mode, and fixes to scheduled drafts' timing; it needs no newer bundle. [085eb2e](https://github.com/components-web-app/components-web-app/commit/085eb2ecd363bfcfa0a40d047110dac36a60f985)
+
+### Fixed
+
+- Forms stored with one of the bundle's own form types work again after the bundle rename: a new migration rewrites `_acb_form.form_type`. [80b9b60](https://github.com/components-web-app/components-web-app/commit/80b9b60e34a0720ccf9c417a7adf83edf8b75d14)
 
 ## [2.0.0-alpha.69](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.69) - 2026-12-17
 
