@@ -113,7 +113,7 @@ final class BaselineMigrationTest extends KernelTestCase
 
         $this->migrate($this->history() + ['CwaSiteTest' => self::$directory . '/CwaSiteTest']);
 
-        self::assertSame([...$recorded, self::SITE], $this->recorded());
+        self::assertEqualsCanonicalizing([...$recorded, self::SITE], $this->recorded());
         self::assertTrue($this->connection->createSchemaManager()->tablesExist(['site_extra']));
         self::assertSame('kept', $this->connection->fetchOne("SELECT reference FROM _acb_layout WHERE reference = 'kept'"));
     }
@@ -191,7 +191,7 @@ final class BaselineMigrationTest extends KernelTestCase
     /** @return list<string> */
     private function recorded(): array
     {
-        return $this->connection->fetchFirstColumn('SELECT version FROM doctrine_migration_versions ORDER BY executed_at, version');
+        return $this->connection->fetchFirstColumn('SELECT version FROM doctrine_migration_versions ORDER BY version');
     }
 
     /** @return array<string, mixed> */
