@@ -16,7 +16,10 @@ auditConfig:
     - GHSA-gcqx-w48m-w2h4
 shamefullyHoist: true
 strictPeerDependencies: false
-minimumReleaseAge: 0
+# Third-party versions must be a day old. For an urgent security fix, add '<package>@<version>' below; remove it once it's a day old.
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@cwa/*'
 allowBuilds:
   '@parcel/watcher': true
   esbuild: true

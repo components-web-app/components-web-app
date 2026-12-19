@@ -79,6 +79,8 @@ The CLI lives in `packages/create-cwa/`. It is published manually via a git tag;
 
 **Updating the module / front-end deps:** on the host use `pnpm up/remove/dedupe --lockfile-only` (a plain host `pnpm up` fails with `ERR_PNPM_UNEXPECTED_STORE`, because host `node_modules` comes from the container's store), then `docker compose restart app`. Then `pnpm run build` (runs `vue-tsc` via `typescript.typeCheck: true`) and a real-browser hydration check (see *Front end*).
 
+**Third-party npm versions must be a day old** (`minimumReleaseAge: 1440` in `app/pnpm-workspace.yaml`; `@cwa/*` is excluded). It also checks the lockfile, so `--frozen-lockfile` (CI, the image builds, the dev container) fails with `ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION` on a younger entry: wait, or for an urgent security fix add `<package>@<version>` to `minimumReleaseAgeExclude` and remove it later. **Keep the number although it's pnpm's default:** unset, pnpm doesn't refuse a young version, it adds an exception for it to the file. `cwa add` in a project follows the same rule.
+
 **Check after every dependency change:**
 ```sh
 grep -nE '^  vue@3\.5\.[0-9]+:' app/pnpm-lock.yaml   # must print exactly one line
