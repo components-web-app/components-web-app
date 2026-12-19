@@ -6,9 +6,17 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- **The new security scan needs `.semgrep/`, `.semgrepignore`, `bin/devops/security-scan.sh` and its job in `.gitlab-ci.yml` or `.github/workflows/ci.yml`.** Run `sh bin/devops/security-scan.sh` (needs Docker) before you push: a finding fails the pipeline, though never a deploy. Fix it, or add a `nosemgrep: <rule>` comment with the reason if it isn't a problem. Expect `cwa-v-html` on existing uses of `v-html`.
+
 ### Changed
 
 - The app installs a third-party npm version only once it is a day old (`minimumReleaseAge` in `app/pnpm-workspace.yaml`); `@cwa/*` packages have no wait. A build fails if `pnpm-lock.yaml` has a younger one. For an urgent security fix, add `<package>@<version>` to `minimumReleaseAgeExclude`. [ecbffaa](https://github.com/components-web-app/components-web-app/commit/ecbffaa80ab06faa9f7217d63e9e6ddcda24b7eb)
+
+### Added
+
+- A security scan of the code on every push, with Semgrep: its PHP, secrets and GitHub Actions rules, and our own for mistakes specific to CWA. `CWA_CI_SECURITY_SCAN_DISABLED="true"` turns it off. [8c1b0c8](https://github.com/components-web-app/components-web-app/commit/8c1b0c819a2dd16eed86a241d749972a17746f44)
 
 ## [2.0.0-alpha.71](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.71) - 2026-12-19
 
