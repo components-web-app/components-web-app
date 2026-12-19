@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Changed
+
+- The app installs a third-party npm version only once it is a day old (`minimumReleaseAge` in `app/pnpm-workspace.yaml`); `@cwa/*` packages have no wait. A build fails if `pnpm-lock.yaml` has a younger one. For an urgent security fix, add `<package>@<version>` to `minimumReleaseAgeExclude`. [ecbffaa](https://github.com/components-web-app/components-web-app/commit/ecbffaa80ab06faa9f7217d63e9e6ddcda24b7eb)
+
 ## [2.0.0-alpha.71](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.71) - 2026-12-19
 
 ### Upgrade notes
