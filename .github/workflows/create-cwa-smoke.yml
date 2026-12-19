@@ -81,7 +81,7 @@ jobs:
 
       - name: Upload the create-cwa log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: create-cwa-smoke-${{ matrix.content }}
           path: ${{ runner.temp }}/smoke/create-cwa.log
