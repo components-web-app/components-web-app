@@ -1,0 +1,8 @@
+# Replaces Semgrep's own list, which also skips every build/ folder. Files git ignores are skipped anyway.
+.git/
+.semgrep/
+node_modules/
+vendor/
+var/
+tests/
+bin/test/

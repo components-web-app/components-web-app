@@ -105,7 +105,9 @@
       "exclude": [
         ".github/",
         ".gitlab-ci.yml",
-        "bin/devops/"
+        "bin/devops/",
+        ".semgrep/",
+        ".semgrepignore"
       ]
     }
   },

@@ -192,6 +192,29 @@ jobs:
       - name: Check media credentials are Workload Identity or a key, never both
         run: sh bin/test/media-credentials.sh
 
+  # Static security scan (#269). No deploy waits for it: a finding fails the run, a scan that couldn't run (exit 2) only warns.
+  security-scan:
+    name: Security scan
+    runs-on: ubuntu-latest
+    needs: setup
+    if: vars.CWA_CI_TEST_DISABLED != 'true' && vars.CWA_CI_SECURITY_SCAN_DISABLED != 'true'
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Scan the code with Semgrep
+        run: |
+          code=0
+          sh bin/devops/security-scan.sh || code=$?
+          if [ "$code" = 2 ]; then
+            echo "::warning::The security scan couldn't run."
+            exit 0
+          fi
+          exit "$code"
+
   # compose.prod.yaml renders with every required value and refuses without each one (#207). Only the compose CLI.
   compose-config:
     name: Compose config

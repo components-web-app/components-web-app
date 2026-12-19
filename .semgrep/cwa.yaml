@@ -1,0 +1,75 @@
+# The project's own Semgrep rules. Add yours in another file in this folder: bin/devops/security-scan.sh runs them all.
+rules:
+  - id: cwa-visitor-ip
+    message: Behind Cloudflare getClientIp() is an edge address shared by many visitors. Inject App\Http\VisitorIp (#225).
+    severity: ERROR
+    languages: [php]
+    patterns:
+      - pattern-either:
+          - pattern: $R->getClientIp()
+          - pattern: $R->getClientIps()
+          - pattern: $_SERVER["REMOTE_ADDR"]
+          - pattern: $R->server->get("REMOTE_ADDR", ...)
+    paths:
+      include: ["**/api/src/**"]
+      exclude: ["**/api/src/Http/VisitorIp.php"]
+  - id: cwa-no-store-without-private-php
+    message: A bare no-store response is coalesced by Souin and one visitor can get another visitor's response. Add private.
+    severity: ERROR
+    languages: [php]
+    pattern-either:
+      - patterns:
+          - pattern-either:
+              - pattern: $H->set("Cache-Control", "$V", ...)
+              - pattern: |
+                  [..., "Cache-Control" => "$V", ...]
+              - pattern: |
+                  header("$V", ...)
+          - metavariable-regex: {metavariable: $V, regex: "(?is)^(?!.*\\bprivate\\b).*\\bno-store\\b"}
+      - patterns:
+          - pattern-either:
+              - pattern: $R->headers->addCacheControlDirective("no-store", ...)
+              - pattern: |
+                  $R->setCache([..., "no_store" => true, ...])
+          - pattern-not-inside: |
+              $R->setPrivate();
+              ...
+          - pattern-not-inside: |
+              $R->headers->addCacheControlDirective("private", ...);
+              ...
+          - pattern-not: |
+              $R->setCache([..., "private" => true, ...])
+  - id: cwa-no-store-without-private-js
+    message: A bare no-store response is coalesced by Souin and one visitor can get another visitor's response. Add private.
+    severity: ERROR
+    languages: [js, ts]
+    patterns:
+      - pattern-either:
+          - pattern: setResponseHeader($E, $K, "$V")
+          - pattern: setHeader($E, $K, "$V")
+          - pattern: appendResponseHeader($E, $K, "$V")
+          - pattern: $X.setHeader($K, "$V")
+          - pattern: $X.headers.set($K, "$V")
+          - patterns:
+              - pattern-inside: |
+                  {..., $K: "$V", ...}
+              - pattern: |
+                  $K: "$V"
+      - metavariable-regex: {metavariable: $K, regex: "(?i)^[\"\u0027]?cache-control[\"\u0027]?$"}
+      - metavariable-regex: {metavariable: $V, regex: "(?is)^(?!.*\\bprivate\\b).*\\bno-store\\b"}
+  - id: cwa-unanchored-host-pattern
+    message: Symfony does not anchor this pattern. Write it as ^(?:a|b)$, or only the outer alternatives are anchored.
+    severity: ERROR
+    languages: [generic]
+    options: {generic_ellipsis_max_span: 0}
+    paths:
+      exclude: ["*.md", "**/bin/test/**"]
+    pattern-regex: |-
+      (?m)^(?!\s*(?:#|//))[^\n#]*?\b(?:TRUSTED_HOSTS|CORS_ALLOW_ORIGIN|trustedHosts|corsAllowOrigin|trusted_hosts|allow_origin)\b["']?\s*[=:](?![\s"'\[]*(?:\$\{\w+:)?-?(?:\}|\^(?:https\??://|https\?://)?\([^\n]*\)(?:\(:\[0-9\]\+\)\?)?\\?\$))[^\n|]*\|[^\n]*$
+  - id: cwa-v-html
+    message: v-html writes unsanitised HTML. Use v-cwa-html for stored content. If the value never holds visitor or editor input, mark the line with nosemgrep and say why.
+    severity: ERROR
+    languages: [generic]
+    paths:
+      include: ["*.vue"]
+    pattern-regex: "(?<![\\w-])v-html(?:\\.[\\w.]+)?\\s*=\\s*[\"\u0027]"

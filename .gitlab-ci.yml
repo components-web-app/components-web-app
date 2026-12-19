@@ -201,6 +201,26 @@ compose config:
     variables:
       - $CWA_CI_TEST_DISABLED == "true"
 
+# Static security scan (#269). No deploy waits for it: a finding fails the pipeline, a scan that couldn't run (exit 2) only warns.
+security scan:
+  stage: test
+  # Keep the same as bin/devops/security-scan.sh's IMAGE.
+  image: semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+  before_script: [ ]
+  dependencies: [ ]
+  needs: [ ]
+  allow_failure:
+    exit_codes: [2]
+  script:
+    - sh bin/devops/security-scan.sh
+  only:
+    - branches
+  except:
+    variables:
+      - $CWA_CI_TEST_DISABLED == "true"
+      - $CWA_CI_SECURITY_SCAN_DISABLED == "true"
+      - $CWA_CI_PATCH_RUN == "true"
+
 # Browser tests (#157): this ref's images in a throwaway stack, before any deploy. Opt-in with CWA_CI_E2E_ENABLED="true".
 browser tests:
   stage: test
