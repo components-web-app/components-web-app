@@ -111,7 +111,8 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 
 | Template | api-components-bundle | `@cwa/nuxt` |
 |---|---|---|
-| 2.0.0-alpha.70 (latest) | 2.0.0-alpha.71 | 2.0.0-alpha.59 |
+| 2.0.0-alpha.71 (latest) | 2.0.0-alpha.74 | 2.0.0-alpha.65 |
+| 2.0.0-alpha.70 | 2.0.0-alpha.71 | 2.0.0-alpha.59 |
 | 2.0.0-alpha.69 | 2.0.0-alpha.70 | 2.0.0-alpha.58 |
 | 2.0.0-alpha.68 | 2.0.0-alpha.68 | 2.0.0-alpha.56 |
 | 2.0.0-alpha.67 | 2.0.0-alpha.66 | 2.0.0-alpha.55 |
@@ -141,6 +142,8 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 
 | `@cwa/nuxt` | Needs api-components-bundle at least | Why |
 |---|---|---|
+| 2.0.0-alpha.63 | 2.0.0-alpha.73 | The status and role filters on admin lists; with an older bundle they are hidden |
+| 2.0.0-alpha.61 | 2.0.0-alpha.72 | Sorting admin lists by updated date, route and page count; with an older bundle those columns don't sort |
 | 2.0.0-alpha.58 | 2.0.0-alpha.69 | Purge all cached data sends `{"all": true}`, and the orphan reports read `/_/content_health` and `/_/uploadable_health` (skip alpha.57: it moved `#cwa/composables/*` imports) |
 | 2.0.0-alpha.56 | 2.0.0-alpha.67 | Two-factor setup says when a skip is the only one, from alpha.67's setup deadline |
 | 2.0.0-alpha.55 | 2.0.0-alpha.66 | The warning before a session ends reads `/me`'s `sessionEndsAt` |

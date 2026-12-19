@@ -6,12 +6,27 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.71](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.71) - 2026-12-19
+
+### Upgrade notes
+
+- **Rich text has moved to the package `@cwa/nuxt-tiptap`** (0.1.0-alpha.3, needs `@cwa/nuxt` 2.0.0-alpha.62 or later). It replaces the editor files `cwa add` copied into a site. The old copy keeps working, so a site can move after this release. Start from a clean commit and work locally:
+  1. Update `@cwa/nuxt` first.
+  2. If the site has a theme from the themes repository, remove it: `cwa remove theme <name> -y --no-database`.
+  3. Remove the components that use the editor, then the editor: `cwa remove component question`, `html-content`, then `rich-text`, each with `-y --no-database`. Stored text stays in the database. `cwa` stops if you changed any of those files: don't use `--force`, follow the package's steps by hand.
+  4. Add the components back with `cwa add component <name> -y --no-database`, and the theme last. Adding the theme first fails its database check.
+  - A site whose own components use `<HtmlField>` renames it to `<CwaHtmlField prose-class="prose max-w-none">`. The [package's guide](https://github.com/components-web-app/cwa-nuxt-tiptap#move-from-the-copied-editor) has every rename and the steps for a site that copied the editor by hand.
+- **Take bundle 2.0.0-alpha.74 before or together with API Platform 5.1.** A site that can't yet stays on 5.0 with `"api-platform/core": "~5.0.11"`.
+- **Only for a site with its own admin screens:** `CwaAdminList`'s `order-options` is gone (use a column's `sort` and the list's `default-order`), and `CwaUiFormSection` lays itself out differently on a page ([module notes](https://github.com/components-web-app/cwa-nuxt-module/releases/tag/v2.0.0-alpha.61)).
+- **Copy `api/src/Database/BaselineMigrationGuard.php` together with `api/src/Command/MigrateDatabaseCommand.php` and `MigrationsPlanCommand.php`:** both commands now need it. [fee2cd0](https://github.com/components-web-app/components-web-app/commit/fee2cd082199c4df4a2ab90a19acb2e33e33ef53)
+- No new migration.
+
 ### Changed
 
 - API Platform 5.1.0 (from 5.0.13). It needs bundle 2.0.0-alpha.74: older ones can return a 500. The template's API responses are the same; a site with its own `input`/`output` classes, `DateFilter` or JSON:API clients should read [its breaking changes](https://github.com/api-platform/core/releases/tag/v5.1.0). No migration. [f9364c0](https://github.com/components-web-app/components-web-app/commit/f9364c050ac24209aa05d4784055d293c5ceb7c8)
 - `@cwa/nuxt` 2.0.0-alpha.65: on a phone, the keyboard stays open when a manager bar button such as Apply or Edit on page moves you to other text, and the bar no longer covers the cursor near the bottom of a page. [459679d](https://github.com/components-web-app/components-web-app/commit/459679dbc9fcac8373acfa5ecfd6a203b56b56e1)
 - `@cwa/nuxt` 2.0.0-alpha.63: on a phone, tapping text in a component already selected no longer scrolls the page, and tapping a link in text you are editing no longer closes the editor. Pages, page data and Users filter by status and role in the admin (needs bundle 2.0.0-alpha.73). [a4063e9](https://github.com/components-web-app/components-web-app/commit/a4063e9a20cc6405ab37a6b6ed31c39765f34f36)
-- api-components-bundle 2.0.0-alpha.74: on API Platform 5.1, an operation with a separate `output` class no longer returns a 500. Take it before or with API Platform 5.1; the template is on 5.0.13. No migration. [a4063e9](https://github.com/components-web-app/components-web-app/commit/a4063e9a20cc6405ab37a6b6ed31c39765f34f36)
+- api-components-bundle 2.0.0-alpha.74: on API Platform 5.1, an operation with a separate `output` class no longer returns a 500. No migration. [a4063e9](https://github.com/components-web-app/components-web-app/commit/a4063e9a20cc6405ab37a6b6ed31c39765f34f36)
 - api-components-bundle 2.0.0-alpha.73: admin lists can be filtered, pages and page data by `routeStatus`, users by `accountStatus` and `roleLevel`. No migration. Only a test that pins a list's exact `search.mapping`, or a `Collection` component's `queryParameters`, needs the new names. [56e43cd](https://github.com/components-web-app/components-web-app/commit/56e43cd79f17e73400d04c9b265e6696d44827a9)
 - `@cwa/nuxt` 2.0.0-alpha.62: on a phone, one tap on a page's text opens the keyboard with the cursor where you tapped, and Publish works on the first press while typing. Admin lists sort by their column headers (needs bundle 2.0.0-alpha.72), and Site settings, My profile and the Dashboard have a new layout. Only a site with its own admin screens has edits to make: `CwaAdminList`'s `order-options` is gone (use a column's `sort` and the list's `default-order`), and `CwaUiFormSection` lays itself out differently on a page ([module notes](https://github.com/components-web-app/cwa-nuxt-module/releases/tag/v2.0.0-alpha.61)). [4718602](https://github.com/components-web-app/components-web-app/commit/4718602986b6b99fcc1fe22b0d1ca25737a7b4b6)
 - `@cwa/nuxt` 2.0.0-alpha.60, which the new editor package `@cwa/nuxt-tiptap` needs, and TipTap 3.35.3 (installed by `@nuxt/ui`) to match it. The template itself has no editor. [6b1180c](https://github.com/components-web-app/components-web-app/commit/6b1180c97318553f293b65513f0c702e3f8e7757)
@@ -25,6 +40,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - `cwa add` stops when a component it needs is already in the project but too old, and prints the commands that replace it. It used to add the item anyway, which then didn't work. [c2d7a42](https://github.com/components-web-app/components-web-app/commit/c2d7a42eabe93d1a9928dfb6d32e6ed1f22d371c)
 - `create-cwa`'s extension test no longer fails when a PHP security release is newer than the php base image's PHP (template CI only; `cwa add` was never affected). [e42ec17](https://github.com/components-web-app/components-web-app/commit/e42ec17031184bac7b3993eb1c6cfca9f1f0f454)
+
+### Security
+
+- Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`). `pnpm audit`, `composer audit` and the e2e and create-cwa audits are otherwise clean.
 
 ## [2.0.0-alpha.70](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.70) - 2026-12-18
 
