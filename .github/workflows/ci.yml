@@ -12,6 +12,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# New repositories give the token read access only, so a job that pushes an image asks for packages: write itself.
+permissions:
+  contents: read
+  packages: read
+
 defaults:
   run:
     shell: bash
@@ -42,6 +47,9 @@ jobs:
   build-api:
     name: Build API
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     needs: setup
     # The pushed digest, which the deploys pin and promote (#164).
     outputs:
@@ -79,6 +87,9 @@ jobs:
   build-app:
     name: Build App
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     needs: setup
     # The pushed digest, which the deploys pin and promote (#164).
     outputs:

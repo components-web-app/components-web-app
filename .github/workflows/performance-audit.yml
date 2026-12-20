@@ -25,6 +25,9 @@ on:
           - desktop
           - mobile,desktop
 
+permissions:
+  contents: read
+
 defaults:
   run:
     shell: bash
