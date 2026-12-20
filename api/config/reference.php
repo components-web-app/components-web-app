@@ -2464,6 +2464,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         max_entries?: int|Param, // The most entries the purge command keeps, oldest removed first, from 100 to 50000. The latest publish of each component is always kept, so the history can exceed it by one entry per published component. // Default: 10000
  *         ...<string, mixed>
  *     },
+ *     bin?: array{ // The bin holding components removed from a page until they are restored or deleted for good.
+ *         max_age_days?: int|Param, // Days a component stays in the bin before `cwa:api:purge-bin` deletes it for good, from 1 to 3650. // Default: 30
+ *     },
  *     audit_log?: array{ // An append-only record of security events, readable by user admins. Needs a migration for its table.
  *         max_age_days?: int|Param, // Days an entry is kept before the purge command removes it, from 1 to 3650. // Default: 365
  *         client_address_max_age_days?: int|Param, // Days an entry keeps its client address before the purge command clears it, from 1 to 3650. // Default: 90

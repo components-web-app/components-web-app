@@ -1,7 +1,7 @@
 {{- if .Values.cronjobs.dataPurge.enabled }}
-# Daily purge of expired security data (#251): assistant sign-ins, change history past its limits, old audit log entries.
+# Daily purge of expired data (#251): assistant sign-ins, change history past its limits, old audit log entries, old items in the bin.
 # One container per command, in order, each through the entrypoint; its own name label so no Service selects it.
-{{- $commands := list "cwa:api:purge-assistant-connections" "cwa:api:purge-change-history" "cwa:api:purge-audit-log" }}
+{{- $commands := list "cwa:api:purge-assistant-connections" "cwa:api:purge-change-history" "cwa:api:purge-audit-log" "cwa:api:purge-bin" }}
 apiVersion: batch/v1
 kind: CronJob
 metadata:
