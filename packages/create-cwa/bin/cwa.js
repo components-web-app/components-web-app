@@ -444,16 +444,24 @@ function restartApp() {
   if (!ok) console.warn(`Restart it yourself: docker compose restart app\n${out}`)
 }
 
+// Deletes app/themes/node_modules' copy of a dependency app/node_modules has on the same major, so there's one TipTap, ProseMirror and Yjs.
+const PRUNE_SCRIPT = `const fs = require('fs'), keep = new Set(process.argv.slice(1)), major = d => JSON.parse(fs.readFileSync(d + '/package.json', 'utf8')).version.split('.')[0]
+const names = fs.readdirSync('node_modules').flatMap(n => n.startsWith('@') ? fs.readdirSync('node_modules/' + n).map(s => n + '/' + s) : n.startsWith('.') ? [] : [n])
+for (const n of names) { try { if (!keep.has(n) && major('node_modules/' + n) === major('../node_modules/' + n)) fs.rmSync('node_modules/' + n, { recursive: true }) } catch {} }`
+const PRUNE_HIDDEN = `echo ${Buffer.from(PRUNE_SCRIPT).toString('base64')} | base64 -d | node -`
+// Vite keeps its pre-bundled copies of the packages it saw, so a changed app/themes/node_modules needs a new one.
+const CLEAR_VITE_CACHE = 'rm -rf node_modules/.cache/vite'
+
 /** Installs the npm packages every item in the template repository needs and app/node_modules lacks, in app/themes/node_modules. */
 function installHidden(packages) {
   if (Object.keys(packages).length) {
     write(HIDDEN_PACKAGES[0], `${JSON.stringify({ private: true, dependencies: packages }, null, 2)}\n`)
     write(HIDDEN_PACKAGES[1], THEME_WORKSPACE)
-    inApp('The npm packages couldn\'t be installed.', 'cd themes && pnpm install --ignore-scripts')
+    inApp('The npm packages couldn\'t be installed.', `cd themes && pnpm install --ignore-scripts && ${PRUNE_HIDDEN} ${Object.keys(packages).join(' ')} && ${CLEAR_VITE_CACHE}`)
   }
   else {
     for (const path of HIDDEN_PACKAGES) remove(path)
-    if (existsSync(at('app/themes/node_modules'))) inApp('app/themes/node_modules couldn\'t be deleted.', 'rm -rf themes/node_modules')
+    if (existsSync(at('app/themes/node_modules'))) inApp('app/themes/node_modules couldn\'t be deleted.', `rm -rf themes/node_modules && ${CLEAR_VITE_CACHE}`)
   }
 }
 
