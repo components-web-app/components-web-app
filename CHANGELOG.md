@@ -29,6 +29,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Fixed
 
+- `cwa add` in the template repository no longer installs a second copy of TipTap, ProseMirror and Yjs beside the app's, which broke typing in the editor. Projects made with `create-cwa` weren't affected. [50f4875](https://github.com/components-web-app/components-web-app/commit/50f48755c67694e8b98c96d147c096fde5cf6143)
 - GitHub: the image build jobs ask for the access they need to push, so they work in a repository whose workflow token is read-only by default. [d97f342](https://github.com/components-web-app/components-web-app/commit/d97f3426caa1ed0e1e54e725670363b8324afccc)
 - The security scan stops after five minutes when semgrep.dev doesn't answer, and only warns. [5ce6232](https://github.com/components-web-app/components-web-app/commit/5ce6232137546f83edba67babc30f5cc8c04ce76)
 
