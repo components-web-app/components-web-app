@@ -6,6 +6,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.72](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.72) - 2026-12-20
+
 ### Upgrade notes
 
 - **Deleted components now go to Trash, which needs a migration and a daily purge.** Update the bundle to 2.0.0-alpha.79 and `@cwa/nuxt` to 2.0.0-alpha.72 together. [5624234](https://github.com/components-web-app/components-web-app/commit/56242348c9ad90d3ce052cb1919a74d2baae3dba)
@@ -32,6 +34,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 - `cwa add` in the template repository no longer installs a second copy of TipTap, ProseMirror and Yjs beside the app's, which broke typing in the editor. Projects made with `create-cwa` weren't affected. [50f4875](https://github.com/components-web-app/components-web-app/commit/50f48755c67694e8b98c96d147c096fde5cf6143)
 - GitHub: the image build jobs ask for the access they need to push, so they work in a repository whose workflow token is read-only by default. [d97f342](https://github.com/components-web-app/components-web-app/commit/d97f3426caa1ed0e1e54e725670363b8324afccc)
 - The security scan stops after five minutes when semgrep.dev doesn't answer, and only warns. [5ce6232](https://github.com/components-web-app/components-web-app/commit/5ce6232137546f83edba67babc30f5cc8c04ce76)
+
+### Security
+
+- Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`). `pnpm audit`, `composer audit` and the e2e and create-cwa audits are otherwise clean.
 
 ## [2.0.0-alpha.71](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.71) - 2026-12-19
 
