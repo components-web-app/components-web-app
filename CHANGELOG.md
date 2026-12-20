@@ -8,15 +8,29 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Upgrade notes
 
+- **Deleted components now go to Trash, which needs a migration and a daily purge.** Update the bundle to 2.0.0-alpha.79 and `@cwa/nuxt` to 2.0.0-alpha.71 together. [5624234](https://github.com/components-web-app/components-web-app/commit/56242348c9ad90d3ce052cb1919a74d2baae3dba)
+  - Run `doctrine:migrations:diff` and commit the result, or copy `api/migrations/Version20261220181052.php`.
+  - Kubernetes: copy `helm/cwa/templates/data-purge-cronjob.yaml` with the bundle update, not before it: it runs `cwa:api:purge-bin`, which older bundles don't have.
+  - Single server: take the new data purge line in `bin/server/cron.example` into the server's crontab. Without it nothing is ever removed from Trash.
+- **Update `@cwa/nuxt` before you add or replace a theme or component.** From this release on, the themes install a rich-text editor (`@cwa/nuxt-tiptap` 0.1.0-alpha.4) that needs `@cwa/nuxt` 2.0.0-alpha.69 or later; with an older one Nuxt doesn't start.
+- **A site that already uses `@cwa/nuxt-tiptap` moves it to 0.1.0-alpha.4 together with `@cwa/nuxt` 2.0.0-alpha.71.** With the older editor, looking at an earlier version of a text can change what another person is editing.
 - **The new security scan needs `.semgrep/`, `.semgrepignore`, `bin/devops/security-scan.sh` and its job in `.gitlab-ci.yml` or `.github/workflows/ci.yml`.** Run `sh bin/devops/security-scan.sh` (needs Docker) before you push: a finding fails the pipeline, though never a deploy. Fix it, or add a `nosemgrep: <rule>` comment with the reason if it isn't a problem. Expect `cwa-v-html` on existing uses of `v-html`.
 
 ### Changed
 
+- `@cwa/nuxt` 2.0.0-alpha.71: Trash for deleted components, a History tab that shows and restores a component's earlier versions, search, filters and a chart in the Security log, and components another editor adds appear without a reload. [1486bdc](https://github.com/components-web-app/components-web-app/commit/1486bdce60370394a1c65a238e53abfab5385902) [91e4a52](https://github.com/components-web-app/components-web-app/commit/91e4a52a653d0de37288f0bf6788cb38c9e68d40) [fb1e07e](https://github.com/components-web-app/components-web-app/commit/fb1e07e138c98847f07e8224f3e16e772a44195f)
+- api-components-bundle 2.0.0-alpha.79: Trash and its daily purge (30 days by default), Security log filters, counts and export, and assistant tools that create page data and update pages. An account that can't publish is refused (403) in three more cases, and a component held only by an unpublished one is no longer readable by visitors. One migration. [03f13ef](https://github.com/components-web-app/components-web-app/commit/03f13efa6e35f9017ff0557d47bc4aa6b6a053b3) [5624234](https://github.com/components-web-app/components-web-app/commit/56242348c9ad90d3ce052cb1919a74d2baae3dba) [19b255e](https://github.com/components-web-app/components-web-app/commit/19b255ea769cc991c6bf3e2f82588e4cbe495852) [1245ae3](https://github.com/components-web-app/components-web-app/commit/1245ae365d331b48893b181ded836015ee9921e6)
+- GitLab: `database backup production` can be started as soon as the pipeline exists, without waiting for the earlier jobs. [303cbf7](https://github.com/components-web-app/components-web-app/commit/303cbf7167190a65f98486402eaedadd5e0fa7f5)
 - The app installs a third-party npm version only once it is a day old (`minimumReleaseAge` in `app/pnpm-workspace.yaml`); `@cwa/*` packages have no wait. A build fails if `pnpm-lock.yaml` has a younger one. For an urgent security fix, add `<package>@<version>` to `minimumReleaseAgeExclude`. [ecbffaa](https://github.com/components-web-app/components-web-app/commit/ecbffaa80ab06faa9f7217d63e9e6ddcda24b7eb)
 
 ### Added
 
 - A security scan of the code on every push, with Semgrep: its PHP, secrets and GitHub Actions rules, and our own for mistakes specific to CWA. `CWA_CI_SECURITY_SCAN_DISABLED="true"` turns it off. [8c1b0c8](https://github.com/components-web-app/components-web-app/commit/8c1b0c819a2dd16eed86a241d749972a17746f44)
+
+### Fixed
+
+- GitHub: the image build jobs ask for the access they need to push, so they work in a repository whose workflow token is read-only by default. [d97f342](https://github.com/components-web-app/components-web-app/commit/d97f3426caa1ed0e1e54e725670363b8324afccc)
+- The security scan stops after five minutes when semgrep.dev doesn't answer, and only warns. [5ce6232](https://github.com/components-web-app/components-web-app/commit/5ce6232137546f83edba67babc30f5cc8c04ce76)
 
 ## [2.0.0-alpha.71](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.71) - 2026-12-19
 
