@@ -15,7 +15,10 @@ fi
 report=$(mktemp -d)
 # The checkout can belong to another user than the container's.
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$PWD"
-semgrep scan --metrics=off --disable-version-check --quiet --severity ERROR \
+# With no answer from semgrep.dev, Semgrep retries for minutes. macOS has no timeout command.
+limit=
+command -v timeout >/dev/null 2>&1 && limit="timeout -k 10 300"
+$limit semgrep scan --metrics=off --disable-version-check --quiet --severity ERROR \
 	--config p/php --config p/secrets --config p/github-actions --config .semgrep \
 	--json --output "$report/semgrep.json" . || { echo "Semgrep couldn't run (are its rules on semgrep.dev reachable?)"; exit 2; }
 
