@@ -421,6 +421,8 @@ database backup production:
   stage: production
   when: manual
   allow_failure: true
+  # Waits for no job, so a failed pipeline can't block a backup; it uses the last php image built for this branch.
+  needs: [ ]
   environment:
     name: production
     url: https://$KUBE_INGRESS_BASE_DOMAIN
