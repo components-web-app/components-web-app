@@ -12,6 +12,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- README: new screenshots from the `cheese-shop` theme (editing on the page, What changed, the Pages admin, the admin menu, phones), a clearer opening, highlights and an FAQ, and older version rows folded away. [3a74f771](https://github.com/components-web-app/components-web-app/commit/3a74f7713a34ef185e7a74bfdc832729ab62cd08)
 - Ready for the editor's live co-editing through the site's Nuxt server (a WebSocket on `/_cwa/collaboration`; the editor version that uses it isn't released yet). The chart adds a second Ingress for that path with an hour's proxy timeouts (`ingress.collaboration`, on by default; it copies the main ingress's annotations but not its certificate or alias ones), the PWA pods get 45 seconds to stop (`pwa.terminationGracePeriodSeconds`), and in scaled mode they reach the release's Redis on database 1 (`NUXT_CWA_REDIS_URL`, `NUXT_CWA_REDIS_PASSWORD`), which its NetworkPolicy now allows. `compose.prod.yaml` gives the app 45 seconds to stop. Single-pod sites set nothing. [2602daa](https://github.com/components-web-app/components-web-app/commit/2602daa69cb06a3d45547e983938d6682e20a624)
 - `@cwa/nuxt` 2.0.0-alpha.75: in Safari, placing a clone of a link no longer opens the link; the admin menu opens at once, and its headings are readable on a phone. [47e601d](https://github.com/components-web-app/components-web-app/commit/47e601d40307d2af93d330251e3699d4d9de700c)
 
