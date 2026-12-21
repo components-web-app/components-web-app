@@ -14,7 +14,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - api-components-bundle 2.0.0-alpha.80, which adds `cwa:api:generate-migration`: `doctrine:migrations:diff` with no `down()` and no questions. No migration. [15bf856](https://github.com/components-web-app/components-web-app/commit/15bf856ae7d916872b6405361c377762a7ee16e3)
 - api-components-bundle 2.0.0-alpha.81: a connected assistant gets the real link to a page or entry it creates, and the site's address when it reads pages and routes. No migration. [ee6ff47](https://github.com/components-web-app/components-web-app/commit/ee6ff4740ce9f569e68fc505b99f570d7925789c)
-- `app/nuxt.config.ts` says why `vue.compilerOptions.comments` is on: the editor finds components by the module's HTML comments, so a site must keep it. [9d78a82](https://github.com/components-web-app/components-web-app/commit/9d78a82aeecbba755f9a2df865814334355f996f)
+- `@cwa/nuxt` 2.0.0-alpha.73: `cwa make:component` can run without prompts, and several fixes to History, saving and choosing drafts. `vue.compilerOptions.comments` is gone from `app/nuxt.config.ts`: the editor no longer needs it. A site can remove it once it's on alpha.73, not before; leaving it does no harm. [284d90b](https://github.com/components-web-app/components-web-app/commit/284d90bf0356f38bb240151154c9d8e2e8bee49c)
 - CLAUDE.md uses `cwa:api:generate-migration`, and the Dockerfile says what PHP 8.6 waits for (APCu and xdebug). [abdd3de](https://github.com/components-web-app/components-web-app/commit/abdd3dec652844be50e2967c0186429aacf77063)
 
 ### Added
