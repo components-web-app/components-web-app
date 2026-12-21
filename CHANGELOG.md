@@ -6,6 +6,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-alpha.73](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.73) - 2026-12-21
+
 ### Upgrade notes
 
 - **The in-cluster PostgreSQL restarts once on the next deploy if it has a volume**, to take a new setting (below). The site's database is away for a few seconds. One without a volume isn't restarted, because that would empty it: it gets the setting when it's next created. An external database isn't touched. [5ee267f](https://github.com/components-web-app/components-web-app/commit/5ee267fec62bd76e1946ab06ff3fca32a2e171b5)
@@ -37,6 +39,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 ### Security
 
 - Twig 3.32.1, for four advisories published on 2026-12-21 (CVE-2026-156285 to CVE-2026-156288; the highest is rated high). The template and the bundle don't use the affected features (the sandbox, `embed` and macros); a site whose own templates do should update soon. [ee6ff47](https://github.com/components-web-app/components-web-app/commit/ee6ff4740ce9f569e68fc505b99f570d7925789c)
+- Still accepted: deepmerge 4.3.1 (GHSA-gcqx-w48m-w2h4, low, no fixed release; build-only, never in `.output`). `pnpm audit`, `composer audit` and the e2e and create-cwa audits are otherwise clean.
 
 ## [2.0.0-alpha.72](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.72) - 2026-12-20
 
