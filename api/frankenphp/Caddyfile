@@ -51,7 +51,7 @@
 	}
 
     # {client_ip} is the address that reached the ingress, read right to left from trusted proxies (#106).
-    # Another proxy with public addresses goes in CADDY_TRUSTED_PROXIES; CADDY_GLOBAL_CONFIG `servers` options merge here.
+    # Another proxy with public addresses goes in CADDY_TRUSTED_PROXIES; a site's own `servers` options go in this block: a second one fails.
     servers {
         trusted_proxies static {$CADDY_TRUSTED_PROXIES:private_ranges}
         trusted_proxies_strict
@@ -261,6 +261,7 @@ http://127.0.0.1:2080 {
     # Health checks always reach php and never share a singleflight key (#62, #205).
     # Purge-driven cache for /_api and page HTML. Keep the HTML exclusions (Mercure's SSE above all) in sync with @page_query.
     # Match the cookie with .matches(): an absent cookie isn't "". Pages are extensionless or .xml only, never big files (#105).
+    # Uploads' download addresses have no extension: Souin would hold each file in memory.
     # CEL has no comments: a `#` inside the backticks crash-loops php, and `frankenphp adapt` won't catch it.
     @use_cache expression `
         (
@@ -273,6 +274,7 @@ http://127.0.0.1:2080 {
                     !{path}.startsWith("/_api/_/health") &&
                     !{path}.startsWith("/_api/mcp") &&
                     !{path}.startsWith("/_api/_/assistant_") &&
+                    !{path}.matches("^/_api/[^_][^/]*/.*/download/[^/]+$") &&
                     {file.ext} != ".pdf"
                 ) ||
                 (

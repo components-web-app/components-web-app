@@ -94,6 +94,12 @@ curl -s -o /dev/null -X PURGE -H 'Surrogate-Key: /_api/c/2499' http://localhost:
 sleep 0.5
 api php.local stored
 
+# An upload's download address is never cached (Souin holds the whole file in memory); a page's route that looks like one is.
+curl -s -o /dev/null -D "$DIR/h" -H 'Host: example.com' "http://127.0.0.1:$PORT/_api/component/images/1/download/file"
+! has cache-status || fail "a download went through the cache"
+curl -s -o /dev/null -D "$DIR/h" -H 'Host: example.com' "http://127.0.0.1:$PORT/_api/_/routes//files/download/guide"
+has cache-status || fail "a page's route under /download/ skipped the cache"
+
 # visitor <want> [curl header args...]: from 127.0.0.1, a trusted proxy, so X-Forwarded-For gives {client_ip}.
 visitor() {
 	want=$1; shift
