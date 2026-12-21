@@ -6,7 +6,7 @@
 # cwa_php_base builds it from source (--build-arg CWA_PHP_BASE=cwa_php_base), for projects that change api/frankenphp/{souin,storages,caddy}.
 ARG CWA_PHP_BASE=ghcr.io/components-web-app/cwa-php-base:2.0.0-alpha.72
 
-# PHP 8.5 until the bundle drops ocramius/package-versions, which has no PHP 8.6 release (#234).
+# PHP 8.5 until APCu and xdebug have releases that build on PHP 8.6 (#234).
 FROM dunglas/frankenphp:builder-php8.5 AS builder
 
 # Copy xcaddy in the builder image
