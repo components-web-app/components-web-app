@@ -1139,6 +1139,36 @@ EOF
   fi
 }
 
+# Stops a deploy that would start another PostgreSQL major on a live volume (or empty a database without one): the
+# new major can't read the old one's data, so the database would stay down.
+check_postgres_major() {
+  local name="$1" tag="${CWA_CI_POSTGRES_IMAGE_TAG:-18-alpine}" out live volumes live_tag live_major major
+  [ "${CWA_CI_POSTGRES_ENABLED:-true}" != "false" ] || return 0
+  if ! out=$(kubectl get statefulset "$name-postgresql" -n "$KUBE_NAMESPACE" --ignore-not-found \
+    -o jsonpath='{.spec.template.spec.containers[?(@.name=="postgresql")].image}{" "}{.spec.volumeClaimTemplates[*].metadata.name}' 2>&1); then
+    echo "Warning: can't read the PostgreSQL StatefulSet, so its major version isn't checked: $out" >&2
+    return 0
+  fi
+  live=${out%% *}
+  volumes=${out#* }
+  live_tag=${live%%@*}
+  live_tag=${live_tag##*:}
+  live_major=${live_tag%%[!0-9]*}
+  major=${tag%%[!0-9]*}
+  if [ -z "$live_major" ] || [ -z "$major" ] || [ "$live_major" = "$major" ]; then return 0; fi
+  echo "❌ CWA_CI_POSTGRES_IMAGE_TAG is PostgreSQL $major, but the live in-cluster database ($name-postgresql) runs $live_major." >&2
+  if [ -n "$volumes" ]; then
+    echo "PostgreSQL $major can't read $live_major's data, so the database wouldn't start. Nothing was deployed." >&2
+  else
+    echo "It has no volume, so the new pod would start empty. Nothing was deployed." >&2
+  fi
+  echo "Set CWA_CI_POSTGRES_IMAGE_TAG back to a $live_major tag. To move to $major, pg_dump the data and check the dump first, then run" >&2
+  echo "  kubectl delete statefulset $name-postgresql -n $KUBE_NAMESPACE" >&2
+  [ -z "$volumes" ] || echo "  kubectl delete pvc data-$name-postgresql-0 -n $KUBE_NAMESPACE   # deletes the data" >&2
+  echo "and deploy again, then restore the dump." >&2
+  return 1
+}
+
 # A Mi/Gi quantity in MiB; nothing for any other form.
 memory_mib() {
   local n="${1%[MG]i}"
@@ -1381,6 +1411,7 @@ deploy() {
   fi
 
   check_postgres_persistence "$name" || return 1
+  check_postgres_major "$name" || return 1
   service_images "$name" "$track"
   deploy_secrets "$name" || return 1
   # Scaled mode's Redis password: a CI variable, else the deployed one, else a new one, so pods keep their cache.

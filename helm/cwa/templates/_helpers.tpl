@@ -487,3 +487,11 @@ resources:
 {{- end -}}
 {{- $admin.password -}}
 {{- end -}}
+
+{{/*
+"true" for a live PostgreSQL with no volume and no args: adding them would restart the pod and empty the database.
+*/}}
+{{- define "cwa.postgresqlKeepArgs" -}}
+{{- $live := lookup "apps/v1" "StatefulSet" .Release.Namespace (printf "%s-postgresql" .Release.Name) }}
+{{- if and $live (not $live.spec.volumeClaimTemplates) (not (index $live.spec.template.spec.containers 0).args) }}true{{ end }}
+{{- end }}

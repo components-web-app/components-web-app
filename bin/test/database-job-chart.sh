@@ -70,6 +70,18 @@ done
 printf '%s\n' "$out" | grep -q -- '- name: postgresql$' || fail restore-env "the PostgreSQL container isn't named postgresql"
 printf '%s\n' "$out" | grep -q '^  name: rel-postgresql$' || fail restore-env "the StatefulSet isn't <release>-postgresql"
 
+# Statistics on small tables; a live database with no volume and no args keeps its pod, which a restart would empty.
+args='args: \["-c", "autovacuum_analyze_threshold=0"\]'
+printf '%s\n' "$out" | grep -q "$args" || fail pg-args "a new database has no autovacuum_analyze_threshold"
+sed 's/lookup "apps\/v1" "StatefulSet" .Release.Namespace (printf "%s-postgresql" .Release.Name)/.Values.testLive/' helm/cwa/templates/_helpers.tpl >"$DIR/cwa/templates/_helpers.tpl"
+# pg_args <live StatefulSet spec, as JSON>: how many args lines render over it.
+pg_args() {
+  helm template rel "$DIR/cwa" --set mercure.publicUrl=https://x/.well-known/mercure --set-json "testLive={\"spec\":$1}" --show-only templates/postgresql.yaml | grep -c "$args" || true
+}
+[ "$(pg_args '{"template":{"spec":{"containers":[{"name":"postgresql"}]}}}')" = 0 ] || fail pg-args "a database without a volume would restart empty"
+[ "$(pg_args '{"template":{"spec":{"containers":[{"name":"postgresql","args":["-c","x"]}]}}}')" = 1 ] || fail pg-args "the args went away, so the pod would restart"
+[ "$(pg_args '{"volumeClaimTemplates":[{}],"template":{"spec":{"containers":[{"name":"postgresql"}]}}}')" = 1 ] || fail pg-args "a database with a volume didn't get the args"
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures checks failed." >&2
   exit 1

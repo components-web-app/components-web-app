@@ -75,6 +75,10 @@ spec:
           {{- $pgImage := printf "%s:%s" .Values.postgresql.image.repository (toString .Values.postgresql.image.tag) }}
           image: {{ ternary (printf "%s@%s" $pgImage .Values.postgresql.image.digest) $pgImage (not (empty .Values.postgresql.image.digest)) | quote }}
           imagePullPolicy: {{ .Values.postgresql.pullPolicy | default "IfNotPresent" }}
+          {{- if not (include "cwa.postgresqlKeepArgs" .) }}
+          # Small tables get statistics too, or the planner can take 30 s over a page (as in compose.yaml).
+          args: ["-c", "autovacuum_analyze_threshold=0"]
+          {{- end }}
           env:
             - name: POSTGRES_USER
               value: {{ $auth.username | quote }}
