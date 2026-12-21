@@ -13,6 +13,8 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 ### Changed
 
 - api-components-bundle 2.0.0-alpha.80, which adds `cwa:api:generate-migration`: `doctrine:migrations:diff` with no `down()` and no questions. No migration. [15bf856](https://github.com/components-web-app/components-web-app/commit/15bf856ae7d916872b6405361c377762a7ee16e3)
+- api-components-bundle 2.0.0-alpha.81: a connected assistant gets the real link to a page or entry it creates, and the site's address when it reads pages and routes. No migration. [ee6ff47](https://github.com/components-web-app/components-web-app/commit/ee6ff4740ce9f569e68fc505b99f570d7925789c)
+- `app/nuxt.config.ts` says why `vue.compilerOptions.comments` is on: the editor finds components by the module's HTML comments, so a site must keep it. [9d78a82](https://github.com/components-web-app/components-web-app/commit/9d78a82aeecbba755f9a2df865814334355f996f)
 - CLAUDE.md uses `cwa:api:generate-migration`, and the Dockerfile says what PHP 8.6 waits for (APCu and xdebug). [abdd3de](https://github.com/components-web-app/components-web-app/commit/abdd3dec652844be50e2967c0186429aacf77063)
 
 ### Added
@@ -24,6 +26,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 - The in-cluster PostgreSQL gathers statistics for small tables too (`autovacuum_analyze_threshold=0`, as local development does). Without them a page could take 30 seconds until php next restarted. [5ee267f](https://github.com/components-web-app/components-web-app/commit/5ee267fec62bd76e1946ab06ff3fca32a2e171b5)
 - A signed-out visitor's download of an uploaded file (`/_api/…/download/…`) no longer goes through the page cache, which held the whole file in memory. [b86023f](https://github.com/components-web-app/components-web-app/commit/b86023f2423c163d616b10a55a635dc380dee3c6)
 - The Caddyfile no longer says that `servers` options in `CADDY_GLOBAL_CONFIG` are merged: a second `servers` block fails, so a site's own options go in the existing one. [b86023f](https://github.com/components-web-app/components-web-app/commit/b86023f2423c163d616b10a55a635dc380dee3c6)
+
+### Security
+
+- Twig 3.32.1, for four advisories published on 2026-12-21 (CVE-2026-156285 to CVE-2026-156288; the highest is rated high). The template and the bundle don't use the affected features (the sandbox, `embed` and macros); a site whose own templates do should update soon. [ee6ff47](https://github.com/components-web-app/components-web-app/commit/ee6ff4740ce9f569e68fc505b99f570d7925789c)
 
 ## [2.0.0-alpha.72](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.72) - 2026-12-20
 
