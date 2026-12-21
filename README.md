@@ -1,15 +1,59 @@
-# Components Web App
+<h1 align="center">Components Web App (CWA)</h1>
 
-**An open-source, self-hosted CMS for Symfony and Nuxt. Editors change content on the live page, every page is served from cache, and publishing purges only the pages that changed.**
+<p align="center"><strong>The open-source Symfony and Nuxt CMS where editors change content on the live page.</strong><br>
+Self-hosted, fast from the first visit, and ready to deploy to Kubernetes.</p>
 
-[![Status: prerelease](https://img.shields.io/badge/status-2.0.0%20alpha%2C%20heading%20to%20beta-orange)](#versions-and-support)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
-[![create-cwa on npm](https://img.shields.io/npm/v/create-cwa?label=create-cwa)](https://www.npmjs.com/package/create-cwa)
-[![Docs: cwa.rocks](https://img.shields.io/badge/docs-cwa.rocks-informational)](https://cwa.rocks)
+<p align="center">
+<a href="#versions-and-support"><img alt="Status: 2.0.0 alpha, heading to beta" src="https://img.shields.io/badge/status-2.0.0%20alpha%2C%20heading%20to%20beta-orange"></a>
+<a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue"></a>
+<a href="https://www.npmjs.com/package/create-cwa"><img alt="create-cwa on npm" src="https://img.shields.io/npm/v/create-cwa?label=create-cwa"></a>
+<a href="https://cwa.rocks"><img alt="Documentation: cwa.rocks" src="https://img.shields.io/badge/docs-cwa.rocks-informational"></a>
+</p>
 
-This repository is the CWA template: the project that `create-cwa` generates. It puts a Symfony + API Platform API (with [api-components-bundle](https://github.com/components-web-app/api-components-bundle)) and a Nuxt front end (with [`@cwa/nuxt`](https://github.com/components-web-app/cwa-nuxt-module)) behind FrankenPHP, with the caching, real-time updates and deploy pipelines already wired. A developer builds each site's components; editors then manage the content on the page itself.
+<p align="center">
+<a href="https://cwa.rocks"><strong>Documentation</strong></a> ·
+<a href="https://trycwa.com/start"><strong>Try it live</strong></a> ·
+<a href="#quick-start"><strong>Quick start</strong></a> ·
+<a href="CHANGELOG.md"><strong>Changelog</strong></a>
+</p>
 
-![Editing a page in place: a text component is selected, with its draft outlined, a "Shared · 2 places" badge and a Publish button](.github/assets/inline-editing.png)
+<p align="center">
+<img src=".github/assets/readme/edit-on-the-page.webp" width="900" alt="Editing a website built with the CWA CMS: a product card on the live page is selected, its text changed as a draft, with Publish now and the component's Card, Link, Order, Publish, History and Info tabs below">
+</p>
+
+**CWA** (Components Web App) is an open-source, self-hosted **content management system** built on **Symfony**, **API Platform**, **Nuxt** and **Vue**. Developers build a site's components in PHP and Vue. Editors then sign in and change text, images and whole sections on the page itself, with drafts, history and one-click publishing, and no separate back office.
+
+Every page is served from a full-page cache, and publishing purges only the pages that changed. That makes a CWA site fast for visitors and safe to edit.
+
+This repository is the **CWA template**: the project that [`create-cwa`](packages/create-cwa/README.md) generates. It puts a Symfony + API Platform API (with [api-components-bundle](https://github.com/components-web-app/api-components-bundle)) and a Nuxt front end (with [`@cwa/nuxt`](https://github.com/components-web-app/cwa-nuxt-module)) behind [FrankenPHP](https://frankenphp.dev), with caching, real-time updates and deploy pipelines already set up.
+
+## Highlights
+
+- **Edit on the page:** click any text, image or section on the live site to change it. Add, move, clone and share components between pages.
+- **Drafts, history and Trash:** changes stay drafts until published, earlier versions can be compared and restored, and deleted components go to Trash.
+- **Fast by default:** full-page caching with tag-based purging, at the origin and on Cloudflare, plus WebP images and an installable PWA.
+- **Real-time:** open browsers see published changes at once, over [Mercure](https://mercure.rocks).
+- **Secure sign-in:** two-factor authentication for admins, a security log, and roles for content and user admins.
+- **AI-ready:** each site has its own MCP server for AI assistants to edit content, and new projects include an `AGENTS.md` and a docs MCP server for AI coding tools.
+- **Deploy anywhere:** GitLab CI and GitHub Actions pipelines for Kubernetes with Helm, or (in preview) one server with Docker Compose.
+- **Yours to own:** MIT-licensed and self-hosted. Your site sends no analytics anywhere.
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src=".github/assets/readme/site-home.webp" alt="The home page of an example shop website built with CWA, with a hero image, product cards and blog posts"><br><sub><b>The site your visitors see.</b> Built from your own components, served from cache.</sub></td>
+<td width="50%"><img src=".github/assets/readme/history.webp" alt="The CWA editor's What changed panel for a product card: who changed it and when, the text before and after, and a Restore this version button"><br><sub><b>Drafts and history.</b> See what changed, and restore any earlier version.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src=".github/assets/readme/admin-pages.webp" alt="The CWA admin's Pages list, with search, filters for static pages and templates, live status and Edit and View links"><br><sub><b>Pages, data and routes.</b> Manage the whole site from the same admin.</sub></td>
+<td width="50%"><img src=".github/assets/readme/admin-menu.webp" alt="The CWA admin menu open over the live site: Dashboard, Pages, Data, Routes, Layouts, Users and Site settings"><br><sub><b>One menu for everything.</b> Pages, layouts, users and site settings.</sub></td>
+</tr>
+</table>
+
+<p align="center"><img src=".github/assets/readme/mobile.webp" width="640" alt="The same CWA website on two phones: the home page and a product page with its price"><br><sub><b>Responsive and installable.</b> Every site is a PWA that works offline for pages already visited.</sub></p>
+
+<sub>Screenshots show the <code>cheese-shop</code> example theme from <a href="https://github.com/components-web-app/themes">components-web-app/themes</a>. Add it to a new project with <code>npx -p create-cwa cwa add theme cheese-shop</code>.</sub>
 
 ## Try it live
 
@@ -114,6 +158,12 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 | 2.0.0-alpha.73 (latest) | 2.0.0-alpha.81 | 2.0.0-alpha.74 |
 | 2.0.0-alpha.72 | 2.0.0-alpha.79 | 2.0.0-alpha.72 |
 | 2.0.0-alpha.71 | 2.0.0-alpha.74 | 2.0.0-alpha.65 |
+
+<details>
+<summary>Older template releases</summary>
+
+| Template | api-components-bundle | `@cwa/nuxt` |
+|---|---|---|
 | 2.0.0-alpha.70 | 2.0.0-alpha.71 | 2.0.0-alpha.59 |
 | 2.0.0-alpha.69 | 2.0.0-alpha.70 | 2.0.0-alpha.58 |
 | 2.0.0-alpha.68 | 2.0.0-alpha.68 | 2.0.0-alpha.56 |
@@ -142,11 +192,19 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 | 2.0.0-alpha.45 | 2.0.0-alpha.34 | 2.0.0-alpha.25 |
 | 2.0.0-alpha.44 | 2.0.0-alpha.34 | 2.0.0-alpha.24 |
 
+</details>
+
 | `@cwa/nuxt` | Needs api-components-bundle at least | Why |
 |---|---|---|
 | 2.0.0-alpha.72 | 2.0.0-alpha.79 | The Security log's live updates and CSV export |
 | 2.0.0-alpha.71 | 2.0.0-alpha.78 | The Security log's search, filters, counts and chart |
 | 2.0.0-alpha.70 | 2.0.0-alpha.77 | Trash, for deleted components |
+
+<details>
+<summary>Older `@cwa/nuxt` requirements</summary>
+
+| `@cwa/nuxt` | Needs api-components-bundle at least | Why |
+|---|---|---|
 | 2.0.0-alpha.63 | 2.0.0-alpha.73 | The status and role filters on admin lists; with an older bundle they are hidden |
 | 2.0.0-alpha.61 | 2.0.0-alpha.72 | Sorting admin lists by updated date, route and page count; with an older bundle those columns don't sort |
 | 2.0.0-alpha.58 | 2.0.0-alpha.69 | Purge all cached data sends `{"all": true}`, and the orphan reports read `/_/content_health` and `/_/uploadable_health` (skip alpha.57: it moved `#cwa/composables/*` imports) |
@@ -172,6 +230,8 @@ Each template release names the api-components-bundle and `@cwa/nuxt` versions i
 | 2.0.0-alpha.19 | 2.0.0-alpha.24 | The API orders component positions |
 | 2.0.0-alpha.10 | 2.0.0-alpha.13 | Publishing sends `"publishedAt": "now"` |
 
+</details>
+
 Release notes for all three projects: [cwa.rocks › Releases](https://cwa.rocks/getting-started/releases).
 
 ## Telemetry
@@ -179,6 +239,23 @@ Release notes for all three projects: [cwa.rocks › Releases](https://cwa.rocks
 The API and the front end send no analytics or usage data. `create-cwa` downloads the template from GitHub and asks once per run, default No, whether to send anonymous usage stats: your choices, the CLI and Node versions, OS, Docker's memory band, whether it worked and how long it took. Never names, paths or hostnames, and nothing is stored on your machine. It never asks under `--yes`, `--ci`, `CI` or without a terminal; `--no-telemetry` or `DO_NOT_TRACK=1` skips it. Details: [cwa.rocks](https://cwa.rocks).
 
 Nuxt has its own anonymous telemetry, which is opt-in: it asks before collecting anything, and inside Docker it never asks and stays off. To turn it off on your machine too, set `NUXT_TELEMETRY_DISABLED=1`.
+
+## FAQ
+
+**Is CWA a headless CMS?**
+It's API-first: all content lives in a Symfony and API Platform API, which any client can read. But unlike a headless CMS, it also ships the front end: a Nuxt site where editors change content on the page itself.
+
+**Who is CWA for?**
+Developers and agencies who build bespoke websites in PHP and Vue, and want their clients to edit those sites without a separate admin panel or page builder.
+
+**How is it different from WordPress or a page builder?**
+Developers define every component in code, so editors can only make changes the design allows. Pages are cached as a whole and purged when content changes, and the site deploys as containers through CI.
+
+**Does it cost anything?**
+No. CWA is MIT-licensed and self-hosted. You pay only for your own hosting.
+
+**Can I try it without installing anything?**
+Yes: [trycwa.com](https://trycwa.com/start) gives you your own CWA site to edit for 15 minutes.
 
 ## Documentation, contributing and security
 
