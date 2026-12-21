@@ -17,12 +17,16 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 - api-components-bundle 2.0.0-alpha.81: a connected assistant gets the real link to a page or entry it creates, and the site's address when it reads pages and routes. No migration. [ee6ff47](https://github.com/components-web-app/components-web-app/commit/ee6ff4740ce9f569e68fc505b99f570d7925789c)
 - `@cwa/nuxt` 2.0.0-alpha.73: `cwa make:component` can run without prompts, and several fixes to History, saving and choosing drafts. `vue.compilerOptions.comments` is gone from `app/nuxt.config.ts`: the editor no longer needs it. A site can remove it once it's on alpha.73, not before; leaving it does no harm. [284d90b](https://github.com/components-web-app/components-web-app/commit/284d90bf0356f38bb240151154c9d8e2e8bee49c)
 - `@cwa/nuxt` 2.0.0-alpha.74: text typed just before pressing Add, + Draft or Add and publish on a new component is no longer lost. [81e8a28](https://github.com/components-web-app/components-web-app/commit/81e8a2839889e8653187e37acdc255e065dc4352)
-- CLAUDE.md uses `cwa:api:generate-migration`, and the Dockerfile says what PHP 8.6 waits for (APCu and xdebug). [abdd3de](https://github.com/components-web-app/components-web-app/commit/abdd3dec652844be50e2967c0186429aacf77063)
+- The Dockerfile says what PHP 8.6 waits for (APCu and xdebug). [abdd3de](https://github.com/components-web-app/components-web-app/commit/abdd3dec652844be50e2967c0186429aacf77063)
 
 ### Added
 
 - `.mcp.json` lists CWA Developer, a public, read-only MCP server that lets AI coding tools search the CWA docs. Claude Code asks you before it uses it. [acd393e](https://github.com/components-web-app/components-web-app/commit/acd393e696bd53602efac67df57d80e7fda1050a)
 - A deploy stops before changing anything when `CWA_CI_POSTGRES_IMAGE_TAG` is another major version than the running in-cluster PostgreSQL, which couldn't read its data, and prints how to move. [5ee267f](https://github.com/components-web-app/components-web-app/commit/5ee267fec62bd76e1946ab06ff3fca32a2e171b5)
+
+### Removed
+
+- `CLAUDE.md`, the maintainers' notes. New projects never got it. [4e8ac06](https://github.com/components-web-app/components-web-app/commit/4e8ac063412c40f7e73cb95a6f2f873866702227)
 
 ### Fixed
 
