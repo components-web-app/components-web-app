@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "cwa-developer": {
+      "type": "http",
+      "url": "https://cwa.rocks/api/mcp"
+    }
+  }
+}
