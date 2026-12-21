@@ -3,7 +3,6 @@
   "repo": "components-web-app/components-web-app",
   "branch": "main",
   "alwaysExclude": [
-    "CLAUDE.md",
     "CHANGELOG.md",
     "packages/",
     "cwa-manifest.json",

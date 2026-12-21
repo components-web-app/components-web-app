@@ -276,7 +276,7 @@ jobs:
           [ "$(docker buildx imagetools inspect "$IMAGE:latest" --format '{{json .Manifest}}' | jq -r .digest)" = "$DIGEST" ] \
             || { echo "::error::$IMAGE:latest is not $DIGEST after the copy"; exit 1; }
           echo "::notice::$IMAGE:latest -> $TAG ($DIGEST)"
-      # For the GitHub release notes (CLAUDE.md, Releasing the template).
+      # For the GitHub release notes (appended to the CHANGELOG section).
       - name: Build info
         env:
           TAG: ${{ needs.plan.outputs.tag }}

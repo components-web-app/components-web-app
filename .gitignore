@@ -1,6 +1,7 @@
 .vercel
 .idea
 .claude
+/CLAUDE.local.md
 /.env
 /docker-compose.override.yaml
 /docker-compose.override.yml

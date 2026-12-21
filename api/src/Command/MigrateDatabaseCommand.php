@@ -73,7 +73,7 @@ final class MigrateDatabaseCommand extends Command
 
             if ($lock) {
                 // Small component tables never reach autoanalyze's threshold; without statistics the planner misjudges
-                // the JOINED-inheritance hydration join by orders of magnitude (CLAUDE.md, Postgres with no statistics).
+                // the JOINED-inheritance hydration join by orders of magnitude (#85).
                 $output->writeln('Updating database statistics...');
                 try {
                     $this->connection->executeStatement('ANALYZE');

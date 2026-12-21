@@ -97,7 +97,7 @@ rm -rf packages/   # the create-cwa CLI, not part of your site
 sh bin/up
 ```
 
-A copy made this way also keeps the files that describe the template rather than your project, such as `CLAUDE.md`, `CHANGELOG.md` and `LICENSE`. `create-cwa` leaves them out (`alwaysExclude` in [cwa-manifest.json](cwa-manifest.json)).
+A copy made this way also keeps the files that describe the template rather than your project, such as `CHANGELOG.md` and `LICENSE`. `create-cwa` leaves them out (`alwaysExclude` in [cwa-manifest.json](cwa-manifest.json)).
 
 ## Versions and support
 
