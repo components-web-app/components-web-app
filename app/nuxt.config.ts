@@ -218,6 +218,7 @@ export default defineNuxtConfig({
   },
   vue: {
     compilerOptions: {
+      // Keep: the editor finds a component's elements by the module's cwa-start and cwa-end comments, which Vue drops in production.
       comments: true,
     },
   },
