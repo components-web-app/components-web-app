@@ -20,6 +20,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Added
 
+- `.mcp.json` lists CWA Developer, a public, read-only MCP server that lets AI coding tools search the CWA docs. Claude Code asks you before it uses it. [acd393e](https://github.com/components-web-app/components-web-app/commit/acd393e696bd53602efac67df57d80e7fda1050a)
 - A deploy stops before changing anything when `CWA_CI_POSTGRES_IMAGE_TAG` is another major version than the running in-cluster PostgreSQL, which couldn't read its data, and prints how to move. [5ee267f](https://github.com/components-web-app/components-web-app/commit/5ee267fec62bd76e1946ab06ff3fca32a2e171b5)
 
 ### Fixed
