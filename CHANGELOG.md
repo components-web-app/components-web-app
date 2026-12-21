@@ -6,6 +6,25 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- **The in-cluster PostgreSQL restarts once on the next deploy if it has a volume**, to take a new setting (below). The site's database is away for a few seconds. One without a volume isn't restarted, because that would empty it: it gets the setting when it's next created. An external database isn't touched. [5ee267f](https://github.com/components-web-app/components-web-app/commit/5ee267fec62bd76e1946ab06ff3fca32a2e171b5)
+
+### Changed
+
+- api-components-bundle 2.0.0-alpha.80, which adds `cwa:api:generate-migration`: `doctrine:migrations:diff` with no `down()` and no questions. No migration. [15bf856](https://github.com/components-web-app/components-web-app/commit/15bf856ae7d916872b6405361c377762a7ee16e3)
+- CLAUDE.md uses `cwa:api:generate-migration`, and the Dockerfile says what PHP 8.6 waits for (APCu and xdebug). [abdd3de](https://github.com/components-web-app/components-web-app/commit/abdd3dec652844be50e2967c0186429aacf77063)
+
+### Added
+
+- A deploy stops before changing anything when `CWA_CI_POSTGRES_IMAGE_TAG` is another major version than the running in-cluster PostgreSQL, which couldn't read its data, and prints how to move. [5ee267f](https://github.com/components-web-app/components-web-app/commit/5ee267fec62bd76e1946ab06ff3fca32a2e171b5)
+
+### Fixed
+
+- The in-cluster PostgreSQL gathers statistics for small tables too (`autovacuum_analyze_threshold=0`, as local development does). Without them a page could take 30 seconds until php next restarted. [5ee267f](https://github.com/components-web-app/components-web-app/commit/5ee267fec62bd76e1946ab06ff3fca32a2e171b5)
+- A signed-out visitor's download of an uploaded file (`/_api/…/download/…`) no longer goes through the page cache, which held the whole file in memory. [b86023f](https://github.com/components-web-app/components-web-app/commit/b86023f2423c163d616b10a55a635dc380dee3c6)
+- The Caddyfile no longer says that `servers` options in `CADDY_GLOBAL_CONFIG` are merged: a second `servers` block fails, so a site's own options go in the existing one. [b86023f](https://github.com/components-web-app/components-web-app/commit/b86023f2423c163d616b10a55a635dc380dee3c6)
+
 ## [2.0.0-alpha.72](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.72) - 2026-12-20
 
 ### Upgrade notes
