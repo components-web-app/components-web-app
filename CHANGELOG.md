@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Changed
+
+- `@cwa/nuxt` 2.0.0-alpha.75: in Safari, placing a clone of a link no longer opens the link; the admin menu opens at once, and its headings are readable on a phone. [47e601d](https://github.com/components-web-app/components-web-app/commit/47e601d40307d2af93d330251e3699d4d9de700c)
+
 ## [2.0.0-alpha.73](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.73) - 2026-12-21
 
 ### Upgrade notes
