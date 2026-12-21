@@ -1,6 +1,6 @@
 <?php
 // Every path cwa-manifest.json excludes exists, and a project created with less starting content keeps no file that
-// uses the PHP classes it removed (#227).
+// uses the PHP classes it removed (#227). Also: a new project gets one test, the home page, and none of the template's own.
 // Usage (repository root): php bin/test/manifest-features.php
 
 $manifest = json_decode(file_get_contents('cwa-manifest.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -84,6 +84,18 @@ foreach ($cases as [$name, $excludes]) {
                     ++$failures;
                 }
             }
+        }
+    }
+}
+
+// The test files a new project keeps: the one test, and what its own tests build on.
+$keptTests = ['api/tests/bootstrap.php', 'api/tests/Functional/FunctionalTestCase.php', 'e2e/tests/first-page.spec.ts', 'e2e/tests/fixtures.ts'];
+foreach (['api/tests', 'bin/test', 'e2e/tests'] as $root) {
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS)) as $file) {
+        $path = $file->getPathname();
+        if (!excluded($path, $manifest['alwaysExclude']) && !in_array($path, $keptTests, true)) {
+            echo "FAIL (tests): new projects would get $path; add it to alwaysExclude in cwa-manifest.json\n";
+            ++$failures;
         }
     }
 }

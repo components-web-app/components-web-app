@@ -532,7 +532,13 @@ wait_for_rollouts() {
   done
 }
 
+# Whether api/tests/$1 has a test: a new project starts with none, and PHPUnit fails on an empty suite.
+has_php_tests() {
+  [ -n "$(find "api/tests/$1" -name '*Test.php' 2>/dev/null)" ] || { echo "No tests in api/tests/$1."; return 1; }
+}
+
 run_test_phpunit() {
+  has_php_tests Unit || return 0
   echo "run_phpunit function"
   cd ./api || return
   mkdir -p build/logs/phpunit/
@@ -541,6 +547,7 @@ run_test_phpunit() {
 }
 
 run_test_functional() {
+  has_php_tests Functional || return 0
   # HTTP tests through API Platform's test client (tests/Functional). Each test drops and
   # rebuilds the schema, so this needs the job's own database (setup_test_db_environment).
   # CI variables can carry the real site's TRUSTED_HOSTS; the test client's host is localhost.

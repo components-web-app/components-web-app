@@ -8,6 +8,10 @@ Cloud Storage, and your own specs may upload) and Mailpit for emails. `run.sh` s
 requires (throwaway secrets, `SITE_HOST=localhost`) and unsets everything else those files read, so nothing from your
 shell or a local `.env` reaches the stack.
 
+A new project starts with one test, `tests/first-page.spec.ts`: the home page loads. Add your own beside it. The template's
+repository has more, because it tests its caching, media and sign-in there: `cache-checks.sh`, `media-checks.sh` and the
+other specs described below aren't copied into new projects, and `run.sh` skips what is missing.
+
 Before the browser tests, `cache-checks.sh` runs in the php container: every sitemap page is `stored` on its first
 view and a `hit` on its second, purging one component's tag drops only the page that rendered it, and
 `purge-rendered-html` drops every page but leaves the API cached. Then `run.sh` checks Caddy's admin API (port 2019)
@@ -32,7 +36,7 @@ docker build --target prod -t cwa-e2e-app:local app
 E2E_PHP_IMAGE=cwa-e2e-php:local E2E_APP_IMAGE=cwa-e2e-app:local sh e2e/run.sh
 ```
 
-- `E2E_ARGS="tests/admin.spec.ts"` (or `--grep …`) runs part of the suite. The check that every test ran is skipped then.
+- `E2E_ARGS="tests/first-page.spec.ts"` (or `--grep …`) runs part of the suite. The check that every test ran is skipped then.
 - `E2E_KEEP_STACK=true` leaves the stack running afterwards, and prints the command that stops it (from the
   repository root, `docker compose -p <project> down -v`).
 - `E2E_SCALED=true` runs the same tests against scaled mode (#85): two php replicas on one Redis cache and one Mercure

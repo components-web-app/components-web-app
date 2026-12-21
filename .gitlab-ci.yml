@@ -117,31 +117,8 @@ unit tests:
     - redis:8.10.2
   script:
     - run_test_phpunit
-    - cd "$CI_PROJECT_DIR" && sh bin/test/souin-purge-isolation.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/souin-flush-storage.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/souin-coalesced-5xx.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/souin-php-flush.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/souin-redis-shared-purge.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/caddy-validate.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/cache-encoding.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/caddy-php-headers.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/storage-prefix-parity.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/api-scaling-config.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/api-warm-surge.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/console-job.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/souin-backend-timeout.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/database-guard.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/deploy-promotion.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/backup-bucket.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/php-base-version.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/site-hosts-parity.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/site-lib.sh
-    - cd "$CI_PROJECT_DIR" && if [ -f cwa-manifest.json ]; then php bin/test/manifest-features.php; fi
-    - cd "$CI_PROJECT_DIR" && sh bin/test/tls-secret-name.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/deploy-passwords.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/patch-run.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/postgres-major.sh
-    - cd "$CI_PROJECT_DIR" && sh bin/test/media-credentials.sh
+    # The template's own checks; a new project has no bin/test.
+    - cd "$CI_PROJECT_DIR" && if [ -f bin/test/unit.sh ]; then sh bin/test/unit.sh; fi
   artifacts:
     reports:
       junit: api/build/logs/phpunit/junit.xml
@@ -195,7 +172,7 @@ compose config:
   dependencies: [ ]
   needs: [ ]
   script:
-    - sh bin/test/compose-prod-config.sh
+    - if [ -f bin/test/compose-prod-config.sh ]; then sh bin/test/compose-prod-config.sh; else echo "No bin/test in this project."; fi
   only:
     - branches
   except:

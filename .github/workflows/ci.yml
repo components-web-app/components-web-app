@@ -153,57 +153,9 @@ jobs:
         with:
           name: phpunit-results
           path: api/build/logs/phpunit/junit.xml
-      - name: Check Souin purges only their own tags (#84)
-        run: sh bin/test/souin-purge-isolation.sh
-      - name: Check a full flush leaves every Souin storage usable (#114)
-        run: sh bin/test/souin-flush-storage.sh
-      - name: Check coalesced requests all get an upstream 5xx (#137)
-        run: sh bin/test/souin-coalesced-5xx.sh
-      - name: Check a PHP flush() behind the cache logs no "not a flusher" warning (#185)
-        run: sh bin/test/souin-php-flush.sh
-      - name: Check two Souin instances on one Redis purge every page under a shared tag (#85)
-        run: sh bin/test/souin-redis-shared-purge.sh
-      - name: Check the Caddyfile provisions for helm and compose (#113)
-        run: sh bin/test/caddy-validate.sh
-      - name: Check pages are cached compressed, one entry per encoding (#145)
-        run: sh bin/test/cache-encoding.sh
-      - name: Check SSR API responses drop Surrogate-Key and php gets the visitor (#224, #225)
-        run: sh bin/test/caddy-php-headers.sh
-      - name: Check the deploy tidies GCLOUD_PATH_PREFIX exactly as php does (#168)
-        run: sh bin/test/storage-prefix-parity.sh
-      - name: Check more than one API pod is only deployed in scaled mode (#85)
-        run: sh bin/test/api-scaling-config.sh
-      - name: Check a scaled deploy surges, flushes, warms through the service and scales back (#85)
-        run: sh bin/test/api-warm-surge.sh
-      - name: Check console work runs in one-off Jobs, never the serving API pod (#229)
-        run: sh bin/test/console-job.sh
-      - name: Check a slow cold render is served and cached in otter, not 504'd at 10s (#170)
-        run: sh bin/test/souin-backend-timeout.sh
-      - name: Check the deploy's migrations plan, backup and maintenance window run in order (#180)
-        run: sh bin/test/database-guard.sh
-      - name: Check the track tag moves only after a successful deploy, and staging never migrates production's database (#164, #180)
-        run: sh bin/test/deploy-promotion.sh
-      - name: Check backup-bucket.sh grants each project its own backup folder only (#180)
-        run: sh bin/test/backup-bucket.sh
-      - name: Check the Dockerfile pulls this release's cwa-php-base, which holds no project files (#208)
-        run: sh bin/test/php-base-version.sh
-      - name: Check compose.prod.yaml's host settings match the Kubernetes deploy's (#207)
-        run: sh bin/test/site-hosts-parity.sh
-      - name: Check the shared sitemap warm runs under plain sh and from k8s.sh (#212)
-        run: sh bin/test/site-lib.sh
-      - name: Check cwa-manifest.json's excludes (#227)
-        if: hashFiles('cwa-manifest.json') != ''
-        run: php bin/test/manifest-features.php
-      - name: Check review apps sharing a namespace get a TLS secret each (#221)
-        run: sh bin/test/tls-secret-name.sh
-      - name: Check deploys never use a default admin or database password
-        run: sh bin/test/deploy-passwords.sh
-      - name: Check patch runs rebuild only production's commit
-        run: sh bin/test/patch-run.sh
-      - name: Check a deploy never starts another PostgreSQL major on live data
-        run: sh bin/test/postgres-major.sh
-      - name: Check media credentials are Workload Identity or a key, never both
-        run: sh bin/test/media-credentials.sh
+      # The template's own checks; a new project has no bin/test.
+      - name: Check the deploy scripts, the Caddyfile and the patched Souin build
+        run: if [ -f bin/test/unit.sh ]; then sh bin/test/unit.sh; fi
 
   # Static security scan (#269). No deploy waits for it: a finding fails the run, a scan that couldn't run (exit 2) only warns.
   security-scan:
@@ -238,7 +190,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check compose.prod.yaml renders, and refuses without each required value
-        run: sh bin/test/compose-prod-config.sh
+        run: if [ -f bin/test/compose-prod-config.sh ]; then sh bin/test/compose-prod-config.sh; else echo "No bin/test in this project."; fi
 
   functional-tests:
     name: Functional Tests

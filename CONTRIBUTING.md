@@ -74,6 +74,8 @@ docker compose exec app pnpm run build
 - `bin/test/*.sh` check the deploy scripts, the Caddyfile and the patched Souin build. Each script's header says how
   to run it, e.g. `sh bin/test/deploy-promotion.sh` or `docker compose exec -T php sh -s < bin/test/caddy-validate.sh`.
 - The Playwright browser tests: [e2e/README.md](e2e/README.md).
+- New projects get one test, `e2e/tests/first-page.spec.ts`. List any other new test file under `alwaysExclude` in
+  `cwa-manifest.json`, or `bin/test/manifest-features.php` fails.
 
 ## Changes
 

@@ -82,7 +82,7 @@ until compose exec -T php curl -fsk -o /dev/null -H 'Accept: text/html' https://
 done
 
 # Pages stored then hit, a tag purge drops only its pages, purge-rendered-html drops every page (#207).
-compose exec -T php sh -s < cache-checks.sh
+if [ -f cache-checks.sh ]; then compose exec -T php sh -s < cache-checks.sh; fi
 # Caddy's admin API answers on php's loopback only, so no other container reaches it.
 if compose exec -T app wget -q -T 3 -O /dev/null http://php:2019/config/ 2>/dev/null; then
   echo "Caddy's admin API (port 2019) answered from the app container." >&2
@@ -94,13 +94,13 @@ totp=$(compose exec -T -e ADMIN_PASSWORD="$ADMIN_PASSWORD" php sh -s < admin-two
 E2E_ADMIN_TOTP_SECRET=${totp% *} E2E_ADMIN_TOTP_STEP=${totp#* }
 export E2E_ADMIN_TOTP_SECRET E2E_ADMIN_TOTP_STEP
 # An upload and its WebP variants are served, and still are after php is recreated (#211); skipped without an Image component.
-if compose exec -T php test -f src/Entity/Image.php; then
+if [ -f media-checks.sh ] && compose exec -T php test -f src/Entity/Image.php; then
   media=$(compose exec -T php sh -s upload < media-checks.sh)
   compose up -d --no-build --no-deps --force-recreate --wait --wait-timeout 300 php
   # shellcheck disable=SC2086
   compose exec -T php sh -s served $media < media-checks.sh
 else
-  echo "  skipped: media checks (no Image component in this project)"
+  echo "  skipped: media checks (no Image component or no media-checks.sh)"
 fi
 # The browser tests start cold, as they did before the checks.
 compose exec -T php bin/console cwa:api:purge-http-cache --all --quiet

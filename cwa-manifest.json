@@ -22,7 +22,22 @@
     ".gitlab/ci/template-only.yml",
     "bin/template/",
     ".github/workflows/plain-template.yml",
-    "bin/test/manifest-features.php"
+    "bin/test/",
+    "api/tests/Unit/",
+    "api/tests/Functional/ApiDocsTest.php",
+    "api/tests/Functional/BaselineMigrationTest.php",
+    "api/tests/Functional/ContentWritePermissionTest.php",
+    "api/tests/Functional/ImagineFilterTest.php",
+    "api/tests/Functional/MigrateDatabaseCommandTest.php",
+    "api/tests/Functional/MigrationsPlanCommandTest.php",
+    "api/tests/Functional/RedisWatchCommandTest.php",
+    "api/tests/Functional/RoutesTest.php",
+    "api/tests/Functional/SecurityStackTest.php",
+    "e2e/cache-checks.sh",
+    "e2e/media-checks.sh",
+    "e2e/tests/admin.spec.ts",
+    "e2e/tests/password-reset.spec.ts",
+    "e2e/tests/public.spec.ts"
   ],
   "questions": [
     {
