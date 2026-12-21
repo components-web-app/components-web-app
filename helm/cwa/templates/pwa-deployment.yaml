@@ -43,6 +43,8 @@ spec:
               {{- include "cwa.selectorLabelsPWA" . | nindent 14 }}
       securityContext:
         {{- toYaml .Values.pwa.podSecurityContext | nindent 8 }}
+      # preStop's 5s, then Nitro's 30s shutdown, in which the editor saves the texts open for live co-editing.
+      terminationGracePeriodSeconds: {{ .Values.pwa.terminationGracePeriodSeconds }}
       containers:
         - name: {{ .Chart.Name }}-pwa
           securityContext:
@@ -69,6 +71,17 @@ spec:
             {{- end }}
             - name: NODE_ENV
               value: production
+            {{- if include "cwa.scaled" . }}
+            # Live co-editing across PWA pods: Hocuspocus's pub/sub and locks. Database 1, because Souin's full flush
+            # and the redis-watch job empty database 0.
+            - name: NUXT_CWA_REDIS_URL
+              value: "redis://{{ include "cwa.fullname" . }}-redis:6379/1"
+            - name: NUXT_CWA_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "cwa.fullname" . }}
+                  key: redis-password
+            {{- end }}
             {{- with .Values.cwaEnvironment }}
             - name: NUXT_PUBLIC_CWA_ENVIRONMENT
               value: {{ . | quote }}

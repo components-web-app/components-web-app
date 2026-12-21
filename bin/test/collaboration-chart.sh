@@ -1,0 +1,37 @@
+#!/bin/sh
+# Chart check (live co-editing): the PWA pods get Redis database 1 and Redis's NetworkPolicy only in scaled mode, a
+# 45s grace, and /_cwa/collaboration its own Ingress with long timeouts but no certificate or alias annotations.
+# Needs helm (not in CI's php image), so it is run by hand.
+# Usage (repository root): bin/test/collaboration-chart.sh
+set -eu
+
+command -v helm >/dev/null 2>&1 || { echo "Needs helm." >&2; exit 2; }
+render() { helm template rel helm/cwa --set mercure.publicUrl=https://x/.well-known/mercure "$@" 2>&1 || echo "RENDER FAILED"; }
+failures=0
+fail() { failures=$((failures + 1)); echo "FAIL ($1): $2" >&2; }
+ing='--set ingress.enabled=true --set ingress.hosts[0].host=example.com --set ingress.hosts[0].paths[0].path=/ --set-string ingress.annotations.cert-manager\.io/cluster-issuer=le --set-string ingress.annotations.nginx\.ingress\.kubernetes\.io/server-alias=www.example.com --set-string ingress.annotations.nginx\.ingress\.kubernetes\.io/limit-rps=50'
+
+# shellcheck disable=SC2086
+single=$(render $ing)
+case "$single" in *"RENDER FAILED"*) fail single "did not render: $single" ;; esac
+case "$single" in *NUXT_CWA_REDIS*) fail single "a single-pod site got the Redis settings" ;; esac
+printf '%s\n' "$single" | grep -q 'terminationGracePeriodSeconds: 45' || fail single "the PWA pods have no 45s grace"
+
+# shellcheck disable=SC2086
+collab=$(render $ing --show-only templates/ingress.yaml | awk '/name: rel-cwa-collaboration/{f=1} f')
+[ -n "$collab" ] || fail ingress "no collaboration Ingress"
+printf '%s\n' "$collab" | grep -q 'path: /_cwa/collaboration' || fail ingress "not on /_cwa/collaboration"
+printf '%s\n' "$collab" | grep -q 'proxy-read-timeout: "3600"' || fail ingress "no long read timeout"
+printf '%s\n' "$collab" | grep -q 'limit-rps: "50"' || fail ingress "lost the main ingress's rate limit"
+case "$collab" in *cert-manager*|*server-alias*|*tls:*) fail ingress "carries a certificate or alias setting: a second Certificate would fight the main one" ;; esac
+# shellcheck disable=SC2086
+off=$(render $ing --set ingress.collaboration.enabled=false --show-only templates/ingress.yaml)
+case "$off" in *collaboration*) fail ingress-off "rendered with ingress.collaboration.enabled=false" ;; esac
+
+scaled=$(render --set scaled.enabled=true --set scaled.redis.password=pw)
+printf '%s\n' "$scaled" | grep -q 'value: "redis://rel-cwa-redis:6379/1"' || fail scaled "NUXT_CWA_REDIS_URL isn't database 1 of the release's Redis"
+printf '%s\n' "$scaled" | grep -A4 'name: NUXT_CWA_REDIS_PASSWORD' | grep -q 'key: redis-password' || fail scaled "no password from the redis-password secret"
+printf '%s\n' "$scaled" | awk '/kind: NetworkPolicy/{f=1} f' | grep -q 'app.kubernetes.io/name: cwa-pwa' || fail scaled "Redis's NetworkPolicy doesn't let the PWA pods in"
+
+[ "$failures" -eq 0 ] && echo "OK: live co-editing's chart settings"
+exit "$failures"

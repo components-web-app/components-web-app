@@ -58,4 +58,39 @@ spec:
               {{- end }}
           {{- end }}
     {{- end }}
+  {{- with .Values.ingress.collaboration }}
+{{- if .enabled }}
+---
+# Live co-editing's WebSocket (/_cwa/collaboration) on the same hosts, with its own proxy timeouts: the main
+# ingress's 60s would cut a quiet editor. No TLS or cert-manager here: ingress-nginx serves the host's certificate
+# from the main ingress, and a second Certificate for the same secret would fight it.
+{{- $annotations := omit $.Values.ingress.annotations "cert-manager.io/cluster-issuer" "kubernetes.io/tls-acme" "nginx.ingress.kubernetes.io/server-alias" "nginx.ingress.kubernetes.io/from-to-www-redirect" }}
+{{- $annotations = merge (deepCopy .annotations) $annotations }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fullName }}-collaboration
+  labels:
+    {{- include "cwa.labels" $ | nindent 4 }}
+  annotations:
+    {{- toYaml $annotations | nindent 4 }}
+spec:
+  {{- if $.Values.ingress.className }}
+  ingressClassName: {{ $.Values.ingress.className }}
   {{- end }}
+  rules:
+    {{- range $.Values.ingress.hosts }}
+    - host: {{ .host | quote }}
+      http:
+        paths:
+          - path: /_cwa/collaboration
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $fullName }}
+                port:
+                  number: {{ $svcPort }}
+    {{- end }}
+{{- end }}
+{{- end }}
+{{- end }}

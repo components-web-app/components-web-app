@@ -6,7 +6,7 @@ failed=
 for check in souin-purge-isolation souin-flush-storage souin-coalesced-5xx souin-php-flush souin-redis-shared-purge \
   caddy-validate cache-encoding caddy-php-headers storage-prefix-parity api-scaling-config api-warm-surge console-job \
   souin-backend-timeout database-guard deploy-promotion backup-bucket php-base-version site-hosts-parity site-lib \
-  tls-secret-name deploy-passwords patch-run postgres-major media-credentials; do
+  tls-secret-name deploy-passwords patch-run postgres-major media-credentials app-forwarded; do
   echo "==> bin/test/$check.sh"
   sh "bin/test/$check.sh" || failed="$failed $check"
 done

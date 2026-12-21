@@ -39,7 +39,7 @@ E2E_PHP_IMAGE=cwa-e2e-php:local E2E_APP_IMAGE=cwa-e2e-app:local sh e2e/run.sh
 - `E2E_ARGS="tests/first-page.spec.ts"` (or `--grep …`) runs part of the suite. The check that every test ran is skipped then.
 - `E2E_KEEP_STACK=true` leaves the stack running afterwards, and prints the command that stops it (from the
   repository root, `docker compose -p <project> down -v`).
-- `E2E_SCALED=true` runs the same tests against scaled mode (#85): two php replicas on one Redis cache and one Mercure
+- `E2E_SCALED=true` runs the same tests against scaled mode (#85): two php and two app replicas on one Redis cache and one Mercure
   hub (`compose.scaled.yaml`). In CI, set `CWA_CI_E2E_SCALED="true"`.
 - `E2E_STORAGE=gcloud` stores media in a Cloud Storage stand-in (`fake-gcs-server`) instead of the local volume that
   `compose.prod.yaml` uses (#211). In CI, set `CWA_CI_E2E_STORAGE="gcloud"`. Either way, `run.sh` uploads an image,

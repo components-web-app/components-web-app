@@ -74,6 +74,8 @@ services:
         aliases: [php.local]
 
   app:
+    # Nitro's 30s shutdown, in which the editor saves the texts open for live co-editing.
+    stop_grace_period: 45s
     build:
       context: ./app
       target: prod

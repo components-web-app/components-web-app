@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 
 # The stack is compose.yaml + compose.prod.yaml, the single-server production config, plus the CI stand-ins (#207).
 files="-f ../compose.yaml -f ../compose.prod.yaml -f compose.yaml"
-# E2E_SCALED=true: two php replicas on one Redis cache and one Mercure hub (#85).
+# E2E_SCALED=true: two php and two app replicas on one Redis cache and one Mercure hub (#85).
 [ "${E2E_SCALED:-}" = "true" ] && files="$files -f compose.scaled.yaml"
 
 # Nothing from the caller's environment reaches the stack (a CI job holds the deploy's TRUSTED_HOSTS, GCLOUD_JSON...):

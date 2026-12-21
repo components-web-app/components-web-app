@@ -109,6 +109,8 @@ pwa:
       cpu: 100m
       # A reservation, not a ceiling: the OOMKill is at the limit above.
       memory: 160Mi
+  # Seconds a stopping pod gets: preStop's 5, then up to 30 for Nitro to close, saving texts open for live co-editing.
+  terminationGracePeriodSeconds: 45
   # Used when pwa.autoscaling.enabled is false.
   replicaCount: 1
   autoscaling:
@@ -236,6 +238,14 @@ ingress:
   #  - secretName: chart-example-tls
   #    hosts:
   #      - chart-example.local
+  # A second Ingress for live co-editing's WebSocket, on the same hosts: these annotations over the main ingress's
+  # (without its certificate and alias ones). ingress-nginx closes a proxied connection idle for proxy-read-timeout.
+  collaboration:
+    enabled: true
+    annotations:
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-buffering: "off"
 
 # If you use Mercure, you need the managed or the On Premise version to deploy more than one pod: https://mercure.rocks/docs/hub/cluster
 replicaCount: 1

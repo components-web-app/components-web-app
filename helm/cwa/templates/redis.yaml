@@ -107,6 +107,10 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "cwa.selectorLabels" . | nindent 14 }}
+        # The PWA pods: live co-editing's pub/sub and locks (database 1).
+        - podSelector:
+            matchLabels:
+              {{- include "cwa.selectorLabelsPWA" . | nindent 14 }}
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: {{ include "cwa.name" . }}-redis-watch

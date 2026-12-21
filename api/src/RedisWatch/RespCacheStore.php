@@ -44,8 +44,8 @@ final class RespCacheStore implements CacheStore
 
     public function flush(): void
     {
-        // Souin's flush deletes every key (DeleteMany(".+") plus the SURROGATE_ index), and only Souin uses this
-        // Redis. ASYNC frees memory in the background, so php's 100ms timeouts don't trip meanwhile.
+        // Souin's flush deletes every key (DeleteMany(".+") plus the SURROGATE_ index), and only Souin uses
+        // database 0 (live co-editing uses 1). ASYNC frees memory in the background, so php's 100ms timeouts don't trip meanwhile.
         $this->run('FLUSHDB', 'ASYNC');
     }
 

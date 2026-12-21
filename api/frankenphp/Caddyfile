@@ -392,6 +392,10 @@ http://127.0.0.1:2080 {
     # Comment the following line if you don't want Next.js to catch requests for HTML documents.
     # In this case, they will be handled by the PHP app.
     reverse_proxy http://{$APP_UPSTREAM} {
+        # Nuxt sees one visitor address and the site's host, never a chain a caller started: the editor's live
+        # co-editing (/_cwa/collaboration, a WebSocket) throttles and checks Origin on them. Overwritten, not appended.
+        header_up X-Forwarded-For {http.vars.cwa_client_ip}
+        header_up X-Forwarded-Host {http.request.hostport}
         # Retry a refused connection for a few seconds, so a restarting app holds requests instead of a 502 (#216).
         lb_try_duration 5s
         lb_try_interval 250ms

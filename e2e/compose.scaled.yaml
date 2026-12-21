@@ -43,3 +43,14 @@ services:
         }
       MERCURE_HUB_UPSTREAM: mercure:80
       MERCURE_URL: http://mercure/.well-known/mercure
+
+  # Two app replicas, as PWA pods: live co-editing shares texts across them through the Redis (database 1, as the
+  # chart's NUXT_CWA_REDIS_URL). Caddy reaches `app` through Docker's DNS, so each connection can land on either.
+  app:
+    deploy:
+      replicas: 2
+    depends_on:
+      redis: { condition: service_started }
+    environment:
+      NUXT_CWA_REDIS_URL: redis://redis:6379/1
+      NUXT_CWA_REDIS_PASSWORD: e2e
