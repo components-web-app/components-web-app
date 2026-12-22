@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ddfbb320306dc94be8a321f78a6de296",
+    "content-hash": "ee53d9f3d4fff6bd93c5d1a0140754b0",
     "packages": [
         {
             "name": "api-platform/core",
@@ -368,16 +368,16 @@
         },
         {
             "name": "components-web-app/api-components-bundle",
-            "version": "2.0.0-alpha.82",
+            "version": "2.0.0-beta.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/components-web-app/api-components-bundle.git",
-                "reference": "e6efda46464cf4cb3889e453b7f6fc9a6973d002"
+                "reference": "0064a6c073bd9ad37c39503c6488d370d53d04e6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/e6efda46464cf4cb3889e453b7f6fc9a6973d002",
-                "reference": "e6efda46464cf4cb3889e453b7f6fc9a6973d002",
+                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/0064a6c073bd9ad37c39503c6488d370d53d04e6",
+                "reference": "0064a6c073bd9ad37c39503c6488d370d53d04e6",
                 "shasum": ""
             },
             "require": {
@@ -509,10 +509,10 @@
             "homepage": "https://cwa.rocks",
             "support": {
                 "issues": "https://github.com/components-web-app/api-components-bundle/issues",
-                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-alpha.82"
+                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-beta.1"
             },
-            "time": "2026-12-22T10:27:59+00:00",
-            "published-time": "2026-12-22T10:29:42+00:00"
+            "time": "2026-12-22T15:25:30+00:00",
+            "published-time": "2026-12-22T15:31:54+00:00"
         },
         {
             "name": "composer/semver",
@@ -16886,7 +16886,7 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
-        "components-web-app/api-components-bundle": 15,
+        "components-web-app/api-components-bundle": 10,
         "roave/security-advisories": 20
     },
     "prefer-stable": true,

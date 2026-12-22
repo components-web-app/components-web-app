@@ -31,7 +31,7 @@
     "require": {
         "php": ">=8.5",
         "ext-ffi": "*",
-        "components-web-app/api-components-bundle": "^2.0@alpha",
+        "components-web-app/api-components-bundle": "^2.0@beta",
         "doctrine/doctrine-fixtures-bundle": "^4.3",
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "jcupitt/vips": "^2.6",
