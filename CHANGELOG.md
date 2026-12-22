@@ -10,6 +10,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 - **Caddy now overwrites `X-Forwarded-For` and `X-Forwarded-Host` on requests to Nuxt**, with the visitor's address (as the rate limit counts it) and the request's host. Before, it appended to a caller's chain and passed a caller's `X-Forwarded-Host` on. Site code in `app/server/` that read the first or last address of a chain now gets the one address. [2602daa](https://github.com/components-web-app/components-web-app/commit/2602daa69cb06a3d45547e983938d6682e20a624)
 
+### Fixed
+
+- `cwa add` no longer refuses every theme on a project with bundle 2.0.0-beta.1: its version checks rank pre-releases (alpha < beta < rc < release) instead of comparing only the digits. [6ca7701](https://github.com/components-web-app/components-web-app/commit/6ca7701a16ad2b7e990b73b6421ac2a6bbff247f)
+
 ### Changed
 
 - `@cwa/nuxt` 2.0.0-alpha.88: History can restore the version before a change, and it fixes found in review (server fetches send the cookie only to the API, read-only fields in a conflict, a Publish race). It is the module's beta candidate and works with the editor's co-editing. [415cc50](https://github.com/components-web-app/components-web-app/commit/415cc50b0d3a115033b653ca621c67e3dfb6dd9a)
