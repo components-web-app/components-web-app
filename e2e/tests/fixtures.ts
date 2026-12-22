@@ -1,4 +1,7 @@
-import { createHmac } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
 
 // Statuses that mean the front end and API disagree about a write (method, Accept or Content-Type).
@@ -59,14 +62,30 @@ export function totpCode(secret: string, step: number) {
 }
 
 // The admin's authenticator, set up by run.sh (#251). The API takes each 30 s step once, within one step either side of now.
-let lastStep = Number(process.env.E2E_ADMIN_TOTP_STEP ?? 0)
+// The last step used is kept in a file, not in memory: Playwright starts a new worker after a failed test, and that worker
+// would otherwise reuse the step the failed test's sign-in took.
+function lastStepFile(secret: string) {
+  return join(tmpdir(), `cwa-e2e-totp-${createHash('sha256').update(secret).digest('hex').slice(0, 16)}`)
+}
+
+function readLastStep(file: string) {
+  try {
+    return Number(readFileSync(file, 'utf8')) || 0
+  }
+  catch {
+    return 0
+  }
+}
+
 async function nextAdminCode() {
   const secret = process.env.E2E_ADMIN_TOTP_SECRET
   if (!secret) throw new Error('E2E_ADMIN_TOTP_SECRET is not set')
+  const file = lastStepFile(secret)
+  const lastStep = Math.max(readLastStep(file), Number(process.env.E2E_ADMIN_TOTP_STEP ?? 0))
   const step = Math.max(lastStep + 1, Math.floor(Date.now() / 30_000) - 1)
+  writeFileSync(file, String(step))
   const wait = (step - 1) * 30_000 - Date.now()
   if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait + 1_000))
-  lastStep = step
   return totpCode(secret, step)
 }
 
