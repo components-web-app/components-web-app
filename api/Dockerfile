@@ -16,17 +16,20 @@ COPY --link --chmod=755 frankenphp/retry-fetch.sh /usr/local/bin/retry-fetch
 # sum.golang.org resets HTTP/2 streams from GitLab SaaS runners ("stream error … INTERNAL_ERROR"): Go fetches over HTTP/1.1 (#213).
 ENV GODEBUG=http2client=0
 
-# Souin v1.7.10 with three fixes no release has yet: flush keeps the storer open (#114; upstream as
-# https://github.com/darkweak/souin/pull/907), Cloudflare purge (#108, #115) and writer Flush (#185).
-# v1.7.10 has the purge (#84) and singleflight (#62, #137) fixes, so those patches are gone.
-# Remove each patch once a release has it (bin/test/souin-*.sh must pass).
-COPY --link frankenphp/souin/v1.7.10-flush-no-close.patch /tmp/souin-flush-no-close.patch
+# Souin v1.7.10 with three fixes no release has yet, applied in this order:
+# - flush keeps the storer open (#114): https://github.com/darkweak/souin/pull/907 at 5c4deba, as is;
+# - Cloudflare purge (#108, #115): https://github.com/darkweak/souin/pull/926, plus a Clear() override that purges
+#   the zone on a full flush (needs #907's Clear());
+# - writer Flush (#185): https://github.com/darkweak/souin/pull/927.
+# v1.7.10 has the purge (#84) and singleflight (#62, #137) fixes. Remove each patch once a release has it
+# (bin/test/souin-*.sh must pass).
+COPY --link frankenphp/souin/v1.7.10-flush-pr907.patch /tmp/souin-flush-pr907.patch
 COPY --link frankenphp/souin/v1.7.10-cloudflare-purge.patch /tmp/souin-cloudflare-purge.patch
 COPY --link frankenphp/souin/v1.7.10-writer-flush.patch /tmp/souin-writer-flush.patch
 RUN retry-fetch 300 go mod download github.com/darkweak/souin@v1.7.10 && SOUIN_DIR=$(go mod download -json github.com/darkweak/souin@v1.7.10 | sed -n 's/.*"Dir": "\(.*\)",/\1/p') && \
 	cp -r "$SOUIN_DIR" /tmp/souin && \
 	chmod -R u+w /tmp/souin && \
-	patch -d /tmp/souin -p1 --forward < /tmp/souin-flush-no-close.patch && \
+	patch -d /tmp/souin -p1 --forward < /tmp/souin-flush-pr907.patch && \
 	patch -d /tmp/souin -p1 --forward < /tmp/souin-cloudflare-purge.patch && \
 	patch -d /tmp/souin -p1 --forward < /tmp/souin-writer-flush.patch
 

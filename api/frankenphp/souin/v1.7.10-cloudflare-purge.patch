@@ -1,5 +1,5 @@
 diff --git a/pkg/surrogate/providers/cloudflare.go b/pkg/surrogate/providers/cloudflare.go
-index 83a50f1..48a38b7 100644
+index 83a50f1..ef198ef 100644
 --- a/pkg/surrogate/providers/cloudflare.go
 +++ b/pkg/surrogate/providers/cloudflare.go
 @@ -5,7 +5,11 @@ import (
@@ -30,7 +30,7 @@ index 83a50f1..48a38b7 100644
  
  	return f
  }
-@@ -56,37 +62,385 @@ func (*CloudflareSurrogateStorage) getOrderedSurrogateKeyHeadersCandidate() []st
+@@ -56,37 +62,386 @@ func (*CloudflareSurrogateStorage) getOrderedSurrogateKeyHeadersCandidate() []st
  	}
  }
  
@@ -72,14 +72,14 @@ index 83a50f1..48a38b7 100644
 +	return req, nil
 +}
 +
-+// Flush empties the surrogate key storage. Souin calls it for a full flush
-+// (PURGE .../flush), which deletes every cached response, so purge everything
-+// in the Cloudflare zone as well: otherwise the edge keeps serving what the
-+// flush meant to remove.
-+func (c *CloudflareSurrogateStorage) Flush() error {
++// Clear runs for a full flush (PURGE .../flush) alone, once every cached
++// response is deleted, so purge everything in the Cloudflare zone as well:
++// otherwise the edge keeps serving what the flush meant to remove.
++// (Template-only until darkweak/souin#907 is merged; Destruct can't be used,
++// Caddy's usage pool also calls it on every reload.)
++func (c *CloudflareSurrogateStorage) Clear() {
 +	c.purger.purgeEverything()
-+
-+	return c.baseStorage.Flush()
++	c.baseStorage.Clear()
  }
  
  // Purge purges the urls associated to the tags
@@ -95,10 +95,7 @@ index 83a50f1..48a38b7 100644
 -		req.Header.Set("X-Auth-Key", c.providerAPIKey)
 -		req.Header.Set("Content-Type", "application/json")
 +	c.purger.purge(headers)
- 
--		go func() {
--			processBatches(headers, req)
--		}()
++
 +	return keys, headers
 +}
 +
@@ -162,7 +159,10 @@ index 83a50f1..48a38b7 100644
 +	cloudflarePurgersMu sync.Mutex
 +	cloudflarePurgers   = map[string]*cloudflarePurger{}
 +)
-+
+ 
+-		go func() {
+-			processBatches(headers, req)
+-		}()
 +// cloudflarePurgerFor returns the zone's sender, starting it on first use.
 +// Souin builds a new provider on every config reload; sharing the sender keeps
 +// one queue and one bucket per zone and doesn't leak a goroutine per reload.
@@ -257,7 +257,8 @@ index 83a50f1..48a38b7 100644
 +	}
 +}
 +
-+// purgeEverything queues a purge everything, which covers every queued tag.
++// purgeEverything queues a purge everything, which covers every queued tag. A full flush should call it
++// once it has a hook of its own (Destruct also runs when Caddy reloads, so it can't be that).
 +func (p *cloudflarePurger) purgeEverything() {
 +	p.mu.Lock()
 +	p.everything = true

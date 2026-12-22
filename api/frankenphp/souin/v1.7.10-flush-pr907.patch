@@ -1,0 +1,475 @@
+diff --git a/pkg/api/souin.go b/pkg/api/souin.go
+index e62aade02..877b08472 100644
+--- a/pkg/api/souin.go
++++ b/pkg/api/souin.go
+@@ -342,10 +342,9 @@ func (s *SouinAPI) HandleRequest(w http.ResponseWriter, r *http.Request) {
+ 				for _, current := range s.storers {
+ 					current.DeleteMany(".+")
+ 				}
+-				e := s.surrogateStorage.Destruct()
+-				if e != nil {
+-					fmt.Printf("Error while purging the surrogate keys: %+v.", e)
+-				}
++				// Clear, not Destruct: Destruct resets the storer, which closes the
++				// client of most storages and breaks every later write.
++				s.surrogateStorage.Clear()
+ 				fmt.Println("Successfully clear the cache and the surrogate keys storage.")
+ 			} else if strings.HasSuffix(r.RequestURI, s.GetBasePath()+"/mapping") {
+ 				s.purgeMapping()
+diff --git a/pkg/api/souin_flush_dedicated_test.go b/pkg/api/souin_flush_dedicated_test.go
+new file mode 100644
+index 000000000..87e1f3cb7
+--- /dev/null
++++ b/pkg/api/souin_flush_dedicated_test.go
+@@ -0,0 +1,69 @@
++package api
++
++import (
++	"net/http/httptest"
++	"testing"
++
++	"github.com/darkweak/souin/pkg/storage"
++	"github.com/darkweak/souin/pkg/storage/types"
++	"github.com/darkweak/souin/pkg/surrogate/providers"
++	"github.com/darkweak/souin/tests"
++	"github.com/darkweak/storages/core"
++)
++
++// idStorer gives a storer its own registration key, so the surrogate storage
++// can use a different storer than the cache.
++type idStorer struct {
++	*closingStorer
++	id string
++}
++
++func (s *idStorer) Uuid() string { return s.id }
++
++// With the surrogate keys on their own storer, the flush's DeleteMany on the
++// cache storers never reaches them: only Clear does.
++func TestHandleRequest_FlushClearsADedicatedSurrogateStorer(t *testing.T) {
++	config := tests.MockConfiguration(tests.BaseConfiguration)
++
++	cacheInner, err := storage.Factory(config)
++	if err != nil {
++		t.Fatalf("Impossible to create the cache storer, %v given", err)
++	}
++
++	surrogateInner, err := storage.Factory(config)
++	if err != nil {
++		t.Fatalf("Impossible to create the surrogate storer, %v given", err)
++	}
++
++	cache := &closingStorer{Storer: cacheInner}
++	surrogateStorer := &idStorer{closingStorer: &closingStorer{Storer: surrogateInner}, id: "dedicated-surrogate"}
++	core.RegisterStorage(surrogateStorer)
++
++	s := initializeSouin(config, []types.Storer{cache}, providers.SurrogateFactory(config, surrogateStorer.Name()+"-"+surrogateStorer.Uuid()))
++
++	storeTaggedResponse(t, s, cache, "GET-https-example.com-/a", "tag-a")
++
++	if !isIndexedUnder(s, "tag-a", "GET-https-example.com-/a") {
++		t.Fatal("The surrogate key should be indexed on the dedicated storer before the flush")
++	}
++
++	if len(surrogateInner.MapKeys("SURROGATE_")) == 0 {
++		t.Fatal("The surrogate key should live on the dedicated storer, not on the cache storer")
++	}
++
++	s.HandleRequest(httptest.NewRecorder(), httptest.NewRequest("PURGE", s.GetBasePath()+"/flush", nil))
++
++	if surrogateStorer.closed || cache.closed {
++		t.Fatal("The flush must not close either storer")
++	}
++
++	if got := s.surrogateStorage.List(); len(got) != 0 {
++		t.Errorf("The flush should delete the surrogate keys on the dedicated storer, %v left", got)
++	}
++
++	storeTaggedResponse(t, s, cache, "GET-https-example.com-/b", "tag-b")
++
++	if !isIndexedUnder(s, "tag-b", "GET-https-example.com-/b") {
++		t.Error("The dedicated surrogate storer should keep indexing after a flush")
++	}
++}
+diff --git a/pkg/api/souin_flush_test.go b/pkg/api/souin_flush_test.go
+new file mode 100644
+index 000000000..f33e967c8
+--- /dev/null
++++ b/pkg/api/souin_flush_test.go
+@@ -0,0 +1,83 @@
++package api
++
++import (
++	"errors"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++	"time"
++
++	"github.com/darkweak/souin/pkg/storage"
++	"github.com/darkweak/souin/pkg/storage/types"
++	"github.com/darkweak/souin/pkg/surrogate/providers"
++	"github.com/darkweak/souin/tests"
++	"github.com/darkweak/storages/core"
++)
++
++// closingStorer behaves like the redis, go-redis, etcd, olric, nuts and badger
++// storages: Reset closes the client, and every write after that fails.
++type closingStorer struct {
++	types.Storer
++	closed bool
++}
++
++func (c *closingStorer) Reset() error {
++	c.closed = true
++
++	return nil
++}
++
++func (c *closingStorer) Set(key string, value []byte, d time.Duration) error {
++	if c.closed {
++		return errors.New("client is closing")
++	}
++
++	return c.Storer.Set(key, value, d)
++}
++
++func (c *closingStorer) SetMultiLevel(baseKey, variedKey string, value []byte, variedHeaders http.Header, etag string, d time.Duration, realKey string) error {
++	if c.closed {
++		return errors.New("client is closing")
++	}
++
++	return c.Storer.SetMultiLevel(baseKey, variedKey, value, variedHeaders, etag, d, realKey)
++}
++
++func TestHandleRequest_FlushKeepsTheStorerOpen(t *testing.T) {
++	config := tests.MockConfiguration(tests.BaseConfiguration)
++	inner, err := storage.Factory(config)
++	if err != nil {
++		t.Fatalf("Impossible to create the storer, %v given", err)
++	}
++
++	cache := &closingStorer{Storer: inner}
++	core.RegisterStorage(cache)
++
++	s := initializeSouin(config, []types.Storer{cache}, providers.SurrogateFactory(config, cache.Name()+"-"+cache.Uuid()))
++
++	storeTaggedResponse(t, s, cache, "GET-https-example.com-/a", "tag-a")
++
++	if len(s.surrogateStorage.List()) == 0 {
++		t.Fatal("The surrogate key should be indexed before the flush")
++	}
++
++	s.HandleRequest(httptest.NewRecorder(), httptest.NewRequest("PURGE", s.GetBasePath()+"/flush", nil))
++
++	if cache.closed {
++		t.Fatal("The flush must not close the storer shared by the cache and the surrogate storage")
++	}
++
++	if len(cache.Get("GET-https-example.com-/a")) != 0 {
++		t.Error("The flush should delete the cached response")
++	}
++
++	if got := s.surrogateStorage.List(); len(got) != 0 {
++		t.Errorf("The flush should delete the surrogate keys, %v left", got)
++	}
++
++	storeTaggedResponse(t, s, cache, "GET-https-example.com-/b", "tag-b")
++
++	if !isIndexedUnder(s, "tag-b", "GET-https-example.com-/b") {
++		t.Error("The surrogate storage should keep indexing after a flush")
++	}
++}
+diff --git a/pkg/surrogate/providers/common.go b/pkg/surrogate/providers/common.go
+index e5d72962c..459d83c7b 100644
+--- a/pkg/surrogate/providers/common.go
++++ b/pkg/surrogate/providers/common.go
+@@ -352,6 +352,15 @@ func (s *baseStorage) List() map[string]string {
+ 	return s.Storage.MapKeys(surrogatePrefix)
+ }
+ 
++// Clear deletes every surrogate key entry and leaves the storer open, so the
++// cache keeps storing afterwards.
++func (s *baseStorage) Clear() {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++
++	s.Storage.DeleteMany("^" + surrogatePrefix)
++}
++
+ // Destruct method will shutdown properly the provider
+ func (s *baseStorage) Destruct() error {
+ 	return s.Storage.Reset()
+diff --git a/pkg/surrogate/providers/common_clear_lock_test.go b/pkg/surrogate/providers/common_clear_lock_test.go
+new file mode 100644
+index 000000000..c03f7c189
+--- /dev/null
++++ b/pkg/surrogate/providers/common_clear_lock_test.go
+@@ -0,0 +1,83 @@
++package providers
++
++import (
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/darkweak/souin/pkg/storage/types"
++)
++
++// gateStorer holds storeTag inside its read of one tag until the test releases
++// it, and reports when DeleteMany runs. Embedding only types.Storer hides any
++// SetStorer methods of the wrapped storer, so storeTag takes its
++// read-modify-write path.
++type gateStorer struct {
++	types.Storer
++	gatedKey  string
++	readOnce  sync.Once
++	readTag   chan struct{}
++	release   chan struct{}
++	delOnce   sync.Once
++	deleteRan chan struct{}
++}
++
++func (g *gateStorer) Get(key string) []byte {
++	if key == g.gatedKey {
++		g.readOnce.Do(func() {
++			close(g.readTag)
++			<-g.release
++		})
++	}
++
++	return g.Storer.Get(key)
++}
++
++func (g *gateStorer) DeleteMany(key string) {
++	g.delOnce.Do(func() { close(g.deleteRan) })
++	g.Storer.DeleteMany(key)
++}
++
++// Clear must not interleave with a storeTag that is between reading and
++// rewriting a tag. Without the lock, Clear deletes the tag in between and the
++// rewrite brings it back, so a tag stored before the flush survives it.
++func TestBaseStorage_Clear_WaitsForAnInFlightStoreTag(t *testing.T) {
++	bs := mockCommonProvider()
++	bs.duration = time.Hour
++
++	g := &gateStorer{
++		Storer:    bs.Storage,
++		gatedKey:  surrogatePrefix + "tagA",
++		readTag:   make(chan struct{}),
++		release:   make(chan struct{}),
++		deleteRan: make(chan struct{}),
++	}
++	bs.Storage = g
++
++	storeDone := make(chan struct{})
++	go func() {
++		bs.storeTag("tagA", "k1")
++		close(storeDone)
++	}()
++	<-g.readTag
++
++	clearDone := make(chan struct{})
++	go func() {
++		bs.Clear()
++		close(clearDone)
++	}()
++
++	// Give an unlocked Clear the chance to run while storeTag is mid-update.
++	select {
++	case <-g.deleteRan:
++	case <-time.After(200 * time.Millisecond):
++	}
++
++	close(g.release)
++	<-storeDone
++	<-clearDone
++
++	if got := bs.List(); len(got) != 0 {
++		t.Errorf("Clear should wait for the in-flight storeTag and then delete its tag, %v left", got)
++	}
++}
+diff --git a/pkg/surrogate/providers/common_clear_set_test.go b/pkg/surrogate/providers/common_clear_set_test.go
+new file mode 100644
+index 000000000..8659ae108
+--- /dev/null
++++ b/pkg/surrogate/providers/common_clear_set_test.go
+@@ -0,0 +1,106 @@
++package providers
++
++import (
++	"regexp"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/darkweak/souin/pkg/storage/types"
++)
++
++// setStorer keeps tags as native sets, like the redis and go-redis storages.
++// Its DeleteMany matches set keys too, as theirs does: both scan every key
++// whatever its type.
++type setStorer struct {
++	types.Storer
++	mu   sync.Mutex
++	sets map[string]map[string]struct{}
++}
++
++func (s *setStorer) AddToSet(key string, members []string, _ time.Duration) error {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++
++	if s.sets[key] == nil {
++		s.sets[key] = map[string]struct{}{}
++	}
++
++	for _, m := range members {
++		s.sets[key][m] = struct{}{}
++	}
++
++	return nil
++}
++
++func (s *setStorer) GetSet(key string) []string {
++	s.mu.Lock()
++	defer s.mu.Unlock()
++
++	members := []string{}
++	for m := range s.sets[key] {
++		members = append(members, m)
++	}
++
++	return members
++}
++
++func (s *setStorer) WalkSets(prefix string, fn func(key string, members []string) bool) error {
++	s.mu.Lock()
++	keys := []string{}
++	for k := range s.sets {
++		if strings.HasPrefix(k, prefix) {
++			keys = append(keys, k)
++		}
++	}
++	s.mu.Unlock()
++
++	for _, k := range keys {
++		if !fn(strings.TrimPrefix(k, prefix), s.GetSet(k)) {
++			break
++		}
++	}
++
++	return nil
++}
++
++func (s *setStorer) DeleteMany(key string) {
++	if rg, err := regexp.Compile(key); err == nil {
++		s.mu.Lock()
++		for k := range s.sets {
++			if rg.MatchString(k) {
++				delete(s.sets, k)
++			}
++		}
++		s.mu.Unlock()
++	}
++
++	s.Storer.DeleteMany(key)
++}
++
++func TestBaseStorage_Clear_SetBackedTags(t *testing.T) {
++	bs := mockCommonProvider()
++	bs.duration = time.Hour
++	fake := &setStorer{Storer: bs.Storage, sets: map[string]map[string]struct{}{}}
++	bs.Storage = fake
++
++	bs.storeTag("tagA", "k1")
++	bs.storeTag("tagB", "k2")
++
++	if tags := bs.List(); len(tags) != 2 || len(fake.sets) != 2 {
++		t.Fatalf("Both tags should be stored as sets before Clear, %v given", tags)
++	}
++
++	bs.Clear()
++
++	if got := bs.List(); len(got) != 0 {
++		t.Errorf("Clear should delete every set-backed surrogate key, %v left", got)
++	}
++
++	bs.storeTag("tagA", "k3")
++
++	if got := bs.List(); len(got) != 1 || got["tagA"] != "k3" || len(fake.sets) != 1 {
++		t.Errorf("The storer should keep storing set-backed tags after Clear, %v given", got)
++	}
++}
+diff --git a/pkg/surrogate/providers/common_clear_test.go b/pkg/surrogate/providers/common_clear_test.go
+new file mode 100644
+index 000000000..1014f3ae1
+--- /dev/null
++++ b/pkg/surrogate/providers/common_clear_test.go
+@@ -0,0 +1,39 @@
++package providers
++
++import (
++	"testing"
++	"time"
++)
++
++func TestBaseStorage_Clear(t *testing.T) {
++	bs := mockCommonProvider()
++	bs.duration = time.Hour
++
++	bs.storeTag("tagA", "k1")
++	bs.storeTag("tagB", "k2")
++
++	const unrelatedKey = "GET-https-example.com-/SURROGATE_not-a-tag"
++	if err := bs.Storage.Set(unrelatedKey, []byte("body"), time.Minute); err != nil {
++		t.Fatalf("Impossible to store the unrelated key, %v given", err)
++	}
++
++	if len(bs.List()) != 2 {
++		t.Fatalf("Both tags should be stored before Clear, %v given", bs.List())
++	}
++
++	bs.Clear()
++
++	if got := bs.List(); len(got) != 0 {
++		t.Errorf("Clear should delete every surrogate key, %v left", got)
++	}
++
++	if got := bs.Storage.Get(unrelatedKey); string(got) != "body" {
++		t.Errorf("Clear should only delete keys starting with %s, the unrelated key became %q", surrogatePrefix, got)
++	}
++
++	bs.storeTag("tagA", "k3")
++
++	if len(bs.List()) != 1 {
++		t.Errorf("The storer should keep storing tags after Clear, %v given", bs.List())
++	}
++}
+diff --git a/pkg/surrogate/providers/types.go b/pkg/surrogate/providers/types.go
+index bbd299199..03098ace6 100644
+--- a/pkg/surrogate/providers/types.go
++++ b/pkg/surrogate/providers/types.go
+@@ -20,5 +20,6 @@ type SurrogateInterface interface {
+ 	ParseHeaders(string) []string
+ 	List() map[string]string
+ 	candidateStore(string) bool
++	Clear()
+ 	Destruct() error
+ }
+diff --git a/plugins/traefik/override/surrogate/providers/common.go b/plugins/traefik/override/surrogate/providers/common.go
+index 10895888c..07c81b6fc 100644
+--- a/plugins/traefik/override/surrogate/providers/common.go
++++ b/plugins/traefik/override/surrogate/providers/common.go
+@@ -273,6 +273,11 @@ func (s *baseStorage) List() map[string]string {
+ 	return s.Storage.MapKeys(surrogatePrefix)
+ }
+ 
++// Clear deletes every surrogate key entry and leaves the storer open.
++func (s *baseStorage) Clear() {
++	s.Storage.DeleteMany(surrogatePrefix + ".*")
++}
++
+ // Destruct method will shutdown properly the provider
+ func (s *baseStorage) Destruct() error {
+ 	s.Storage.DeleteMany(surrogatePrefix + ".*")
