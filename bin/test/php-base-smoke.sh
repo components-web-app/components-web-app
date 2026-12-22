@@ -15,12 +15,14 @@ echo "ok:   PHP $(php -r 'echo PHP_VERSION;') is at or above the security floor"
 # build-info prints a replace as a "=>" line under its "dep" line.
 frankenphp build-info | awk '$1 == "dep" { m = $2 } $1 == "=>" { print m " => " $2 }' > /tmp/build-info.txt
 for replace in 'github.com/darkweak/souin => /tmp/souin' \
-	'github.com/darkweak/storages/go-redis => /tmp/storages-go-redis' \
 	'github.com/components-web-app/components-web-app/api/frankenphp/caddy/queryallowlist => /tmp/queryallowlist'; do
 	grep -qF "$replace" /tmp/build-info.txt || { echo "FAIL: build-info has no '$replace'"; exit 1; }
 done
 frankenphp list-modules | grep -qx 'http.handlers.query_allowlist' || { echo "FAIL: no query_allowlist module"; exit 1; }
-echo "ok:   patched Souin, storages and query_allowlist are built in"
+# go-redis v0.0.23 or later: atomic tag sets across pods (#85, https://github.com/darkweak/storages/pull/65).
+go_redis=$(frankenphp build-info | awk '$1 == "dep" && $2 == "github.com/darkweak/storages/go-redis" { print $3 }')
+[ "$(printf '%s\nv0.0.23\n' "$go_redis" | sort -V | head -1)" = v0.0.23 ] || { echo "FAIL: storages go-redis $go_redis is older than v0.0.23"; exit 1; }
+echo "ok:   patched Souin, storages go-redis $go_redis and query_allowlist are built in"
 
 for ext in apcu intl 'Zend OPcache' zip exif xsl gd FFI brotli pdo_pgsql; do
 	php -m | grep -qix "$ext" || { echo "FAIL: php extension $ext missing"; exit 1; }
