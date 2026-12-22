@@ -17,7 +17,8 @@ COPY --link --chmod=755 frankenphp/retry-fetch.sh /usr/local/bin/retry-fetch
 ENV GODEBUG=http2client=0
 
 # Souin v1.7.10 with three fixes no release has yet, applied in this order:
-# - flush keeps the storer open (#114): https://github.com/darkweak/souin/pull/907 at 5c4deba, as is;
+# - flush keeps the storer open (#114): https://github.com/darkweak/souin/pull/907 at 5c4deba, without its Traefik
+#   file (the module download has no plugins/traefik);
 # - Cloudflare purge (#108, #115): https://github.com/darkweak/souin/pull/926, plus a Clear() override that purges
 #   the zone on a full flush (needs #907's Clear());
 # - writer Flush (#185): https://github.com/darkweak/souin/pull/927.
