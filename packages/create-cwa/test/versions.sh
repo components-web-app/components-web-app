@@ -5,7 +5,7 @@ set -eu
 
 cd "$(dirname "$0")/../bin"
 node --input-type=module -e "
-import { isOlder } from './versions.js'
+import { isOlder, lockedVersion } from './versions.js'
 const cases = [
   // [version, than, older?]
   ['2.0.0-beta.1', '2.0.0-alpha.70', false],
@@ -26,6 +26,16 @@ let failed = 0
 for (const [version, than, older] of cases) {
   if (isOlder(version, than) !== older) { console.error('FAIL: isOlder(' + version + ', ' + than + ') should be ' + older); failed++ }
 }
+const lock = [
+  'importers:', '', '  .:', '    dependencies:',
+  \"      '@cwa/nuxt':\", '        specifier: ^2.0.0-alpha.88', '        version: 2.0.0-beta.1(e5b222d22576e78715a447b4d7b74222)',
+  '      nuxt:', '        specifier: ^4.6.4', '        version: 4.6.4(@types/node@24.0.0)',
+  \"      '@cwa/linked':\", '        specifier: link:../linked', '        version: link:../linked',
+].join('\\n')
+const locked = [['@cwa/nuxt', '2.0.0-beta.1'], ['nuxt', '4.6.4'], ['@cwa/linked', undefined], ['@cwa/missing', undefined]]
+for (const [name, version] of locked) {
+  if (lockedVersion(lock, name) !== version) { console.error('FAIL: lockedVersion(' + name + ') should be ' + version + ', got ' + lockedVersion(lock, name)); failed++ }
+}
 if (failed) process.exit(1)
-console.log('ok:   version order (' + cases.length + ' cases)')
+console.log('ok:   version order (' + cases.length + ' cases) and locked versions (' + locked.length + ')')
 "

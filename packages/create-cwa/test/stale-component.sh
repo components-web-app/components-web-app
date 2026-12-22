@@ -29,6 +29,7 @@ component new editor 2.0.0-alpha.60 '[]'
 component new text 2.0.0-alpha.60 '["editor"]'
 component new question 2.0.0-alpha.60 '["editor"]'
 component old plain 2.0.0-alpha.55 '["editor"]'
+component beta badge 2.0.0-beta.1 '[]'
 theme old
 theme new
 
@@ -61,4 +62,10 @@ for name in editor text question; do
   grep -q new "app/themes/components/app/components/$name.vue" || fail "$name isn't the new one"
 done
 grep -q new app/themes/look/theme.css || fail "the theme isn't the new one"
+echo "==> The module check reads the version pnpm locked, not the range"
+if cwa add component "$WORK/beta/components/badge"; then fail "badge was added with only an alpha range"; fi
+says 'needs @cwa/nuxt 2.0.0-beta.1 or later. This project has ^2.0.0-alpha.60.'
+printf "importers:\n\n  .:\n    dependencies:\n      '@cwa/nuxt':\n        specifier: ^2.0.0-alpha.60\n        version: 2.0.0-beta.1(abc)\n" > app/pnpm-lock.yaml
+cwa add component "$WORK/beta/components/badge" || { cat "$WORK/log" >&2; fail "badge was refused with beta.1 locked"; }
+[ -f app/themes/components/app/components/badge.vue ] || fail "badge wasn't added"
 echo "stale component test passed"

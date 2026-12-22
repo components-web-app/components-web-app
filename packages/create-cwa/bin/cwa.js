@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { parseArgs } from 'node:util'
-import { isOlder } from './versions.js'
+import { isOlder, lockedVersion } from './versions.js'
 
 const THEMES_REPO = 'https://github.com/components-web-app/themes.git'
 const EXTENSIONS_REPO = 'https://github.com/components-web-app/extensions.git'
@@ -346,7 +346,9 @@ function neededComponents(lock, from, found = []) {
 // ---- Checks ----
 
 function checkVersions(adding) {
-  const installed = json(PACKAGE_JSON).dependencies?.['@cwa/nuxt'] ?? ''
+  // The version pnpm locked, not the range: ^2.0.0-alpha.88 can install beta.1. A project not installed yet has only the range.
+  const pnpmLock = existsSync(at('app/pnpm-lock.yaml')) ? readFileSync(at('app/pnpm-lock.yaml'), 'utf8') : ''
+  const installed = lockedVersion(pnpmLock, '@cwa/nuxt') ?? json(PACKAGE_JSON).dependencies?.['@cwa/nuxt'] ?? ''
   const composerLock = existsSync(at('api/composer.lock')) ? json('api/composer.lock') : { packages: [] }
   const bundle = composerLock.packages.find(({ name }) => name === 'components-web-app/api-components-bundle')?.version ?? ''
   for (const { kind, name, module, bundle: needed } of adding) {

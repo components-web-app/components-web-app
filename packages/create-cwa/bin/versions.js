@@ -21,3 +21,15 @@ export function isOlder(version, than) {
   if (!have.pre || !need.pre) return !!have.pre && !need.pre
   return have.pre[0] !== need.pre[0] ? have.pre[0] < need.pre[0] : have.pre[1] < need.pre[1]
 }
+
+/** The version pnpm-lock.yaml resolved for one of the project's own dependencies, e.g. 2.0.0-beta.1. Undefined when the lock doesn't have it or it isn't a registry version (a link or a tarball). */
+export function lockedVersion(lockText, name) {
+  const lines = lockText.split('\n')
+  const start = lines.findIndex(line => line.trimEnd() === `      '${name}':` || line.trimEnd() === `      ${name}:`)
+  if (start === -1) return undefined
+  for (const line of lines.slice(start + 1, start + 4)) {
+    const version = line.match(/^ {8}version: '?(\d[^\s('"]*)/)?.[1]
+    if (version) return version
+  }
+  return undefined
+}
