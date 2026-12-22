@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline/promises'
 import { parseArgs } from 'node:util'
+import { isOlder } from './versions.js'
 
 const THEMES_REPO = 'https://github.com/components-web-app/themes.git'
 const EXTENSIONS_REPO = 'https://github.com/components-web-app/extensions.git'
@@ -343,12 +344,6 @@ function neededComponents(lock, from, found = []) {
 }
 
 // ---- Checks ----
-
-function isOlder(version, than) {
-  const [have, need] = [version, than].map(text => (text.match(/\d+/g) ?? []).map(Number))
-  const differs = need.findIndex((part, i) => part !== (have[i] ?? Infinity))
-  return differs !== -1 && (have[differs] ?? Infinity) < need[differs]
-}
 
 function checkVersions(adding) {
   const installed = json(PACKAGE_JSON).dependencies?.['@cwa/nuxt'] ?? ''

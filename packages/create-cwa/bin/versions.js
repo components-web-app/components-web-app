@@ -1,0 +1,23 @@
+// Version order for the `cwa` checks: 2.0.0-alpha.70 < 2.0.0-beta.1 < 2.0.0-rc.1 < 2.0.0. Ranges and a leading v are ignored.
+const PRE_RELEASES = ['alpha', 'beta', 'rc']
+
+function parse(text) {
+  const match = String(text).match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([a-z]+)\.?(\d+)?)?/i)
+  if (!match) return { release: [0, 0, 0], pre: null }
+  const [, major, minor = '0', patch = '0', label, number = '0'] = match
+  return {
+    release: [major, minor, patch].map(Number),
+    // An unknown label ranks below alpha, as the earliest pre-release.
+    pre: label ? [PRE_RELEASES.indexOf(label.toLowerCase()), Number(number)] : null,
+  }
+}
+
+/** Whether `version` is older than `than`. */
+export function isOlder(version, than) {
+  const [have, need] = [parse(version), parse(than)]
+  for (let i = 0; i < 3; i++) {
+    if (have.release[i] !== need.release[i]) return have.release[i] < need.release[i]
+  }
+  if (!have.pre || !need.pre) return !!have.pre && !need.pre
+  return have.pre[0] !== need.pre[0] ? have.pre[0] < need.pre[0] : have.pre[1] < need.pre[1]
+}
