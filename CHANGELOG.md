@@ -12,6 +12,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- api-components-bundle 2.0.0-beta.1, the bundle's first beta (the same code as alpha.82), now required as `^2.0@beta`. No migration. [ca58c44](https://github.com/components-web-app/components-web-app/commit/ca58c446000af67f493b770c646b127e70c55063)
 - Browser tests: the last two-factor step used is kept in a file, so the worker Playwright starts after a failed test never signs in with the same code again (a failure no longer fails the next sign-in too). [24ec733](https://github.com/components-web-app/components-web-app/commit/24ec7337c43a8a1a5e41e873d47617fef9dd29aa)
 - api-components-bundle 2.0.0-alpha.82: History can restore the state from before a change, and the component makers point to `cwa:api:generate-migration`. No migration. [e49cba5](https://github.com/components-web-app/components-web-app/commit/e49cba5d79f20071863ba4e0914c84c71d04b58a)
 - README: new screenshots from the `cheese-shop` theme (editing on the page, What changed, the Pages admin, the admin menu, phones), a clearer opening, highlights and an FAQ, and older version rows folded away. [3a74f771](https://github.com/components-web-app/components-web-app/commit/3a74f7713a34ef185e7a74bfdc832729ab62cd08)
