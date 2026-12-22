@@ -12,6 +12,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Fixed
 
+- `cwa add` checks a theme's or component's `@cwa/nuxt` version against the version in `app/pnpm-lock.yaml`, not the range in `app/package.json`, so a project with `^2.0.0-alpha.88` that has installed beta.1 can add what needs beta.1. The range is used only before the first install, as the bundle check already used `composer.lock`. [5c24d89](https://github.com/components-web-app/components-web-app/commit/5c24d89268b95c03dd83b2e24ff772fbf4e7ff94)
 - `cwa add` no longer refuses every theme on a project with bundle 2.0.0-beta.1: its version checks rank pre-releases (alpha < beta < rc < release) instead of comparing only the digits. [6ca7701](https://github.com/components-web-app/components-web-app/commit/6ca7701a16ad2b7e990b73b6421ac2a6bbff247f)
 
 ### Changed
