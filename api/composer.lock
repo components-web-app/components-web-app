@@ -368,16 +368,16 @@
         },
         {
             "name": "components-web-app/api-components-bundle",
-            "version": "2.0.0-alpha.81",
+            "version": "2.0.0-alpha.82",
             "source": {
                 "type": "git",
                 "url": "https://github.com/components-web-app/api-components-bundle.git",
-                "reference": "9c94bccac4889cea4f7547221bd2b764ef4f857f"
+                "reference": "e6efda46464cf4cb3889e453b7f6fc9a6973d002"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/9c94bccac4889cea4f7547221bd2b764ef4f857f",
-                "reference": "9c94bccac4889cea4f7547221bd2b764ef4f857f",
+                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/e6efda46464cf4cb3889e453b7f6fc9a6973d002",
+                "reference": "e6efda46464cf4cb3889e453b7f6fc9a6973d002",
                 "shasum": ""
             },
             "require": {
@@ -509,10 +509,10 @@
             "homepage": "https://cwa.rocks",
             "support": {
                 "issues": "https://github.com/components-web-app/api-components-bundle/issues",
-                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-alpha.81"
+                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-alpha.82"
             },
-            "time": "2026-12-21T13:16:10+00:00",
-            "published-time": "2026-12-21T13:16:18+00:00"
+            "time": "2026-12-22T10:27:59+00:00",
+            "published-time": "2026-12-22T10:29:42+00:00"
         },
         {
             "name": "composer/semver",
