@@ -94,15 +94,14 @@ export default defineNuxtConfig({
     }
   },
   // #230: the entry import map leaves the entry CSS out of chunk hashes, so a chunk keeps its name with new contents.
-  // Remove once nuxt/nuxt#36136 is fixed.
+  // Remove once https://github.com/nuxt/nuxt/issues/36136 is fixed.
   experimental: {
     entryImportMap: false
   },
   extends: [
     ...themes.map(theme => `./themes/${theme}`),
-    // By package name, not a path into node_modules: Node resolves it through the real
-    // path, so pnpm's symlink doesn't defeat Nuxt's page-prefetch filter (nuxt/nuxt#36401,
-    // #92). Needs a @cwa/nuxt build with the `./layer` export (6c33a6e or later).
+    // By package name, not a path into node_modules (#92): before Nuxt fixed symlinked layers
+    // (https://github.com/nuxt/nuxt/issues/36401), a path through pnpm's symlink defeated the page-prefetch filter.
     '@cwa/nuxt/layer'
   ],
   modules: [

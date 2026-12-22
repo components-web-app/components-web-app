@@ -9,7 +9,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * Purges a Cloudflare zone with the credentials in CADDY_CACHE_CDN_CONFIG, as the patched Souin's flush does
- * (v1.7.9-cloudflare-purge.patch): the watch job can't reach Souin, whose admin API is loopback-only (#85).
+ * (v1.7.10-cloudflare-purge.patch): the watch job can't reach Souin, whose admin API is loopback-only (#85).
  */
 final class CloudflareEdgeCache implements EdgeCache
 {

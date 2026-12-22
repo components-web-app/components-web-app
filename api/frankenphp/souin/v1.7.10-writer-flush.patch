@@ -1,5 +1,6 @@
 diff --git a/pkg/middleware/writer_flush.go b/pkg/middleware/writer_flush.go
 new file mode 100644
+index 0000000..0effb7a
 --- /dev/null
 +++ b/pkg/middleware/writer_flush.go
 @@ -0,0 +1,12 @@
@@ -17,6 +18,7 @@ new file mode 100644
 +func (r *CustomWriter) Flush() {}
 diff --git a/pkg/middleware/writer_flush_test.go b/pkg/middleware/writer_flush_test.go
 new file mode 100644
+index 0000000..529c2ce
 --- /dev/null
 +++ b/pkg/middleware/writer_flush_test.go
 @@ -0,0 +1,30 @@

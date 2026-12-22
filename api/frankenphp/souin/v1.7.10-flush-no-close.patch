@@ -12,10 +12,10 @@ index e62aade..ffaa7bd 100644
  					fmt.Printf("Error while purging the surrogate keys: %+v.", e)
  				}
 diff --git a/pkg/surrogate/providers/common.go b/pkg/surrogate/providers/common.go
-index 9f98180..1ff2c6a 100644
+index e5d7296..2d15914 100644
 --- a/pkg/surrogate/providers/common.go
 +++ b/pkg/surrogate/providers/common.go
-@@ -343,6 +343,18 @@ func (s *baseStorage) List() map[string]string {
+@@ -352,6 +352,18 @@ func (s *baseStorage) List() map[string]string {
  	return s.Storage.MapKeys(surrogatePrefix)
  }
  
