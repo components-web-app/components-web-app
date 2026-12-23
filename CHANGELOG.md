@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-beta.1](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-beta.1) - 2026-12-23
+
+The first beta of the template and `create-cwa`, with api-components-bundle 2.0.0-beta.1 and `@cwa/nuxt` 2.0.0-beta.1. The data model is settled: new projects start from one baseline migration, and schema changes from here come as new migrations. `@cwa/nuxt-tiptap`, the themes and the extensions are still alpha.
+
 ### Upgrade notes
 
 - **The template's migrations are now one baseline for new projects** ([#192](https://github.com/components-web-app/components-web-app/issues/192)): the 25 alpha migrations are replaced by `Version20260620002745`, the whole schema at beta 1, keeping the first migration's version. **An existing site doesn't copy this change**: keep your own migration files, and don't copy the new `Version20260620002745.php` or delete your old ones. Before taking the beta, check two things from the site's files: `doctrine:migrations:diff` finds no changes on a database built from your own migrations, and you have the six data migrations (`Version20261010134316`, `Version20261012160000`, `Version20261013020000`, `Version20261013121254`, `Version20261216220037`, `Version20261218104645`) or your own equivalent. If a baseline is ever pending on a database that already has CWA's tables, `app:database:migrate` and the deploy's migrations plan refuse it and print what to do. A site that wants a short history of its own can squash its files the same way and record the new version in its live database, with the command the guard prints, before deploying it. [59aafab](https://github.com/components-web-app/components-web-app/commit/59aafab7b05378065fd2f673e8aa05a961bbe145)

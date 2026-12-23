@@ -4,7 +4,7 @@
 Self-hosted, fast from the first visit, and ready to deploy to Kubernetes.</p>
 
 <p align="center">
-<a href="#versions-and-support"><img alt="Status: 2.0.0 alpha, heading to beta" src="https://img.shields.io/badge/status-2.0.0%20alpha%2C%20heading%20to%20beta-orange"></a>
+<a href="#versions-and-support"><img alt="Status: 2.0.0 beta" src="https://img.shields.io/badge/status-2.0.0%20beta-yellow"></a>
 <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue"></a>
 <a href="https://www.npmjs.com/package/create-cwa"><img alt="create-cwa on npm" src="https://img.shields.io/npm/v/create-cwa?label=create-cwa"></a>
 <a href="https://cwa.rocks"><img alt="Documentation: cwa.rocks" src="https://img.shields.io/badge/docs-cwa.rocks-informational"></a>
@@ -61,7 +61,7 @@ This repository is the **CWA template**: the project that [`create-cwa`](package
 
 ## Status
 
-CWA 2 is a **prerelease** (`2.0.0-alpha`), heading for a beta. It runs production sites, but configuration and behaviour can still change between releases: every change a project must make by hand is in the [CHANGELOG](CHANGELOG.md)'s upgrade notes. See [Versions and support](#versions-and-support).
+CWA 2 is in **beta** (`2.0.0-beta`). It runs production sites and its data model is settled, but configuration and behaviour can still change between releases: every change a project must make by hand is in the [CHANGELOG](CHANGELOG.md)'s upgrade notes. See [Versions and support](#versions-and-support).
 
 ## Requirements
 
@@ -147,15 +147,16 @@ A copy made this way also keeps the files that describe the template rather than
 
 - **One version for the template and `create-cwa`.** `create-cwa` X installs the template tagged `vX`.
 - **SemVer from 2.0.0.** Until then, every release is a prerelease and can include breaking changes, each with an upgrade note in the [CHANGELOG](CHANGELOG.md). Apply the notes of every release you skip.
-- **The beta freezes the data model.** Before the beta, the migrations are squashed into one ([#192](https://github.com/components-web-app/components-web-app/issues/192)). From the beta on, schema changes come as new migrations only, and breaking changes still come with upgrade notes.
-- **Only the latest prerelease is supported**, as [SECURITY.md](SECURITY.md) says. Older alphas get no fixes: upgrade to the latest release.
+- **The beta freezes the data model.** At 2.0.0-beta.1 the migrations were squashed into one baseline for new projects ([#192](https://github.com/components-web-app/components-web-app/issues/192)); existing sites keep their own. From now on, schema changes come as new migrations only, and breaking changes still come with upgrade notes.
+- **Only the latest prerelease is supported**, as [SECURITY.md](SECURITY.md) says. Older releases get no fixes: upgrade to the latest release.
 - **npm:** `create-cwa` publishes every prerelease under the `latest` tag until 2.0.0, so `pnpm create cwa` always installs the newest release.
 
 Each template release names the api-components-bundle and `@cwa/nuxt` versions it moves to in its release notes. Some bundle and module versions must be updated together:
 
 | Template | api-components-bundle | `@cwa/nuxt` |
 |---|---|---|
-| 2.0.0-alpha.73 (latest) | 2.0.0-alpha.81 | 2.0.0-alpha.74 |
+| 2.0.0-beta.1 (latest) | 2.0.0-beta.1 | 2.0.0-beta.1 |
+| 2.0.0-alpha.73 | 2.0.0-alpha.81 | 2.0.0-alpha.74 |
 | 2.0.0-alpha.72 | 2.0.0-alpha.79 | 2.0.0-alpha.72 |
 | 2.0.0-alpha.71 | 2.0.0-alpha.74 | 2.0.0-alpha.65 |
 

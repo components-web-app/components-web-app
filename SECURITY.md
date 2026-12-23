@@ -6,7 +6,7 @@ Each major version gets security fixes for **three years from its first stable r
 release of 2.0.0). Fixes go into the latest release of that major version, so upgrade within it to receive them.
 
 Until 2.0.0 is released, only the latest `2.0.0` prerelease of this template (and the `create-cwa` release with the
-same version) gets security fixes. Older alphas are not patched: upgrade to the latest release.
+same version) gets security fixes. Older prereleases are not patched: upgrade to the latest release.
 
 The template, the API bundle and the Nuxt module are released together, and follow the same policy:
 [Versions and support](https://cwa.rocks/getting-started/releases#versions-and-support).
