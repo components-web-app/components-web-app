@@ -12,8 +12,12 @@ function parse(text) {
   }
 }
 
-/** Whether `version` is older than `than`. */
+// A spec that names no version (latest, next, *, a file:, link: or git source) can't be compared, so no check stops it.
+const NOT_A_VERSION = /^\s*(?:[a-z][a-z+]*:|[^\d]*$)/i
+
+/** Whether `version` is older than `than`. False when `version` names no version, such as `latest` or `file:../x-1.0.0.tgz`. */
 export function isOlder(version, than) {
+  if (NOT_A_VERSION.test(String(version))) return false
   const [have, need] = [parse(version), parse(than)]
   for (let i = 0; i < 3; i++) {
     if (have.release[i] !== need.release[i]) return have.release[i] < need.release[i]

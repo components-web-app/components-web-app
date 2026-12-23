@@ -21,6 +21,13 @@ const cases = [
   ['2.1.0-alpha.1', '2.0.0', false],
   ['1.9.9', '2.0.0-alpha.1', true],
   ['0', '2.0.0-alpha.1', true],
+  ['latest', '2.0.0-alpha.80', false],
+  ['next', '2.0.0-alpha.80', false],
+  ['*', '2.0.0-alpha.80', false],
+  ['file:./local/cwa-nuxt-2.0.0-alpha.1.tgz', '2.0.0-alpha.80', false],
+  ['link:../cwa-nuxt-3-module', '2.0.0-alpha.80', false],
+  ['git+https://example.com/x.git#v1', '2.0.0-alpha.80', false],
+  ['>=2.0.0-alpha.70', '2.0.0-alpha.80', true],
 ]
 let failed = 0
 for (const [version, than, older] of cases) {
