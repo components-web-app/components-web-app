@@ -239,7 +239,7 @@ jobs:
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
           echo "Published $IMAGE:$TAG@$digest"
       # Releases and rebuilds only: a test-* build of any ref must not verify like a release (#208).
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@v4
         if: needs.plan.outputs.kind != 'test'
         with:
           subject-name: ${{ env.IMAGE }}
