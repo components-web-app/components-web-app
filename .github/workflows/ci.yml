@@ -180,6 +180,35 @@ jobs:
           fi
           exit "$code"
 
+  # Known security advisories in every lockfile (composer audit, pnpm audit, npm audit). Like the security scan, no deploy
+  # waits for it: an advisory fails the run, an audit that couldn't run (exit 2) only warns. The script runs each audit in
+  # its pinned image, and says how to accept an advisory you can't fix yet.
+  dependency-audit:
+    name: Dependency audit (${{ matrix.audit }})
+    runs-on: ubuntu-latest
+    needs: setup
+    if: vars.CWA_CI_TEST_DISABLED != 'true' && vars.CWA_CI_DEPENDENCY_AUDIT_DISABLED != 'true'
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        audit: [php, js]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Audit the lockfiles
+        run: |
+          code=0
+          sh bin/devops/dependency-audit.sh ${{ matrix.audit }} || code=$?
+          if [ "$code" = 2 ]; then
+            echo "::warning::The ${{ matrix.audit }} dependency audit couldn't run."
+            exit 0
+          fi
+          exit "$code"
+
   # compose.prod.yaml renders with every required value and refuses without each one (#207). Only the compose CLI.
   compose-config:
     name: Compose config

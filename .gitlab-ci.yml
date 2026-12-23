@@ -199,6 +199,40 @@ security scan:
       - $CWA_CI_SECURITY_SCAN_DISABLED == "true"
       - $CWA_CI_PATCH_RUN == "true"
 
+# Known security advisories in every lockfile (composer audit, pnpm audit, npm audit). Like the security scan, no deploy
+# waits for it: an advisory fails the pipeline, an audit that couldn't run (exit 2) only warns. bin/devops/dependency-audit.sh
+# says how to accept an advisory you can't fix yet.
+.dependency audit:
+  stage: test
+  before_script: [ ]
+  dependencies: [ ]
+  needs: [ ]
+  variables:
+    CWA_AUDIT_IN_IMAGE: "true"
+  allow_failure:
+    exit_codes: [2]
+  only:
+    - branches
+  except:
+    variables:
+      - $CWA_CI_TEST_DISABLED == "true"
+      - $CWA_CI_DEPENDENCY_AUDIT_DISABLED == "true"
+      - $CWA_CI_PATCH_RUN == "true"
+
+dependency audit php:
+  extends: .dependency audit
+  # Keep the same as bin/devops/dependency-audit.sh's COMPOSER_IMAGE.
+  image: composer:2.11.2@sha256:cd3a90dc5624c59a2f9ddf80dad08569f06416db31de519024f249d63bca554b
+  script:
+    - sh bin/devops/dependency-audit.sh php
+
+dependency audit js:
+  extends: .dependency audit
+  # Keep the same as bin/devops/dependency-audit.sh's NODE_IMAGE.
+  image: node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
+  script:
+    - sh bin/devops/dependency-audit.sh js
+
 # Browser tests (#157): this ref's images in a throwaway stack, before any deploy. Opt-in with CWA_CI_E2E_ENABLED="true".
 browser tests:
   stage: test
