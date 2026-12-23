@@ -19,6 +19,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- Tests: the migrations plan test adds a temporary migration of its own to have one pending, as un-recording the baseline is refused by its guard. [a98f09f](https://github.com/components-web-app/components-web-app/commit/a98f09fb33dc41777999e3a0252a5676c3d3e2e9)
 - `@nuxt/ui` 4.13.3 (now required as `^4.13.3`), which brings `@nuxt/fonts` 1.2: `nuxt-og-image` no longer reports `@nuxt/fonts` 0.14.0 as unsupported, and the TipTap peer warnings it caused are gone. [a2f1fd8](https://github.com/components-web-app/components-web-app/commit/a2f1fd8377265e491209ee070c2c7b7d8e1bedbf)
 - `@cwa/nuxt` 2.0.0-beta.1, the module's first beta (the same code as alpha.89), now required as `^2.0.0-beta.1`. Since alpha.88: editing locks while a page publishes, and the notice the editor uses for them (`@cwa/nuxt-tiptap` 0.1.0-alpha.11 needs them). [2616d16](https://github.com/components-web-app/components-web-app/commit/2616d1679f2fb9fba0adcb855cad66484e31e3f0)
 - `@cwa/nuxt` 2.0.0-alpha.88: History can restore the version before a change, and it fixes found in review (server fetches send the cookie only to the API, read-only fields in a conflict, a Publish race). It is the module's beta candidate and works with the editor's co-editing. [415cc50](https://github.com/components-web-app/components-web-app/commit/415cc50b0d3a115033b653ca621c67e3dfb6dd9a)
