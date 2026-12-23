@@ -15,6 +15,9 @@ use Symfony\Component\Console\Tester\CommandTester;
  */
 final class MigrationsPlanCommandTest extends KernelTestCase
 {
+    // A later migration of the site's own: un-recording the baseline instead is refused by its guard (#192).
+    private const string EXTRA = 'Version29991231000000';
+
     private Connection $connection;
 
     protected function setUp(): void
@@ -33,6 +36,7 @@ final class MigrationsPlanCommandTest extends KernelTestCase
 
     protected function tearDown(): void
     {
+        @unlink(self::extraFile());
         // The plan leaves its session read-only.
         $this->connection->executeStatement('SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE');
         parent::tearDown();
@@ -51,6 +55,24 @@ final class MigrationsPlanCommandTest extends KernelTestCase
 
     public function testShowsThePendingSqlWithoutRunningIt(): void
     {
+        file_put_contents(self::extraFile(), <<<'PHP'
+            <?php
+
+            declare(strict_types=1);
+
+            namespace DoctrineMigrations;
+
+            use Doctrine\DBAL\Schema\Schema;
+            use Doctrine\Migrations\AbstractMigration;
+
+            final class Version29991231000000 extends AbstractMigration
+            {
+                public function up(Schema $schema): void
+                {
+                    $this->addSql('CREATE TABLE plan_extra (id INT NOT NULL)');
+                }
+            }
+            PHP);
         $migrate = $this->tester('app:database:migrate');
         self::assertSame(0, $migrate->execute([]), $migrate->getDisplay());
         $latest = (string) $this->connection->fetchOne('SELECT version FROM doctrine_migration_versions ORDER BY version DESC LIMIT 1');
@@ -62,7 +84,9 @@ final class MigrationsPlanCommandTest extends KernelTestCase
         self::assertSame(0, $tester->execute([]), $tester->getDisplay());
 
         self::assertStringContainsString('CWA_MIGRATIONS_PENDING=1', $tester->getDisplay());
+        self::assertSame('DoctrineMigrations\\' . self::EXTRA, $latest);
         self::assertStringContainsString('-- Version ' . $latest, $tester->getDisplay());
+        self::assertStringContainsString('CREATE TABLE plan_extra', $tester->getDisplay());
         self::assertSame($executed, (int) $this->connection->fetchOne('SELECT count(*) FROM doctrine_migration_versions'));
     }
 
@@ -97,6 +121,11 @@ final class MigrationsPlanCommandTest extends KernelTestCase
         } catch (\Doctrine\DBAL\Exception $e) {
             self::assertFalse(MigrationsPlanCommand::isReadOnlyViolation($e), 'Any other error still fails the plan');
         }
+    }
+
+    private static function extraFile(): string
+    {
+        return \dirname(__DIR__, 2) . '/migrations/' . self::EXTRA . '.php';
     }
 
     // A deploy plans in a new process: migrations this process ran are frozen.
