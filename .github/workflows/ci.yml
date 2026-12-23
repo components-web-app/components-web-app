@@ -61,7 +61,7 @@ jobs:
         env:
           VARS_JSON: ${{ toJSON(vars) }}
         run: bin/devops/github-export-vars.sh
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -101,7 +101,7 @@ jobs:
         env:
           VARS_JSON: ${{ toJSON(vars) }}
         run: bin/devops/github-export-vars.sh
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
