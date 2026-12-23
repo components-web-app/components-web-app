@@ -38,6 +38,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 - A dependency audit on every push: `composer audit`, `pnpm audit` and `npm audit` check every lockfile (dev dependencies too) for known security advisories. An advisory fails the pipeline, an audit that couldn't reach Packagist or the npm registry only warns, and no deploy waits for it. To accept an advisory you can't fix yet, add it with the reason to `config.audit.ignore` in `composer.json` or `auditConfig.ignoreGhsas` in `pnpm-workspace.yaml`. Run it locally with `sh bin/devops/dependency-audit.sh` (needs Docker). `CWA_CI_DEPENDENCY_AUDIT_DISABLED="true"` turns it off. [f5a33cb](https://github.com/components-web-app/components-web-app/commit/f5a33cbfc2e9deaed18aac7a8ad9dfeefd9b5fdd)
 - `AGENTS.md`: tells AI coding tools how to build a CWA site: what to make, where files go, the commands to use and what to avoid. An existing site can copy it; its component and migration commands need `@cwa/nuxt` alpha.73 and bundle alpha.80 or later. [3c9d237](https://github.com/components-web-app/components-web-app/commit/3c9d2377522873c043ae55fd242d9792ce5661cf)
 
+### Security
+
+- spomky-labs/pki-framework 1.6.5 (used by the passkey library), for [GHSA-p4fv-3wh4-fgcj](https://github.com/advisories/GHSA-p4fv-3wh4-fgcj) (medium). `composer audit`, `pnpm audit` and the e2e and create-cwa audits are clean. [63672ef](https://github.com/components-web-app/components-web-app/commit/63672efb7f406e13bfe118b5fe33ccca9a4a2574)
+
 ## [2.0.0-alpha.73](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-alpha.73) - 2026-12-21
 
 ### Upgrade notes
