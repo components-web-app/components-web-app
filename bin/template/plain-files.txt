@@ -38,6 +38,7 @@ api/config/routes/dev/web_profiler.yaml
 api/config/routes/mcp.yaml
 api/config/serializer/Route.yaml
 api/migrations/Version20260620002745.php
+api/migrations/Version20261226123500.php
 api/src/DataFixtures/AppScaffold.php
 api/src/DataFixtures/ScaffoldInterface.php
 api/src/DataFixtures/UsersFixture.php
