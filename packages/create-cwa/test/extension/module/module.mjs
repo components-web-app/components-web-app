@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 
 export default function acmeShop(_options, nuxt) {
-  nuxt.hook('cwa:extend', register => register({
+  nuxt.hook('cwa:build:extend', register => register({
     name: 'acme-shop',
     prefix: 'AcmeShop',
     label: 'Acme shop',
