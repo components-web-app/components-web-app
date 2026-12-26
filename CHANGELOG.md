@@ -6,6 +6,16 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Upgrade notes
+
+- **api-components-bundle 2.0.0-beta.2: collaboration states record `forVersion`**, the version of the component or page data they were made for. A `POST` or `PATCH` on `/_/collaboration_states` without it is refused with a 422, and a draft of a published component keeps its own state. Add the nullable `for_version` column: copy `Version20261226123500.php`, or generate your own with `doctrine:migrations:diff`, and run it before the new code serves requests. A site that uses `@cwa/nuxt-tiptap` needs 0.1.0-alpha.14 or later with this bundle (alpha.11 and older don't send `forVersion`). A site that kept its own copy of the old app-level TipTap editor (removed from the template in [#241](https://github.com/components-web-app/components-web-app/issues/241)) gets the 422 too: move to `@cwa/nuxt-tiptap` or add `forVersion` to its saves before updating the bundle. See the bundle's [UPGRADE.md](https://github.com/components-web-app/api-components-bundle/blob/2.0.0-beta.2/UPGRADE.md). [c72e1a0](https://github.com/components-web-app/components-web-app/commit/c72e1a0b97eab1a922ebd1827c1d3cc0e12a85bf)
+- **Extensions register with `cwa:build:extend`** from `@cwa/nuxt` 2.0.0-beta.2. `cwa:extend` still works, with a warning naming the extension, and goes in 2.0.0: rename the hook in a site's own extension modules. [6a6d251](https://github.com/components-web-app/components-web-app/commit/6a6d251b6064e7218bdde9974f0b11d26272aa83)
+
+### Changed
+
+- api-components-bundle 2.0.0-beta.2, with the `for_version` migration `Version20261226123500`. [c72e1a0](https://github.com/components-web-app/components-web-app/commit/c72e1a0b97eab1a922ebd1827c1d3cc0e12a85bf)
+- `@cwa/nuxt` 2.0.0-beta.2 (now required as `^2.0.0-beta.2`), and the `create-cwa` extension test fixture registers with `cwa:build:extend`. [6a6d251](https://github.com/components-web-app/components-web-app/commit/6a6d251b6064e7218bdde9974f0b11d26272aa83)
+
 ## [2.0.0-beta.1](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-beta.1) - 2026-12-23
 
 The first beta of the template and `create-cwa`, with api-components-bundle 2.0.0-beta.1 and `@cwa/nuxt` 2.0.0-beta.1. The data model is settled: new projects start from one baseline migration, and schema changes from here come as new migrations. `@cwa/nuxt-tiptap`, the themes and the extensions are still alpha.
