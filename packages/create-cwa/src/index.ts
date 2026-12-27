@@ -724,7 +724,8 @@ async function main(): Promise<void> {
 
   intro(`create-cwa ${CLI_VERSION} — Components Web App scaffolder`)
   log.warn(
-    'CWA is a prerelease: expect breaking changes between versions (see CHANGELOG.md on GitHub).\n' +
+    'CWA 2 is in beta, and already runs live websites. Before 2.0.0, configuration can change between releases,\n' +
+      'and every release comes with upgrade notes (CHANGELOG.md on GitHub).\n' +
       'create-cwa downloads the template from GitHub, and sends anonymous usage stats only if you agree.'
   )
 

@@ -4,7 +4,7 @@
 Self-hosted, fast from the first visit, and ready to deploy to Kubernetes.</p>
 
 <p align="center">
-<a href="#versions-and-support"><img alt="Status: 2.0.0 beta" src="https://img.shields.io/badge/status-2.0.0%20beta-yellow"></a>
+<a href="#versions-and-support"><img alt="Status: 2.0.0 beta" src="https://img.shields.io/badge/status-2.0.0%20beta-green"></a>
 <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue"></a>
 <a href="https://www.npmjs.com/package/create-cwa"><img alt="create-cwa on npm" src="https://img.shields.io/npm/v/create-cwa?label=create-cwa"></a>
 <a href="https://cwa.rocks"><img alt="Documentation: cwa.rocks" src="https://img.shields.io/badge/docs-cwa.rocks-informational"></a>
@@ -61,7 +61,9 @@ This repository is the **CWA template**: the project that [`create-cwa`](package
 
 ## Status
 
-CWA 2 is in **beta** (`2.0.0-beta`). It runs production sites and its data model is settled, but configuration and behaviour can still change between releases: every change a project must make by hand is in the [CHANGELOG](CHANGELOG.md)'s upgrade notes. See [Versions and support](#versions-and-support).
+CWA 2 is in beta, and we're proud of it: it already runs live websites. We're polishing it for 2.0.0, so if something doesn't work as you'd expect, [report it on GitHub](https://github.com/components-web-app/components-web-app/issues).
+
+Before 2.0.0, configuration can change between releases, and every release comes with upgrade notes in the [CHANGELOG](CHANGELOG.md). See [Versions and support](#versions-and-support).
 
 ## Requirements
 
@@ -146,7 +148,7 @@ A copy made this way also keeps the files that describe the template rather than
 ## Versions and support
 
 - **One version for the template and `create-cwa`.** `create-cwa` X installs the template tagged `vX`.
-- **SemVer from 2.0.0.** Until then, every release is a prerelease and can include breaking changes, each with an upgrade note in the [CHANGELOG](CHANGELOG.md). Apply the notes of every release you skip.
+- **SemVer from 2.0.0.** Until then, configuration can change between releases, and every release comes with upgrade notes in the [CHANGELOG](CHANGELOG.md). Update the template, bundle and module together, and follow the upgrade notes of every release you skip over.
 - **The beta freezes the data model.** At 2.0.0-beta.1 the migrations were squashed into one baseline for new projects ([#192](https://github.com/components-web-app/components-web-app/issues/192)); existing sites keep their own. From now on, schema changes come as new migrations only, and breaking changes still come with upgrade notes.
 - **Only the latest prerelease is supported**, as [SECURITY.md](SECURITY.md) says. Older releases get no fixes: upgrade to the latest release.
 - **npm:** `create-cwa` publishes every prerelease under the `latest` tag until 2.0.0, so `pnpm create cwa` always installs the newest release.
