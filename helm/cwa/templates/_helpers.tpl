@@ -103,6 +103,14 @@ The API's HPA only when it can scale: at maxReplicas 1 it can't act and shows me
 {{- end }}
 
 {{/*
+The PWA's HPA only when it can scale, as the API's. More than one PWA pod needs scaled mode: live co-editing shares a
+text across Nuxt pods only through this release's Redis, so without it windows on different pods overwrite each other.
+*/}}
+{{- define "cwa.pwaHpaEnabled" -}}
+{{- if and .Values.pwa.autoscaling.enabled (gt (int .Values.pwa.autoscaling.maxReplicas) 1) }}true{{ end -}}
+{{- end }}
+
+{{/*
 Scaled mode (#85): several API pods sharing this release's Redis as the cache.
 */}}
 {{- define "cwa.scaled" -}}

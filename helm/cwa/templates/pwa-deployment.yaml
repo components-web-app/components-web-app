@@ -1,3 +1,7 @@
+{{- $pwaPods := ternary .Values.pwa.autoscaling.maxReplicas .Values.pwa.replicaCount .Values.pwa.autoscaling.enabled }}
+{{- if and (not (include "cwa.scaled" .)) (or (gt (int $pwaPods) 1) (and .Values.pwa.autoscaling.enabled (gt (int .Values.pwa.autoscaling.minReplicas) 1))) }}
+{{- fail "More than one PWA pod needs scaled.enabled: live co-editing shares texts across Nuxt pods only through its Redis." }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -5,8 +9,8 @@ metadata:
   labels:
     {{- include "cwa.labelsPWA" . | nindent 4 }}
 spec:
-  {{- if not .Values.pwa.autoscaling.enabled }}
-  replicas: {{ .Values.pwa.replicaCount }}
+  {{- if not (include "cwa.pwaHpaEnabled" .) }}
+  replicas: {{ ternary .Values.pwa.autoscaling.minReplicas .Values.pwa.replicaCount .Values.pwa.autoscaling.enabled }}
   {{- end }}
   strategy:
    type: RollingUpdate

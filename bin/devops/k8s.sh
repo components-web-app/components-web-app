@@ -1248,10 +1248,22 @@ api_redis_watch_enabled() {
   if [ "${CWA_CI_API_REDIS_WATCH:-}" = "false" ]; then echo false; else echo true; fi
 }
 
-# Sets API_AUTOSCALE_MIN, API_AUTOSCALE_MAX and API_REDIS_MEMORY_MIB for the chart. Fails before the cluster is touched
-# on more than one API pod without scaled mode (a second pod's cache is never purged), or a setting scaled mode can't use.
+# Sets API_AUTOSCALE_MIN, API_AUTOSCALE_MAX, API_REDIS_MEMORY_MIB, PWA_AUTOSCALE_MIN and PWA_AUTOSCALE_MAX for the chart.
+# Fails before the cluster is touched on more than one API or Nuxt pod without scaled mode (a second API pod's cache is
+# never purged; Nuxt pods share live co-editing's texts only through scaled mode's Redis), or a setting scaled mode can't use.
 check_api_scaling() {
   local track="${1-stable}" bad="" count="${CWA_CI_API_REPLICA_COUNT:-1}" memory="${CWA_CI_API_REDIS_MEMORY:-256Mi}"
+  local pwa_count="${CWA_CI_PWA_REPLICA_COUNT:-1}" pwa_min_default=1 pwa_max_default=1
+  if api_scaled "$track"; then
+    # Production keeps two Nuxt pods; a canary runs beside it, so one is enough (#124).
+    case "$track" in
+      stable) pwa_min_default=2; pwa_max_default=6 ;;
+      canary) pwa_max_default=6 ;;
+      *) pwa_max_default=2 ;;
+    esac
+  fi
+  PWA_AUTOSCALE_MIN="${CWA_CI_PWA_AUTOSCALE_MIN:-$pwa_min_default}"
+  PWA_AUTOSCALE_MAX="${CWA_CI_PWA_AUTOSCALE_MAX:-$pwa_max_default}"
   if api_scaled "$track"; then
     API_AUTOSCALE_MIN="${CWA_CI_API_AUTOSCALE_MIN:-2}"
     API_AUTOSCALE_MAX="${CWA_CI_API_AUTOSCALE_MAX:-3}"
@@ -1302,13 +1314,32 @@ check_api_scaling() {
       fi
       ;;
   esac
+  case "$PWA_AUTOSCALE_MIN$PWA_AUTOSCALE_MAX$pwa_count" in
+    *[!0-9]*) bad="${bad}  CWA_CI_PWA_AUTOSCALE_MIN, _MAX and CWA_CI_PWA_REPLICA_COUNT must be whole numbers
+" ;;
+    *)
+      if ! api_scaled "$track"; then
+        if [ "${CWA_CI_PWA_AUTOSCALE:-true}" != "false" ] && { [ "$PWA_AUTOSCALE_MIN" -gt 1 ] || [ "$PWA_AUTOSCALE_MAX" -gt 1 ]; }; then
+          bad="${bad}  more than one Nuxt pod (autoscaler min $PWA_AUTOSCALE_MIN, max $PWA_AUTOSCALE_MAX) needs scaled mode for live co-editing's shared Redis: set CWA_CI_API_SCALED_$(api_scaled_track_name "$track")=true
+"
+        fi
+        if [ "${CWA_CI_PWA_AUTOSCALE:-true}" != "true" ] && [ "$pwa_count" -gt 1 ]; then
+          bad="${bad}  more than one Nuxt pod (CWA_CI_PWA_REPLICA_COUNT $pwa_count, autoscaler off) needs scaled mode for live co-editing's shared Redis: set CWA_CI_API_SCALED_$(api_scaled_track_name "$track")=true
+"
+        fi
+      elif [ "$PWA_AUTOSCALE_MIN" -lt 1 ] || [ "$PWA_AUTOSCALE_MIN" -gt "$PWA_AUTOSCALE_MAX" ]; then
+        bad="${bad}  the Nuxt autoscaler's min ($PWA_AUTOSCALE_MIN) must be at least 1 and no more than its max ($PWA_AUTOSCALE_MAX)
+"
+      fi
+      ;;
+  esac
   if [ -n "$bad" ]; then
-    echo "The API's scaling settings can't be deployed:" >&2
+    echo "The scaling settings can't be deployed:" >&2
     printf '%s' "$bad" >&2
     return 1
   fi
   if api_scaled "$track"; then
-    echo "Scaled mode: ${API_AUTOSCALE_MIN} to ${API_AUTOSCALE_MAX} API pods sharing this release's Redis (${API_REDIS_MEMORY_MIB}Mi)."
+    echo "Scaled mode: ${API_AUTOSCALE_MIN} to ${API_AUTOSCALE_MAX} API pods and ${PWA_AUTOSCALE_MIN} to ${PWA_AUTOSCALE_MAX} Nuxt pods sharing this release's Redis (${API_REDIS_MEMORY_MIB}Mi)."
     api_database_connections
   fi
 }
@@ -1391,7 +1422,7 @@ check_admin_password() {
 }
 
 deploy() {
-	local track="${1-stable}" environment_name site_env_yaml pwa_min_default pwa_max_default
+	local track="${1-stable}" environment_name site_env_yaml
 	local pwa_cpu_request_default pwa_memory_request_default api_cpu_request_default
 	local api_memory_request_default orphan_scan_default gcloud_prefix
 	check_cdn_config || return 1
@@ -1468,17 +1499,12 @@ deploy() {
   # Per-track sizing defaults (requests only; limits are the same on every track). A CI variable still wins.
   case "$track" in
     stable|canary)
-      # Production keeps two SSR pods; a canary runs beside it, so one is enough (#124).
-      if [ "$track" = "stable" ]; then pwa_min_default="2"; else pwa_min_default="1"; fi
-      pwa_max_default="6"
       pwa_cpu_request_default="100m"
       pwa_memory_request_default="160Mi"
       api_cpu_request_default="100m"
       api_memory_request_default="350Mi"
       ;;
     *)
-      pwa_min_default="1"
-      pwa_max_default="2"
       pwa_cpu_request_default="100m"
       pwa_memory_request_default="128Mi"
       api_cpu_request_default="100m"
@@ -1511,8 +1537,8 @@ pwa:
   replicaCount: ${CWA_CI_PWA_REPLICA_COUNT:-"1"}
   autoscaling:
     enabled: ${CWA_CI_PWA_AUTOSCALE:-"true"}
-    minReplicas: ${CWA_CI_PWA_AUTOSCALE_MIN:-$pwa_min_default}
-    maxReplicas: ${CWA_CI_PWA_AUTOSCALE_MAX:-$pwa_max_default}
+    minReplicas: ${PWA_AUTOSCALE_MIN}
+    maxReplicas: ${PWA_AUTOSCALE_MAX}
     targetCPUUtilizationPercentage: ${CWA_CI_PWA_AUTOSCALE_CPU_PERCENT:-"175"}
     targetMemoryUtilizationPercentage: ${CWA_CI_PWA_AUTOSCALE_MEMORY_PERCENT:-"~"}
   resources:
