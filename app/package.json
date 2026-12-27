@@ -25,6 +25,7 @@
     "@types/node": "^26.6.12",
     "@vite-pwa/assets-generator": "^2.0.0",
     "@vite-pwa/nuxt": "^1.1.1",
+    "@vue/devtools-kit": "8.2.1",
     "escape-string-regexp": "^5.0.0",
     "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",

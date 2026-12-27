@@ -209,6 +209,8 @@ export default defineNuxtConfig({
     },
     optimizeDeps: {
       include: [
+        // The hoisted copy, pinned to 8.2.1 in package.json for pinia's @vue/devtools-api 8.2.1: @nuxt/devtools 4.4 brings
+        // 9.0.0-rc.6, which has no addCustomCommand. Drop the pin when pinia moves to @vue/devtools-api 9.
         '@vue/devtools-kit',
         '@vue/devtools-core',
         'workbox-window'

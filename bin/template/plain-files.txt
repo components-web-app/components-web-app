@@ -85,6 +85,7 @@ npm package: @types/lodash-es
 npm package: @types/node
 npm package: @vite-pwa/assets-generator
 npm package: @vite-pwa/nuxt
+npm package: @vue/devtools-kit
 npm package: escape-string-regexp
 npm package: nuxt
 npm package: satori
