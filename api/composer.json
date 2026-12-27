@@ -49,7 +49,7 @@
         "symfony/framework-bundle": "^8.1",
         "symfony/html-sanitizer": "^8.1",
         "symfony/mcp-bundle": "^0.15",
-        "symfony/mercure-bundle": "^0.6",
+        "symfony/mercure-bundle": "^0.7",
         "symfony/monolog-bundle": "^v4.0.2",
         "symfony/object-mapper": "^8.1",
         "symfony/runtime": "^8.1",
