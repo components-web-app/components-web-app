@@ -114,7 +114,8 @@ pwa:
   # Used when pwa.autoscaling.enabled is false.
   replicaCount: 1
   # One pod unless scaled mode is on: Nuxt pods share live co-editing's texts only through scaled mode's Redis, so the
-  # chart refuses more than one without it. At maxReplicas 1 no HPA is rendered and the deployment runs minReplicas.
+  # chart refuses more than one without it (scaled.enabled; k8s.sh sets it from CWA_CI_API_SCALED_<TRACK>). At
+  # maxReplicas 1 no HPA is rendered and the deployment runs minReplicas.
   autoscaling:
     enabled: true
     minReplicas: 1

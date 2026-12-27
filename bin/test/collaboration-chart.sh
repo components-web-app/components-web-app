@@ -36,6 +36,9 @@ printf '%s\n' "$scaled" | awk '/kind: NetworkPolicy/{f=1} f' | grep -q 'app.kube
 # One PWA pod without scaled mode: no HPA at the default max of 1, and more than one is refused.
 printf '%s\n' "$single" | awk '/kind: HorizontalPodAutoscaler/{f=1} f' | grep -q 'name: rel-cwa-pwa' && fail single "a PWA HPA without scaled mode"
 printf '%s\n' "$single" | awk '/name: rel-cwa-pwa$/{f=1} f && /replicas:/{print; exit}' | grep -q 'replicas: 1' || fail single "the PWA deployment doesn't run one pod"
+printf '%s\n' "$single" | awk '/name: rel-cwa-pwa$/{f=1} f' | grep -q 'safe-to-evict: "false"' || fail single "the single PWA pod can be evicted by the cluster autoscaler"
+scaledpods=$(render --set scaled.enabled=true --set scaled.redis.password=pw --show-only templates/pwa-deployment.yaml)
+case "$scaledpods" in *safe-to-evict*) fail scaled "scaled mode's PWA pods are pinned against the cluster autoscaler" ;; esac
 for many in "--set pwa.autoscaling.maxReplicas=2" "--set pwa.autoscaling.minReplicas=2" "--set pwa.autoscaling.enabled=false --set pwa.replicaCount=2"; do
   # shellcheck disable=SC2086
   case "$(render $many)" in *"More than one PWA pod needs scaled.enabled"*) ;; *) fail many "rendered $many without scaled mode" ;; esac
