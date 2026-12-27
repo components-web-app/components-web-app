@@ -7,7 +7,7 @@
 rand_str() {
   len=32
   head -c 256 /dev/urandom > /tmp/urandom.out
-  tr -dc 'a-zA-Z0-9' < /tmp/urandom.out > /tmp/urandom.tr
+  LC_ALL=C tr -dc 'a-zA-Z0-9' < /tmp/urandom.out > /tmp/urandom.tr
   head -c ${len} /tmp/urandom.tr
 }
 
@@ -44,7 +44,8 @@ deployed_value() {
   printf '%s' "$value" | base64 -d
 }
 
-# APP_SECRET, NUXT_APP_SECRET, the JWT key pair and MERCURE_JWT_SECRET: a CI variable, else the deployed value, else a new one (#144).
+# APP_SECRET, NUXT_APP_SECRET, NUXT_CWA_COLLABORATION_SECRET, the JWT key pair and MERCURE_JWT_SECRET: a CI variable, else
+# the deployed value, else a new one (#144).
 deploy_secrets() {
 	local full
 	full=$(cwa_fullname "$1")
@@ -78,8 +79,24 @@ deploy_secrets() {
 		echo "!!!! NUXT_APP_SECRET must be at least 32 characters, or OG images return 500. !!!!"
 		return 1
 	fi
+	deploy_collaboration_secret "$full" || return 1
 	ensure_jwt_keys || return 1
 	deploy_passwords "$1" || return 1
+}
+
+# NUXT_CWA_COLLABORATION_SECRET signs live co-editing's stored records (@cwa/nuxt-tiptap): every Nuxt pod needs the same
+# one, at least 32 characters. A CI variable, else the deployed one, else a new one, so it stays the same across deploys:
+# a new one rebuilds each text's record from its saved HTML, and drops typing that wasn't saved yet. $1: the release's fullname.
+deploy_collaboration_secret() {
+	if [ -z "${NUXT_CWA_COLLABORATION_SECRET}" ]; then
+		NUXT_CWA_COLLABORATION_SECRET=$(deployed_value "$1-pwa-env" NUXT_CWA_COLLABORATION_SECRET)
+		[ -n "${NUXT_CWA_COLLABORATION_SECRET}" ] || { echo "Generate NUXT_CWA_COLLABORATION_SECRET..."; NUXT_CWA_COLLABORATION_SECRET="$(rand_str)$(rand_str)"; }
+		export NUXT_CWA_COLLABORATION_SECRET
+	fi
+	if [ "${#NUXT_CWA_COLLABORATION_SECRET}" -lt 32 ]; then
+		echo "!!!! NUXT_CWA_COLLABORATION_SECRET must be at least 32 characters, or live co-editing doesn't start. !!!!"
+		return 1
+	fi
 }
 
 # ADMIN_PASSWORD and the in-cluster POSTGRES_PASSWORD: a CI variable, else the deployed value, else a new one, so no site

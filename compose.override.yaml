@@ -50,6 +50,8 @@ services:
       NODE_TLS_REJECT_UNAUTHORIZED: 0
       NUXT_CWA_API_URL: ${API_URL:-https://php.local/_api}
       NUXT_PUBLIC_CWA_API_URL_BROWSER: ${API_URL_BROWSER:-https://localhost/_api}
+      # Live co-editing's signing secret (at least 32 characters): a fixed one is fine for local development only.
+      NUXT_CWA_COLLABORATION_SECRET: ${NUXT_CWA_COLLABORATION_SECRET:-!ChangeThisCollaborationSecretForLocalDev!}
     ports:
       - target: 3000
         published: 3001

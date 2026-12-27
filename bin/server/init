@@ -52,6 +52,7 @@ umask 077
   echo "MAILER_DSN='$MAILER_DSN'"
   echo "APP_SECRET=$(rand)"
   echo "NUXT_APP_SECRET=$(rand)"
+  echo "NUXT_CWA_COLLABORATION_SECRET=$(rand)"
   echo "CADDY_MERCURE_JWT_SECRET=$(rand)"
   echo "POSTGRES_PASSWORD=$(rand)"
   echo "ADMIN_PASSWORD=$ADMIN_PASSWORD"

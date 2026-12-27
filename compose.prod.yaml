@@ -92,6 +92,9 @@ services:
       NUXT_CWA_PAGE_CACHE_WARM_ORIGIN: https://php.local
       # Signs OG image URLs (nuxt-og-image 7): at least 32 characters, e.g. `openssl rand -base64 32`.
       NUXT_APP_SECRET: ${NUXT_APP_SECRET:?set NUXT_APP_SECRET}
+      # Signs live co-editing's stored records (@cwa/nuxt-tiptap): at least 32 characters, e.g. `openssl rand -base64 48`.
+      # Keep it: a new one rebuilds each text's record from its saved HTML, and drops unsaved typing. Unset, co-editing is off.
+      NUXT_CWA_COLLABORATION_SECRET: ${NUXT_CWA_COLLABORATION_SECRET:-}
       # /.well-known/security.txt (#250): who to tell about a vulnerability (an email or https URL); unset serves none.
       NUXT_SECURITY_TXT_CONTACT:
       NUXT_SECURITY_TXT_POLICY:
