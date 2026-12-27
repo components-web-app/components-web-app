@@ -1,4 +1,4 @@
-{{- if .Values.pwa.autoscaling.enabled }}
+{{- if include "cwa.pwaHpaEnabled" . }}
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:

@@ -113,10 +113,12 @@ pwa:
   terminationGracePeriodSeconds: 45
   # Used when pwa.autoscaling.enabled is false.
   replicaCount: 1
+  # One pod unless scaled mode is on: Nuxt pods share live co-editing's texts only through scaled mode's Redis, so the
+  # chart refuses more than one without it. At maxReplicas 1 no HPA is rendered and the deployment runs minReplicas.
   autoscaling:
     enabled: true
     minReplicas: 1
-    maxReplicas: 6
+    maxReplicas: 1
     # A percentage of the 100m request, about one render a second per pod. Keep request x target near 175m (#69).
     targetCPUUtilizationPercentage: 175
     # No memory target: Node rarely returns memory, and an HPA scales down only when every metric is under target.

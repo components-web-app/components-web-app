@@ -1,6 +1,6 @@
 #!/bin/sh
 # Chart check (live co-editing): the PWA pods get Redis database 1 and Redis's NetworkPolicy only in scaled mode, a
-# 45s grace, and /_cwa/collaboration its own Ingress with long timeouts but no certificate or alias annotations.
+# 45s grace, one PWA pod unless scaled mode is on, and /_cwa/collaboration its own Ingress with long timeouts but no certificate or alias annotations.
 # Needs helm (not in CI's php image), so it is run by hand.
 # Usage (repository root): bin/test/collaboration-chart.sh
 set -eu
@@ -32,6 +32,16 @@ scaled=$(render --set scaled.enabled=true --set scaled.redis.password=pw)
 printf '%s\n' "$scaled" | grep -q 'value: "redis://rel-cwa-redis:6379/1"' || fail scaled "NUXT_CWA_REDIS_URL isn't database 1 of the release's Redis"
 printf '%s\n' "$scaled" | grep -A4 'name: NUXT_CWA_REDIS_PASSWORD' | grep -q 'key: redis-password' || fail scaled "no password from the redis-password secret"
 printf '%s\n' "$scaled" | awk '/kind: NetworkPolicy/{f=1} f' | grep -q 'app.kubernetes.io/name: cwa-pwa' || fail scaled "Redis's NetworkPolicy doesn't let the PWA pods in"
+
+# One PWA pod without scaled mode: no HPA at the default max of 1, and more than one is refused.
+printf '%s\n' "$single" | awk '/kind: HorizontalPodAutoscaler/{f=1} f' | grep -q 'name: rel-cwa-pwa' && fail single "a PWA HPA without scaled mode"
+printf '%s\n' "$single" | awk '/name: rel-cwa-pwa$/{f=1} f && /replicas:/{print; exit}' | grep -q 'replicas: 1' || fail single "the PWA deployment doesn't run one pod"
+for many in "--set pwa.autoscaling.maxReplicas=2" "--set pwa.autoscaling.minReplicas=2" "--set pwa.autoscaling.enabled=false --set pwa.replicaCount=2"; do
+  # shellcheck disable=SC2086
+  case "$(render $many)" in *"More than one PWA pod needs scaled.enabled"*) ;; *) fail many "rendered $many without scaled mode" ;; esac
+done
+scaledpwa=$(render --set scaled.enabled=true --set scaled.redis.password=pw --set pwa.autoscaling.minReplicas=2 --set pwa.autoscaling.maxReplicas=6 --show-only templates/pwa-hpa.yaml)
+printf '%s\n' "$scaledpwa" | grep -q 'maxReplicas: 6' || fail scaled "no PWA HPA up to 6 pods in scaled mode"
 
 [ "$failures" -eq 0 ] && echo "OK: live co-editing's chart settings"
 exit "$failures"

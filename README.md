@@ -114,7 +114,7 @@ Full instructions: [cwa.rocks › Installation](https://cwa.rocks/getting-starte
 - GitLab CI and GitHub Actions pipelines build, test (PHPUnit, optional Playwright browser tests) and deploy to Kubernetes with Helm: review apps, staging, canary and production.
 - Deployed images are pinned by digest and promoted only after the rollout succeeds.
 - Before migrating production, a deploy can show the pending SQL, back up the database to Cloud Storage and put the site in maintenance mode.
-- Scaled mode (opt-in) runs several API pods with a shared Redis cache and a separate Mercure hub.
+- Each site runs one API pod and one Nuxt pod. Scaled mode (opt-in) runs several of each, sharing one Redis for the API's cache and live co-editing, with a separate Mercure hub.
 - A prebuilt php base image (`ghcr.io/components-web-app/cwa-php-base`) carries the patched FrankenPHP build, so projects don't compile Go.
 
 ## Deploying
