@@ -15,6 +15,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- Without scaled mode, the single Nuxt pod carries `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"`, as the single API pod does, so the cluster autoscaler doesn't evict it to consolidate nodes. A node drain or upgrade still moves it, and uncached pages fail until it's ready; scaled mode's several pods avoid that. [67ff36a](https://github.com/components-web-app/components-web-app/commit/67ff36aaf891c1d2a6c4e781ff1be7544a5d848c)
 - `@cwa/nuxt` peers and front-end tools: Nuxt 4.7.1, vue-tsc 3.4.5, `@nuxt/devtools` 4.4.0, `@types/node` 26.6.12. TypeScript stays on 6.0.3. [373e6b2](https://github.com/components-web-app/components-web-app/commit/373e6b2fc990e5be79651e29eaa0f44b40a00f49)
 - satori 0.67.1. [f040aca](https://github.com/components-web-app/components-web-app/commit/f040acae4deb3307a17148251485bdc6aa5ebf2c)
 - symfony/mercure-bundle 0.7, with symfony/mercure 0.10. [523db8a](https://github.com/components-web-app/components-web-app/commit/523db8ace3854771835122b359574792a89b4f4c)
@@ -27,6 +28,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Fixed
 
+- Dev pages load again with `@nuxt/devtools` 4.4: it brings `@vue/devtools-kit` 9.0.0-rc.6, which pnpm hoisted, and the pre-bundled copy lacks the `addCustomCommand` that pinia's `@vue/devtools-api` 8.2.1 imports. `app/package.json` pins the hoisted `@vue/devtools-kit` to 8.2.1 until pinia moves to devtools-api 9. [b53aef0](https://github.com/components-web-app/components-web-app/commit/b53aef0e8d1761c41d22e0c22c0ea3d683ccf86f)
 - The php base builds again: the `dunglas/frankenphp` image's install-php-extensions 0.14 names xdebug's ini `xx-php-ext-xdebug.ini`, so removing `docker-php-ext-xdebug.ini` failed. The Dockerfile removes either, and stops if xdebug is still enabled. [4ce0f5b](https://github.com/components-web-app/components-web-app/commit/4ce0f5b2baa17a53d6c04e33b9a39d9eb70b53cd)
 - The `for_version` migration `Version20261226123500` has no `down()`, as the template's migrations only go up. Closes [#274](https://github.com/components-web-app/components-web-app/issues/274). [162778b](https://github.com/components-web-app/components-web-app/commit/162778ba1cc17bd1d10425080d9509e179500664)
 
