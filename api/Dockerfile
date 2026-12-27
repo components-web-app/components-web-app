@@ -88,7 +88,8 @@ ENV COMPOSER_ALLOW_SUPERUSER=1
 
 # Uncached, about 4 minutes; a retry skips the extensions already installed.
 # brotli: warm-http-cache --accept-encoding=br decodes br with it, or warms only the routes (#175).
-# xdebug is built here but left disabled; frankenphp_dev enables it with no network (#208).
+# xdebug is built here but left disabled; frankenphp_dev enables it with no network (#208). install-php-extensions
+# names its ini docker-php-ext-xdebug.ini up to 2.x and xx-php-ext-xdebug.ini from 0.14 (the frankenphp image's).
 RUN retry-fetch 480 install-php-extensions \
 		@composer \
 		apcu \
@@ -102,7 +103,8 @@ RUN retry-fetch 480 install-php-extensions \
 		brotli \
 		pdo_pgsql \
 		xdebug \
-	&& rm "$PHP_INI_DIR/conf.d/docker-php-ext-xdebug.ini"
+	&& rm -f "$PHP_INI_DIR"/conf.d/*-php-ext-xdebug.ini \
+	&& if php -m | grep -qix xdebug; then echo "xdebug is still enabled: remove its ini here" >&2; exit 1; fi
 
 # libvips, the imagine driver (#141): no ImageMagick, PDF or SVG loaders for uploads, two threads per image,
 # and glibc settings that hand freed image buffers back to the OS. All overridable at runtime.
