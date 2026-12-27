@@ -26,6 +26,11 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         checksum/secret: {{ include (print $.Template.BasePath "/secrets.yaml") . | sha256sum }}
         checksum/site-env: {{ include (print $.Template.BasePath "/site-env.yaml") . | sha256sum }}
+        {{- if not (include "cwa.scaled" .) }}
+        # Single replica, as the API's: stop the cluster autoscaler evicting it to consolidate nodes. A node drain or
+        # upgrade still moves it, and uncached pages fail until it's ready again; scaled mode's pods avoid that.
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+        {{- end }}
         {{- with .Values.podAnnotations }}
           {{- toYaml . | nindent 8 }}
         {{- end }}
