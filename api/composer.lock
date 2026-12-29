@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "api-platform/core",
-            "version": "v5.1.0",
+            "version": "v5.1.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/api-platform/core.git",
-                "reference": "9851ccfefb16b770eab8d480af09499a62a1c91f"
+                "reference": "79b0d20684fdae9a2fecbec60a970b2f6531e74a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/api-platform/core/zipball/9851ccfefb16b770eab8d480af09499a62a1c91f",
-                "reference": "9851ccfefb16b770eab8d480af09499a62a1c91f",
+                "url": "https://api.github.com/repos/api-platform/core/zipball/79b0d20684fdae9a2fecbec60a970b2f6531e74a",
+                "reference": "79b0d20684fdae9a2fecbec60a970b2f6531e74a",
                 "shasum": ""
             },
             "require": {
@@ -225,10 +225,10 @@
             ],
             "support": {
                 "issues": "https://github.com/api-platform/core/issues",
-                "source": "https://github.com/api-platform/core/tree/v5.1.0"
+                "source": "https://github.com/api-platform/core/tree/v5.1.1"
             },
-            "time": "2026-12-19T08:04:19+00:00",
-            "published-time": "2026-12-19T08:04:38+00:00"
+            "time": "2026-12-28T08:03:29+00:00",
+            "published-time": "2026-12-28T08:03:40+00:00"
         },
         {
             "name": "brick/math",
@@ -1967,16 +1967,16 @@
         },
         {
             "name": "egulias/email-validator",
-            "version": "4.0.5",
+            "version": "4.0.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/egulias/EmailValidator.git",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-                "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+                "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+                "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
                 "shasum": ""
             },
             "require": {
@@ -2022,7 +2022,7 @@
             ],
             "support": {
                 "issues": "https://github.com/egulias/EmailValidator/issues",
-                "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+                "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
             },
             "funding": [
                 {
@@ -2030,8 +2030,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-22T16:52:20+00:00",
-            "published-time": "2026-11-22T22:05:57+00:00"
+            "time": "2026-12-28T15:37:14+00:00",
+            "published-time": "2026-12-28T15:38:22+00:00"
         },
         {
             "name": "firebase/php-jwt",
