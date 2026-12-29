@@ -1122,6 +1122,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     }>,
  *     default_hub?: scalar|Param|null,
  *     default_cookie_lifetime?: int|Param|null, // Default lifetime of the cookie containing the JWT, in seconds. Defaults to the value of "framework.session.cookie_lifetime". // Default: null
+ *     clear_cookie_on_logout?: bool|Param, // Clear the subscriber authorization cookie of every hub when the user logs out. Requires "symfony/security-http". // Default: true
  *     enable_profiler?: bool|Param, // Deprecated: The child node "enable_profiler" at path "mercure.enable_profiler" is deprecated. // Enable Symfony Web Profiler integration.
  * }
  * @psalm-type TwigConfig = array{
@@ -2462,6 +2463,10 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enabled?: bool|Param, // Resolved at compile time // Default: true
  *         max_age_days?: int|Param, // Days an entry is kept before the purge command removes it, from 1 to 60. // Default: 30
  *         max_entries?: int|Param, // The most entries the purge command keeps, oldest removed first, from 100 to 50000. The latest publish of each component is always kept, so the history can exceed it by one entry per published component. // Default: 10000
+ *         contributors?: array{ // Who typed a save, vouched for by a trusted co-editing service in a signed X-CWA-Contributors header (an ES256 JWT) and recorded on the entry beside who saved it.
+ *             public_key?: scalar|Param|null, // The co-editing service's P-256 public key in PEM. Null records no contributors and ignores the header. // Default: null
+ *             additional_public_keys?: list<scalar|Param|null>,
+ *         },
  *         ...<string, mixed>
  *     },
  *     bin?: array{ // The bin holding components removed from a page until they are restored or deleted for good.
