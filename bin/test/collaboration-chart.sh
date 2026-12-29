@@ -1,5 +1,5 @@
 #!/bin/sh
-# Chart check (live co-editing): the PWA pods get Redis database 1 and Redis's NetworkPolicy only in scaled mode, a
+# Chart check (live co-editing): the PWA pods get their own noeviction Redis only in scaled mode, a
 # 45s grace, one PWA pod unless scaled mode is on, and /_cwa/collaboration its own Ingress with long timeouts but no certificate or alias annotations.
 # Needs helm (not in CI's php image), so it is run by hand.
 # Usage (repository root): bin/test/collaboration-chart.sh
@@ -29,9 +29,16 @@ off=$(render $ing --set ingress.collaboration.enabled=false --show-only template
 case "$off" in *collaboration*) fail ingress-off "rendered with ingress.collaboration.enabled=false" ;; esac
 
 scaled=$(render --set scaled.enabled=true --set scaled.redis.password=pw)
-printf '%s\n' "$scaled" | grep -q 'value: "redis://rel-cwa-redis:6379/1"' || fail scaled "NUXT_CWA_REDIS_URL isn't database 1 of the release's Redis"
+printf '%s\n' "$scaled" | grep -q 'value: "redis://rel-cwa-collaboration-redis:6379/0"' || fail scaled "NUXT_CWA_REDIS_URL isn't co-editing's own Redis"
+credis=$(render --set scaled.enabled=true --set scaled.redis.password=pw --show-only templates/collaboration-redis.yaml)
+printf '%s\n' "$credis" | grep -A1 -- '- --maxmemory-policy' | grep -q noeviction || fail scaled "co-editing's Redis isn't noeviction"
+printf '%s\n' "$credis" | grep -A1 -- '- --maxmemory$' | grep -q '"64mb"' || fail scaled "co-editing's Redis hasn't the 64mb default"
+printf '%s\n' "$credis" | awk '/kind: NetworkPolicy/{f=1} f' | grep -q 'app.kubernetes.io/name: cwa-pwa' || fail scaled "co-editing's Redis NetworkPolicy doesn't let the PWA pods in"
+printf '%s\n' "$credis" | awk '/kind: NetworkPolicy/{f=1} f' | grep -q 'app.kubernetes.io/name: cwa$' && fail scaled "co-editing's Redis NetworkPolicy lets the API pods in"
+cache=$(render --set scaled.enabled=true --set scaled.redis.password=pw --show-only templates/redis.yaml)
+printf '%s\n' "$cache" | awk '/kind: NetworkPolicy/{f=1} f' | grep -q 'app.kubernetes.io/name: cwa-pwa' && fail scaled "the cache Redis still lets the PWA pods in"
+case "$single" in *collaboration-redis*) fail single "a single-pod site got co-editing's Redis" ;; esac
 printf '%s\n' "$scaled" | grep -A4 'name: NUXT_CWA_REDIS_PASSWORD' | grep -q 'key: redis-password' || fail scaled "no password from the redis-password secret"
-printf '%s\n' "$scaled" | awk '/kind: NetworkPolicy/{f=1} f' | grep -q 'app.kubernetes.io/name: cwa-pwa' || fail scaled "Redis's NetworkPolicy doesn't let the PWA pods in"
 
 # One PWA pod without scaled mode: no HPA at the default max of 1, and more than one is refused.
 printf '%s\n' "$single" | awk '/kind: HorizontalPodAutoscaler/{f=1} f' | grep -q 'name: rel-cwa-pwa' && fail single "a PWA HPA without scaled mode"

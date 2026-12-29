@@ -81,10 +81,10 @@ spec:
             - name: NODE_ENV
               value: production
             {{- if include "cwa.scaled" . }}
-            # Live co-editing across PWA pods: Hocuspocus's pub/sub and locks. Database 1, because Souin's full flush
-            # and the redis-watch job empty database 0.
+            # Live co-editing across PWA pods: Hocuspocus's pub/sub, leases and locks, in its own noeviction Redis
+            # (collaboration-redis.yaml), never Souin's cache Redis.
             - name: NUXT_CWA_REDIS_URL
-              value: "redis://{{ include "cwa.fullname" . }}-redis:6379/1"
+              value: "redis://{{ include "cwa.fullname" . }}-collaboration-redis:6379/0"
             - name: NUXT_CWA_REDIS_PASSWORD
               valueFrom:
                 secretKeyRef:

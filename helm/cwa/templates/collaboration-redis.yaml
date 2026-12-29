@@ -1,0 +1,116 @@
+{{- if include "cwa.scaled" . }}
+{{- $fullName := include "cwa.fullname" . }}
+{{- $maxMemory := int .Values.scaled.collaborationRedis.maxMemoryMi }}
+# Live co-editing's own Redis in scaled mode: the PWA pods share texts, leases and locks through it. noeviction, because
+# the keys co-editing can't lose are the ones with a TTL (a text's owner lease, an op's lock), which Souin's volatile-lru
+# Redis would evict first; maxmemory and the policy are per instance, so a database number in that Redis isn't enough.
+# No disk: after a restart, editors' windows rejoin with their words.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullName }}-collaboration-redis
+  labels:
+    {{- include "cwa.collaborationRedisLabels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "cwa.name" . }}-collaboration-redis
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      annotations:
+        # One Redis: stop the cluster autoscaler evicting it to consolidate nodes.
+        cluster-autoscaler.kubernetes.io/safe-to-evict: "false"
+      labels:
+        app.kubernetes.io/name: {{ include "cwa.name" . }}-collaboration-redis
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: redis
+          # The cache Redis's image, so a patch run pins both to the same digest.
+          image: {{ .Values.scaled.redis.image | quote }}
+          args:
+            - --requirepass
+            - $(REDIS_PASSWORD)
+            - --maxmemory
+            - {{ printf "%dmb" $maxMemory | quote }}
+            - --maxmemory-policy
+            - noeviction
+            - --save
+            - ""
+            - --appendonly
+            - "no"
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $fullName }}
+                  key: redis-password
+          ports:
+            - name: redis
+              containerPort: 6379
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: redis
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: {{ .Values.scaled.collaborationRedis.cpuRequest | quote }}
+              memory: {{ printf "%dMi" (add (div (mul $maxMemory 14) 10) 16) | quote }}
+            limits:
+              memory: {{ printf "%dMi" (add (div (mul $maxMemory 14) 10) 16) | quote }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $fullName }}-collaboration-redis
+  labels:
+    {{- include "cwa.collaborationRedisLabels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+  selector:
+    app.kubernetes.io/name: {{ include "cwa.name" . }}-collaboration-redis
+    app.kubernetes.io/instance: {{ .Release.Name }}
+---
+# Only this release's PWA pods reach it. Enforced only where the cluster enforces NetworkPolicy; the password protects
+# it either way.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $fullName }}-collaboration-redis
+  labels:
+    {{- include "cwa.collaborationRedisLabels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "cwa.name" . }}-collaboration-redis
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- include "cwa.selectorLabelsPWA" . | nindent 14 }}
+      ports:
+        - port: 6379
+          protocol: TCP
+{{- end }}

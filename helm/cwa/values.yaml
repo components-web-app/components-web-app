@@ -275,6 +275,11 @@ scaled:
     # Redis's maxmemory, Mi. The container gets about 1.4x for Redis's own overhead.
     maxMemoryMi: 256
     cpuRequest: 50m
+  # Live co-editing's own Redis (noeviction): leases, locks and presence, small. Its image and password are scaled.redis's.
+  collaborationRedis:
+    # Redis's maxmemory, Mi. At the limit, co-editing's writes fail instead of evicting a lease or lock.
+    maxMemoryMi: 64
+    cpuRequest: 20m
   # The Mercure hub's own pod: the php image's binary with /etc/caddy/mercure-hub.Caddyfile.
   mercure:
     resources:

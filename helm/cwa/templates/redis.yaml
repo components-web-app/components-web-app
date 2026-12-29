@@ -87,7 +87,7 @@ spec:
     app.kubernetes.io/name: {{ include "cwa.name" . }}-redis
     app.kubernetes.io/instance: {{ .Release.Name }}
 ---
-# Only this release's API pods and its Redis watch reach Redis. Enforced only where the cluster enforces
+# Only this release's API pods and its Redis watch reach Redis (the PWA pods have their own, collaboration-redis.yaml). Enforced only where the cluster enforces
 # NetworkPolicy; the password protects it either way.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -107,10 +107,6 @@ spec:
         - podSelector:
             matchLabels:
               {{- include "cwa.selectorLabels" . | nindent 14 }}
-        # The PWA pods: live co-editing's pub/sub and locks (database 1).
-        - podSelector:
-            matchLabels:
-              {{- include "cwa.selectorLabelsPWA" . | nindent 14 }}
         - podSelector:
             matchLabels:
               app.kubernetes.io/name: {{ include "cwa.name" . }}-redis-watch

@@ -129,6 +129,17 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{/*
+Live co-editing's Redis's labels: its own name label, so neither the API's nor the cache Redis's selectors match it.
+*/}}
+{{- define "cwa.collaborationRedisLabels" -}}
+helm.sh/chart: {{ include "cwa.chart" . }}
+app.kubernetes.io/name: {{ include "cwa.name" . }}-collaboration-redis
+app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/component: collaboration
+app.kubernetes.io/managed-by: {{ .Release.Service }}
+{{- end }}
+
+{{/*
 The in-cluster PostgreSQL's selector. Don't change it: a live StatefulSet's selector can't change, and k8s.sh selects on it.
 */}}
 {{- define "cwa.postgresqlSelectorLabels" -}}
