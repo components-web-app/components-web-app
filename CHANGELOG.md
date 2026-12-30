@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-beta.2](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-beta.2) - 2026-12-30
+
+The second beta of the template and `create-cwa`, with api-components-bundle 2.0.0-beta.5 and `@cwa/nuxt` 2.0.0-beta.3, ready for `@cwa/nuxt-tiptap` 0.1.0-beta.1. Live co-editing needs `NUXT_CWA_COLLABORATION_SECRET`, and in scaled mode it has its own Redis. The bundle brings one new migration, for change history contributors and idempotency keys, and a new daily purge. The themes and extensions are still alpha.
+
 ### Upgrade notes
 
 - **API Components Bundle 2.0.0-beta.5:** update the bundle and copy `api/migrations/Version20261229143124.php` together. It creates the tables for change history contributors and idempotency keys; without it, History answers 500. The daily data purge now also runs `cwa:api:purge-idempotency-keys`: copy `helm/cwa/templates/data-purge-cronjob.yaml`, or add it to a single server's cron after `purge-bin` (`bin/server/cron.example`). Contributors stay off until `change_history.contributors.public_key` is set. Beta.5 adds no migration: a new draft of a published component now starts its own change history entry. [4295207](https://github.com/components-web-app/components-web-app/commit/42952071d3e177fd9f80e1ddbb56fe6c26bc5416), [17bc796](https://github.com/components-web-app/components-web-app/commit/17bc796e234e2c9a365fc343a19f5f0f229f4a7f)
