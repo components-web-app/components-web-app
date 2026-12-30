@@ -1,5 +1,6 @@
 {{- $pwaPods := ternary .Values.pwa.autoscaling.maxReplicas .Values.pwa.replicaCount .Values.pwa.autoscaling.enabled }}
-{{- if and (not (include "cwa.scaled" .)) (or (gt (int $pwaPods) 1) (and .Values.pwa.autoscaling.enabled (gt (int .Values.pwa.autoscaling.minReplicas) 1))) }}
+{{- /* Skipped when k8s.sh renders only the database Job from a live release made before this check (#180). */}}
+{{- if and (not .Values.databaseJob.task) (not (include "cwa.scaled" .)) (or (gt (int $pwaPods) 1) (and .Values.pwa.autoscaling.enabled (gt (int .Values.pwa.autoscaling.minReplicas) 1))) }}
 {{- fail "More than one PWA pod needs scaled.enabled: live co-editing shares texts across Nuxt pods only through its Redis." }}
 {{- end }}
 apiVersion: apps/v1

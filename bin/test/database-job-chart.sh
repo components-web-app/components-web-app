@@ -82,6 +82,15 @@ pg_args() {
 [ "$(pg_args '{"template":{"spec":{"containers":[{"name":"postgresql","args":["-c","x"]}]}}}')" = 1 ] || fail pg-args "the args went away, so the pod would restart"
 [ "$(pg_args '{"volumeClaimTemplates":[{}],"template":{"spec":{"containers":[{"name":"postgresql"}]}}}')" = 1 ] || fail pg-args "a database with a volume didn't get the args"
 
+# A live release from before beta.2 can run several API and Nuxt pods without scaled mode: the database Job renders from
+# its values (k8s.sh database_job), so the deployments' pod checks mustn't stop it. A full render still refuses them.
+many="--set pwa.autoscaling.enabled=true --set pwa.autoscaling.minReplicas=2 --set pwa.autoscaling.maxReplicas=6 --set autoscaling.enabled=true --set autoscaling.minReplicas=2 --set autoscaling.maxReplicas=4 --set scaled.enabled=false"
+for task in plan migrate; do
+  out=$(render $many --set databaseJob.task=$task --set databaseJob.name=x) || fail "live-pods-$task" "did not render over a multi-pod live release: $out"
+done
+out=$(helm template rel "$DIR/cwa" --set mercure.publicUrl=https://x/.well-known/mercure $many 2>&1) && fail live-pods "a full render took several pods without scaled mode"
+case "$out" in *"More than one"*) ;; *) fail live-pods "a full render failed for another reason: $out" ;; esac
+
 if [ "$failures" -ne 0 ]; then
   echo "$failures checks failed." >&2
   exit 1

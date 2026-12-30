@@ -1,6 +1,7 @@
 {{- $fullName := include "cwa.fullname" . -}}
 {{- $apiPods := ternary .Values.autoscaling.maxReplicas .Values.replicaCount .Values.autoscaling.enabled }}
-{{- if and (not (include "cwa.scaled" .)) (or (gt (int $apiPods) 1) (and .Values.autoscaling.enabled (gt (int .Values.autoscaling.minReplicas) 1))) }}
+{{- /* Skipped when k8s.sh renders only the database Job from a live release made before this check (#180). */}}
+{{- if and (not .Values.databaseJob.task) (not (include "cwa.scaled" .)) (or (gt (int $apiPods) 1) (and .Values.autoscaling.enabled (gt (int .Values.autoscaling.minReplicas) 1))) }}
 {{- fail "More than one API pod needs scaled.enabled: a second pod's cache is never purged (#85)." }}
 {{- end }}
 {{- $primaryHost := index .Values.ingress.hosts 0 }}
