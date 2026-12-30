@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Fixed
+
+- A site on several API or Nuxt pods without scaled mode can take its first 2.0.0-beta.2 deploy: the database plan, backup and migrate Jobs render from the live release's values, and the chart's pod checks (new in beta.2) refused them, so `migrations_plan` failed on staging and production. The checks now apply only to the deployments, which the deploy renders with fresh values. [cd73581](https://github.com/components-web-app/components-web-app/commit/cd735810960a361fdb57788323a955b418a1a855)
+
 ## [2.0.0-beta.2](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-beta.2) - 2026-12-30
 
 The second beta of the template and `create-cwa`, with api-components-bundle 2.0.0-beta.5 and `@cwa/nuxt` 2.0.0-beta.3, ready for `@cwa/nuxt-tiptap` 0.1.0-beta.1. Live co-editing needs `NUXT_CWA_COLLABORATION_SECRET`, and in scaled mode it has its own Redis. The bundle brings one new migration, for change history contributors and idempotency keys, and a new daily purge. The themes and extensions are still alpha.
