@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Changed
+
+- Links to cwa.rocks name the product, Components Web App, in the README, CONTRIBUTING.md, `create-cwa`'s README and a new project's README. `create-cwa`'s package.json gets `homepage: https://cwa.rocks`, and the README's usage-stats link goes to the privacy page's section on them. [95c0eea](https://github.com/components-web-app/components-web-app/commit/95c0eeae753053d168290981946fabd8a6b25eda)
+
 ## [2.0.0-beta.3](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-beta.3) - 2026-12-30
 
 A fix release for 2.0.0-beta.2: sites on several API or Nuxt pods without scaled mode can take their first beta deploy. It keeps api-components-bundle 2.0.0-beta.5 and `@cwa/nuxt` 2.0.0-beta.3. A site already on beta.2 copies `helm/cwa/templates/deployment.yaml` and `helm/cwa/templates/pwa-deployment.yaml`.
