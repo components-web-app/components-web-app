@@ -1,6 +1,6 @@
 # create-cwa
 
-Create a new [CWA (Components Web App)](https://cwa.rocks) project: a Nuxt front end with the [`@cwa/nuxt`](https://github.com/components-web-app/cwa-nuxt-module) module, and a Symfony and API Platform API with the [API Components Bundle](https://github.com/components-web-app/api-components-bundle), run locally with Docker.
+Create a new [Components Web App (CWA)](https://cwa.rocks) project: a Nuxt front end with the [`@cwa/nuxt`](https://github.com/components-web-app/cwa-nuxt-module) module, and a Symfony and API Platform API with the [API Components Bundle](https://github.com/components-web-app/api-components-bundle), run locally with Docker.
 
 > **Beta.** CWA 2 is in beta, and already runs live websites. Before 2.0.0, configuration can change between releases, and every release comes with upgrade notes in the template's [CHANGELOG](https://github.com/components-web-app/components-web-app/blob/main/CHANGELOG.md). Update the three packages together, and follow the upgrade notes of every release you skip over.
 

@@ -1,7 +1,7 @@
 {
   "name": "create-cwa",
   "version": "2.0.0-beta.3",
-  "description": "Create a new CWA (Components Web App) project",
+  "description": "Create a new Components Web App (CWA) project",
   "type": "module",
   "bin": {
     "create-cwa": "./bin/create-cwa.js",
@@ -15,6 +15,7 @@
   },
   "keywords": ["cwa", "nuxt", "api-platform", "symfony", "scaffolder"],
   "license": "MIT",
+  "homepage": "https://cwa.rocks",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/components-web-app/components-web-app.git",

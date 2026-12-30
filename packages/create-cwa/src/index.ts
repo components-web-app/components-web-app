@@ -617,7 +617,7 @@ server); if you do, run \`docker compose restart app\`.
 ${fixturesSection}
 ${ciSection}## Learn more
 
-- [CWA documentation](https://cwa.rocks)
+- [Components Web App documentation](https://cwa.rocks)
 - [API Components Bundle](https://github.com/components-web-app/api-components-bundle)
 - [\`@cwa/nuxt\` module](https://github.com/components-web-app/cwa-nuxt-module)
 `

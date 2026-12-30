@@ -7,11 +7,11 @@ Self-hosted, fast from the first visit, and ready to deploy to Kubernetes.</p>
 <a href="#versions-and-support"><img alt="Status: 2.0.0 beta" src="https://img.shields.io/badge/status-2.0.0%20beta-green"></a>
 <a href="LICENSE"><img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-blue"></a>
 <a href="https://www.npmjs.com/package/create-cwa"><img alt="create-cwa on npm" src="https://img.shields.io/npm/v/create-cwa?label=create-cwa"></a>
-<a href="https://cwa.rocks"><img alt="Documentation: cwa.rocks" src="https://img.shields.io/badge/docs-cwa.rocks-informational"></a>
+<a href="https://cwa.rocks"><img alt="Components Web App documentation: cwa.rocks" src="https://img.shields.io/badge/docs-cwa.rocks-informational"></a>
 </p>
 
 <p align="center">
-<a href="https://cwa.rocks"><strong>Documentation</strong></a> ·
+<a href="https://cwa.rocks"><strong>Components Web App docs</strong></a> ·
 <a href="https://trycwa.com/start"><strong>Try it live</strong></a> ·
 <a href="#quick-start"><strong>Quick start</strong></a> ·
 <a href="CHANGELOG.md"><strong>Changelog</strong></a>
@@ -21,7 +21,7 @@ Self-hosted, fast from the first visit, and ready to deploy to Kubernetes.</p>
 <img src=".github/assets/readme/edit-on-the-page.webp" width="900" alt="Editing a website built with the CWA CMS: a product card on the live page is selected, its text changed as a draft, with Publish now and the component's Card, Link, Order, Publish, History and Info tabs below">
 </p>
 
-**CWA** (Components Web App) is an open-source, self-hosted **content management system** built on **Symfony**, **API Platform**, **Nuxt** and **Vue**. Developers build a site's components in PHP and Vue. Editors then sign in and change text, images and whole sections on the page itself, with drafts, history and one-click publishing, and no separate back office.
+**CWA** ([Components Web App](https://cwa.rocks)) is an open-source, self-hosted **content management system** built on **Symfony**, **API Platform**, **Nuxt** and **Vue**. Developers build a site's components in PHP and Vue. Editors then sign in and change text, images and whole sections on the page itself, with drafts, history and one-click publishing, and no separate back office.
 
 Every page is served from a full-page cache, and publishing purges only the pages that changed. That makes a CWA site fast for visitors and safe to edit.
 
@@ -241,7 +241,7 @@ Release notes for all three projects: [cwa.rocks › Releases](https://cwa.rocks
 
 ## Telemetry
 
-The API and the front end send no analytics or usage data. `create-cwa` downloads the template from GitHub and asks once per run, default No, whether to send anonymous usage stats: your choices, the CLI and Node versions, OS, Docker's memory band, whether it worked and how long it took. Never names, paths or hostnames, and nothing is stored on your machine. It never asks under `--yes`, `--ci`, `CI` or without a terminal; `--no-telemetry` or `DO_NOT_TRACK=1` skips it. Details: [cwa.rocks](https://cwa.rocks).
+The API and the front end send no analytics or usage data. `create-cwa` downloads the template from GitHub and asks once per run, default No, whether to send anonymous usage stats: your choices, the CLI and Node versions, OS, Docker's memory band, whether it worked and how long it took. Never names, paths or hostnames, and nothing is stored on your machine. It never asks under `--yes`, `--ci`, `CI` or without a terminal; `--no-telemetry` or `DO_NOT_TRACK=1` skips it. Details: [create-cwa's usage statistics](https://cwa.rocks/privacy#create-cwas-usage-statistics).
 
 Nuxt has its own anonymous telemetry, which is opt-in: it asks before collecting anything, and inside Docker it never asks and stays off. To turn it off on your machine too, set `NUXT_TELEMETRY_DISABLED=1`.
 
@@ -264,7 +264,7 @@ Yes: [trycwa.com](https://trycwa.com/start) gives you your own CWA site to edit 
 
 ## Documentation, contributing and security
 
-- Documentation: [cwa.rocks](https://cwa.rocks).
+- Documentation: [Components Web App](https://cwa.rocks).
 - Changes in each release: [CHANGELOG.md](CHANGELOG.md).
 - Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 - Report security problems privately, as [SECURITY.md](SECURITY.md) describes, never in a public issue.

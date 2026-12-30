@@ -7,7 +7,7 @@ of the [API bundle](https://github.com/components-web-app/api-components-bundle)
 ## Issues and pull requests
 
 - **File issues and pull requests on [GitHub](https://github.com/components-web-app/components-web-app).** It is the
-  public tracker. Questions about using CWA are answered in the docs at [cwa.rocks](https://cwa.rocks).
+  public tracker. Questions about using CWA are answered in the [Components Web App docs](https://cwa.rocks).
 - A problem in the bundle or the module belongs on that repository; one in an upstream project (API Platform, Nuxt,
   Souin, …) belongs upstream.
 - Security problems: never in public. See [SECURITY.md](SECURITY.md).
