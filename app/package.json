@@ -11,12 +11,12 @@
     "generate-assets": "pwa-assets-generator --preset minimal-2023 public/icon.png"
   },
   "dependencies": {
-    "@cwa/nuxt": "^2.0.0-beta.2",
+    "@cwa/nuxt": "^2.0.0-beta.3",
     "@nuxt/ui": "^4.13.3",
     "@nuxtjs/sitemap": "^9.1.0",
     "@resvg/resvg-js": "^2.6.2",
     "nuxt": "^4.7.1",
-    "satori": "^0.67.1"
+    "satori": "^0.67.2"
   },
   "devDependencies": {
     "@nuxt/devtools": "4.4.0",
