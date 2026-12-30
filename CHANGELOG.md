@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-beta.3](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-beta.3) - 2026-12-30
+
+A fix release for 2.0.0-beta.2: sites on several API or Nuxt pods without scaled mode can take their first beta deploy. It keeps api-components-bundle 2.0.0-beta.5 and `@cwa/nuxt` 2.0.0-beta.3. A site already on beta.2 copies `helm/cwa/templates/deployment.yaml` and `helm/cwa/templates/pwa-deployment.yaml`.
+
 ### Fixed
 
 - A site on several API or Nuxt pods without scaled mode can take its first 2.0.0-beta.2 deploy: the database plan, backup and migrate Jobs render from the live release's values, and the chart's pod checks (new in beta.2) refused them, so `migrations_plan` failed on staging and production. The checks now apply only to the deployments, which the deploy renders with fresh values. [cd73581](https://github.com/components-web-app/components-web-app/commit/cd735810960a361fdb57788323a955b418a1a855)
