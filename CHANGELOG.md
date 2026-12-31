@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+### Security
+
+- The app's `glob` override now lifts every glob from 9 up to 15.0.5, fixing GHSA-ph72-6qx5-m2gq, GHSA-c2rc-mfgr-7g6v and GHSA-hp5p-9wvv-f553 (`@vercel/nft` and `workbox-build` work with glob 15). A site copies the `glob` line in `app/pnpm-workspace.yaml` and runs `pnpm install`. [e1ab439](https://github.com/components-web-app/components-web-app/commit/e1ab43912fd28ab62e741e3dd48a64b48dbba9b2)
+
 ### Changed
 
 - Links to cwa.rocks name the product, Components Web App, in the README, CONTRIBUTING.md, `create-cwa`'s README and a new project's README. `create-cwa`'s package.json gets `homepage: https://cwa.rocks`, and the README's usage-stats link goes to the privacy page's section on them. [95c0eea](https://github.com/components-web-app/components-web-app/commit/95c0eeae753053d168290981946fabd8a6b25eda)
