@@ -368,16 +368,16 @@
         },
         {
             "name": "components-web-app/api-components-bundle",
-            "version": "2.0.0-beta.5",
+            "version": "2.0.0-beta.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/components-web-app/api-components-bundle.git",
-                "reference": "18f03073403a9b38fac61b28adfc04e7f523446a"
+                "reference": "a01a0ea577700a28125265a87d679688478b402f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/18f03073403a9b38fac61b28adfc04e7f523446a",
-                "reference": "18f03073403a9b38fac61b28adfc04e7f523446a",
+                "url": "https://api.github.com/repos/components-web-app/api-components-bundle/zipball/a01a0ea577700a28125265a87d679688478b402f",
+                "reference": "a01a0ea577700a28125265a87d679688478b402f",
                 "shasum": ""
             },
             "require": {
@@ -505,14 +505,14 @@
                     "homepage": "https://silverback.is"
                 }
             ],
-            "description": "Creates a flexible API for a website's structure, reusable components and common functionality.",
+            "description": "The API half of Components Web App: a flexible API for a website's structure, reusable components and common functionality.",
             "homepage": "https://cwa.rocks",
             "support": {
                 "issues": "https://github.com/components-web-app/api-components-bundle/issues",
-                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-beta.5"
+                "source": "https://github.com/components-web-app/api-components-bundle/tree/2.0.0-beta.7"
             },
-            "time": "2026-12-30T07:55:08+00:00",
-            "published-time": "2026-12-30T08:10:28+00:00"
+            "time": "2026-12-31T11:07:16+00:00",
+            "published-time": "2026-12-31T11:20:00+00:00"
         },
         {
             "name": "composer/semver",
