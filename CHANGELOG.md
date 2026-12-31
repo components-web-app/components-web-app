@@ -12,6 +12,7 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ### Changed
 
+- **API Components Bundle 2.0.0-beta.7:** update the bundle and add the migration in the same deploy. Beta.6 adds three nullable columns to `_acb_idempotency_key` (`response_headers`, `response_body` and `responded_at`). Generate the site's own migration with `cwa:api:generate-migration`, or copy `api/migrations/Version20261231112925.php`, and run it before the new code serves requests. Beta.7 adds no migration. See the bundle's [UPGRADE.md](https://github.com/components-web-app/api-components-bundle/blob/2.0.0-beta.7/UPGRADE.md). [65d1847](https://github.com/components-web-app/components-web-app/commit/65d18475eeb3c0a7ac29ef2324acf667a355f634)
 - Links to cwa.rocks name the product, Components Web App, in the README, CONTRIBUTING.md, `create-cwa`'s README and a new project's README. `create-cwa`'s package.json gets `homepage: https://cwa.rocks`, and the README's usage-stats link goes to the privacy page's section on them. [95c0eea](https://github.com/components-web-app/components-web-app/commit/95c0eeae753053d168290981946fabd8a6b25eda)
 
 ## [2.0.0-beta.3](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-beta.3) - 2026-12-30
