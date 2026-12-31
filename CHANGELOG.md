@@ -6,6 +6,10 @@ Every change to `main` gets a line under **Unreleased**, linking its commit or m
 
 ## Unreleased
 
+## [2.0.0-beta.4](https://github.com/components-web-app/components-web-app/releases/tag/v2.0.0-beta.4) - 2026-12-31
+
+The template and `create-cwa` with api-components-bundle 2.0.0-beta.7, which needs one new migration, and `@cwa/nuxt` 2.0.0-beta.3. The app's glob override moves to glob 15 for three advisories. A site generates its own migration for the bundle update, or copies the template's.
+
 ### Security
 
 - The app's `glob` override now lifts every glob from 9 up to 15.0.5, fixing GHSA-ph72-6qx5-m2gq, GHSA-c2rc-mfgr-7g6v and GHSA-hp5p-9wvv-f553 (`@vercel/nft` and `workbox-build` work with glob 15). A site copies the `glob` line in `app/pnpm-workspace.yaml` and runs `pnpm install`. [e1ab439](https://github.com/components-web-app/components-web-app/commit/e1ab43912fd28ab62e741e3dd48a64b48dbba9b2)
